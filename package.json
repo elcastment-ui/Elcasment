@@ -1,0 +1,9 @@
+{
+  "name": "elcastment-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Web Elcastment: daftar, login, area pelanggan & admin (Google Sheets + Gmail)",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node tests/run.js" },
+  "dependencies": { "nodemailer": "^6.9.16" }
+}

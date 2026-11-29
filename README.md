@@ -1,0 +1,109 @@
+# Web Elcastment: Daftar, Login, Area Pelanggan & Admin
+
+Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) untuk **pendaftaran** dan **konfirmasi pembayaran**, ditambah **login** dengan dua peran: Admin dan Pelanggan.
+
+- **Data** tetap di Google Sheets (dua file: Billing_System dan Onboarding). Vercel membaca dan menulis langsung lewat Google Sheets API.
+- **Email** dikirim dari Gmail Elcastment (App Password).
+- **GAS tetap dipakai** untuk jadwal otomatis (tagihan tanggal 25, suspend tanggal 5) dan tombol verifikasi di Telegram. Hanya *halaman* GAS yang tidak dipakai lagi.
+
+## Isi web
+
+| Halaman | Untuk | Fungsi |
+|---|---|---|
+| `/` | Publik | Beranda lama. Tombol Daftar/Pilih Paket kini ke `/daftar`, ditambah tombol **Masuk** |
+| `/daftar` | Publik | Form pendaftaran → baris `Pending` di Onboarding_Master + email tagihan + Telegram |
+| `/konfirmasi?id=...` | Publik | Konfirmasi bayar dengan **User ID** (pelanggan, bisa pilih 1/3/6/9/12 bulan) atau **Registration ID** (pendaftar baru) |
+| `/masuk` | Semua | Login dengan kode 6 angka yang dikirim ke email (tanpa password) |
+| `/akun` | Pelanggan | Status layanan & tanggal aktif, peringatan jatuh tempo, Bayar/Perpanjang, riwayat pembayaran, status konfirmasi |
+| `/admin` | Admin | Lihat tabel menu Admin di bawah |
+
+### Menu Admin
+
+| Menu | Isi |
+|---|---|
+| **Ringkasan** | Pendapatan bulan ini, grafik pendapatan 6 bulan (dari Payment_History), pelanggan aktif per layanan, daftar *perlu perhatian* (jatuh tempo / lewat batas suspend) |
+| **Verifikasi** | Setujui 1–12 bulan (pratinjau Paid Until baru) atau tolak; aktifkan kembali pelanggan Suspend |
+| **Pendaftar** | Isi link/akun → aktifkan & kirim email; otomatis masuk Billing_Master dan mengurangi slot |
+| **Pelanggan** | Cari & filter, ubah status, ubah Paid Until, **edit nama/email/iuran**, **tambah pelanggan manual** (tanpa email) |
+| Lainnya → **Layanan & Harga** | Ubah harga (opsional terapkan ke pelanggan aktif), **buka/tutup** pendaftaran, **slot** tersedia, QRIS khusus, isi email akses; **tambah layanan baru** |
+| Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
+| Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
+
+## Cara kerjanya bersama sistem lama
+
+- **Tombol Telegram tetap berfungsi.** Konfirmasi dari web mengirim tombol dengan format yang sama seperti GAS. Admin boleh menyetujui lewat Telegram **atau** web. Yang kedua akan ditolak dengan pesan "sudah diproses".
+- **Logika Paid Until** sama persis dengan `code.gs` V3 (siklus tanggal 25, pembayaran di muka tidak hilang). Ini sudah diuji dengan kasus yang sama.
+- **Ubah status di web mengirim email sendiri**, karena trigger onEdit GAS tidak berjalan untuk perubahan dari API:
+  - Suspend: email penangguhan + penanda kolom M (format V3). Kalau email gagal, job harian GAS mengulangnya.
+  - Inactive: email Goodbye + kolom L.
+- **Kolom tidak digeser.** Kolom tambahan hanya di sebelah kanan dan tidak dibaca GAS: Billing_Confirmation **H** (durasi pilihan pelanggan), Paket_Pricing **D Status** (Buka/Tutup) dan **E Slot** (kosong = tanpa batas). Sheet baru dibuat otomatis di file Billing: `Web_Login` (kode login, disimpan sebagai hash) dan `Web_Log` (log aktivitas admin).
+- **Mode suspend** di Pengaturan menulis `AutoSuspendMode` di sheet Settings Billing, yaitu nilai yang dibaca job harian GAS V3.
+
+## Langkah pemasangan (sekali saja)
+
+### 1. Service account Google (agar Vercel bisa membuka Sheet)
+1. Buka https://console.cloud.google.com → buat project, misalnya `elcastment-web`.
+2. **APIs & Services → Library** → cari **Google Sheets API** → **Enable**.
+3. **IAM & Admin → Service Accounts → Create service account** (beri nama `elcastment-web`, tanpa role tambahan).
+4. Buka service account tersebut → **Keys → Add key → Create new key → JSON**. File JSON akan terunduh. **Simpan rahasia; jangan diunggah ke GitHub.**
+5. Salin email service account (contoh `elcastment-web@...iam.gserviceaccount.com`).
+6. Buka **kedua spreadsheet** (Billing_System dan Onboarding) → **Bagikan** → tempel email tadi → peran **Editor** → matikan "Beri tahu".
+7. Di kedua spreadsheet: **File → Setelan → Zona waktu** harus **(GMT+07:00) Jakarta**, agar tanggal terbaca benar.
+
+### 2. App Password Gmail
+1. Login ke Elcastment@gmail.com → https://myaccount.google.com/security → aktifkan **Verifikasi 2 Langkah**.
+2. Buka https://myaccount.google.com/apppasswords → buat App Password bernama `Vercel` → salin 16 hurufnya.
+
+### 3. Unggah ke GitHub lalu Vercel
+1. Buat repository baru (Private) di GitHub → **uploading an existing file** → seret semua isi folder ini (tanpa `node_modules` dan tanpa file JSON kunci) → Commit.
+2. Di Vercel: **Add New → Project → Import** repository tersebut. Framework Preset: **Other**. Jangan isi build command.
+3. Sebelum Deploy, buka **Environment Variables** dan isi sesuai `.env.example`:
+
+| Nama | Isi |
+|---|---|
+| `SITE_URL` | `https://elcastment.vercel.app` |
+| `SHEET_BILLING_ID` | ID spreadsheet Billing (bagian di antara `/d/` dan `/edit`) |
+| `SHEET_ONBOARDING_ID` | ID spreadsheet Onboarding |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | **Seluruh isi** file JSON langkah 1 |
+| `GMAIL_USER` | `elcastment@gmail.com` |
+| `GMAIL_APP_PASSWORD` | App Password langkah 2 |
+| `ADMIN_EMAILS` | Email admin, pisahkan dengan koma |
+| `SESSION_SECRET` | Teks acak ≥ 32 karakter (misalnya dari https://1password.com/password-generator) |
+
+4. Deploy. Kalau domain `elcastment.vercel.app` masih terpasang di project lama, pindahkan domain itu ke project baru (Settings → Domains).
+
+### 4. Arahkan email lama ke web baru
+Di sheet **Settings** pada **kedua** spreadsheet, ubah nilai `WebAppURL` menjadi:
+```
+https://elcastment.vercel.app/konfirmasi
+```
+Tombol "Konfirmasi Sudah Bayar" di email tagihan rutin dan reminder dari GAS pun akan membuka web baru (`/konfirmasi?id=EL0024`). **Jangan** mengubah webhook Telegram: webhook itu tetap ke GAS.
+
+### 4b. Gambar QRIS & logo (agar tampil untuk semua pelanggan)
+Link gambar Drive berbentuk `lh3.googleusercontent.com/u/0/d/...` **hanya tampil bagi pemilik akun yang sedang login**, sehingga rusak di email pelanggan dan mode Incognito.
+- **Logo email** kini diambil dari web sendiri (`/assets/img/logo-elcastment.png`). Tidak perlu diubah.
+- **QRIS** sudah disertakan di `public/assets/img/qris.png` (800×1000, isi QR diperiksa sama dengan aslinya). Setelah deploy, cukup buka **Admin → Lainnya → Pengaturan → "Pakai QRIS yang tersimpan di web" → Simpan QRIS**, atau isi manual:
+  - di sheet **Settings** (kedua file), isi `QrisURL` = `https://elcastment.vercel.app/assets/img/qris.png`, dan `LogoURL` = `https://elcastment.vercel.app/assets/img/logo-elcastment.png` (dipakai email dari GAS);
+  - di **Paket_Pricing**, kosongkan kolom C (QR) atau isi dengan alamat yang sama. Kolom ini diprioritaskan di atas Settings.
+- **Alternatif tanpa unggah file:** di Google Drive, bagikan file QRIS ke **"Siapa saja yang memiliki link"**. Web otomatis mengubah link `/u/0/d/ID` menjadi bentuk publik `/d/ID`, tetapi email dari GAS tetap perlu memakai link publik tersebut di Settings.
+
+### 5. Uji setelah deploy
+1. Buka `/masuk` dengan email admin, lalu cek apakah kode masuk diterima di email.
+2. Di `/admin`, cek apakah angka ringkasan cocok dengan sheet.
+3. Daftar memakai email Anda sendiri di `/daftar`, lalu konfirmasi dari tombol di email. Cek bahwa notifikasi Telegram masuk dan pendaftar muncul di Admin → Pendaftar.
+4. Batalkan pendaftaran uji tersebut dari Admin.
+
+## Pengujian yang sudah dijalankan
+
+- `node tests/run.js` → **33/33 lulus**. Semua endpoint diuji terhadap emulator Google Sheets API, dengan Gmail dan Telegram tiruan. Cakupannya: pendaftaran, konfirmasi, login OTP (batas percobaan, kedaluwarsa, cookie palsu), isolasi data antar-pelanggan, hak admin, verifikasi dan approve ganda, aktivasi pendaftar, ubah status, kesamaan perhitungan dengan V3, dan escape HTML. Tujuh mutasi sengaja pada pengaman penting semuanya tertangkap.
+- `node tests/browser.js` → **7/7 lulus**. Alur lengkap dijalankan di Chromium ukuran HP (390×844), tanpa error JavaScript.
+- **Belum diuji dengan Google Sheets, Gmail, dan Vercel sungguhan.** Lakukan langkah 5 di atas. Tampilan juga belum diperiksa dengan styling Tailwind karena CDN tidak bisa diakses dari lingkungan uji.
+
+## Batasan & catatan
+
+- **Gmail** membatasi sekitar 500 email/hari. Ini cukup untuk skala sekarang.
+- **Approve bersamaan.** Kalau dua admin menekan Setujui untuk konfirmasi yang sama di web dan Telegram pada detik yang sama, keduanya bisa lolos karena Sheets API tidak punya lock bersama dengan GAS. Peluangnya kecil; cek Payment_History bila ada invoice ganda.
+- **Belum ada:** unggah bukti bayar oleh pelanggan, ekspor laporan, dan penambahan slot otomatis saat pelanggan berhenti. Slot diatur manual di Layanan & Harga.
+- **Harga di halaman beranda masih statis.** Form daftar sudah mengambil harga dari `Paket_Pricing`. Apple Music di beranda tertulis "Rp25.000 / 3 bulan", sedangkan sheet berisi 25.000 per bulan, jadi samakan salah satunya.
+- **Pendaftar yang diaktifkan sebelum tanggal 25** akan disarankan Paid Until tanggal 25 bulan berjalan (logika V3). Ubah tanggal di form aktivasi bila perlu.
+- **Halaman web app GAS lama** masih bisa dibuka untuk email lama, dan boleh dibiarkan.
