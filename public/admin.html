@@ -65,7 +65,7 @@
   </section>
   <section data-panel="lainnya" class="panel space-y-3" hidden>
     <button data-buka="layanan" class="w-full bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 text-left"><span class="w-11 h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg"><i class="fa-solid fa-tags"></i></span><span><span class="block font-bold text-navy">Layanan &amp; Harga</span><span class="block text-sm text-slate-500">Ubah harga, buka/tutup, slot, tambah layanan, isi email akses</span></span></button>
-    <button data-buka="keuangan" class="w-full bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 text-left"><span class="w-11 h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg"><i class="fa-solid fa-wallet"></i></span><span><span class="block font-bold text-navy">Keuangan</span><span class="block text-sm text-slate-500">Biaya langganan, tanggal auto-debet, saldo awal</span></span></button>
+    <button data-buka="keuangan" class="w-full bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 text-left"><span class="w-11 h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg"><i class="fa-solid fa-wallet"></i></span><span><span class="block font-bold text-navy">Keuangan</span><span class="block text-sm text-slate-500">Biaya langganan, tanggal auto-debet, saldo periode</span></span></button>
     <button data-buka="log" class="w-full bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 text-left"><span class="w-11 h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg"><i class="fa-solid fa-clock-rotate-left"></i></span><span><span class="block font-bold text-navy">Log Aktivitas</span><span class="block text-sm text-slate-500">Siapa mengubah apa dan kapan</span></span></button>
     <button data-buka="pengaturan" class="w-full bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-4 text-left"><span class="w-11 h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg"><i class="fa-solid fa-gear"></i></span><span><span class="block font-bold text-navy">Pengaturan</span><span class="block text-sm text-slate-500">Suspend otomatis, QRIS, daftar admin</span></span></button>
   </section>
@@ -157,15 +157,16 @@
   // ======================================================== Keuangan (kartu ringkasan)
   const uang = (n) => (n < 0 ? "−" : "") + ELC.rupiah(Math.abs(n));
   function kartuKeuangan() {
-    const k = D.keuangan, j = k.jadwal[0];
-    const peringatan = k.jadwal.find((x) => !x.cukup);
+    const k = D.keuangan, j = k.berikut;
     return '<div class="bg-navy text-white rounded-2xl p-5"><p class="text-sm text-slate-200">Saldo saat ini</p><p class="text-3xl font-extrabold mt-1 ' + (k.saldo < 0 ? "text-red-300" : "") + '">' + E(uang(k.saldo)) + "</p>" +
-      '<p class="text-xs text-slate-200 mt-1">Sejak ' + E(k.saldoSejak) + ": saldo awal " + E(ELC.rupiah(k.saldoAwal)) + " + masuk " + E(ELC.rupiah(k.totalMasuk)) + " − auto-debet " + E(ELC.rupiah(k.totalDebet)) + "</p>" +
-      (j ? '<p class="text-sm mt-3 bg-white/10 rounded-xl px-3 py-2"><i class="fa-regular fa-calendar mr-1"></i>Auto-debet berikutnya: <b>' + E(j.layanan) + " " + E(ELC.rupiah(j.biaya)) + "</b> pada " + E(j.berikut) + "</p>" : "") +
-      (peringatan ? '<p class="text-sm mt-2 bg-red-500/25 rounded-xl px-3 py-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Saldo tidak cukup untuk ' + E(peringatan.layanan) + " (" + E(peringatan.berikut) + ") tanpa pemasukan baru.</p>" : "") +
+      '<p class="text-xs text-slate-200 mt-1">Periode ' + E(k.periode) + " (batas bayar " + E(k.batasBayar) + ")</p>" +
+      '<p class="text-sm text-slate-100 mt-2">Pemasukan ' + E(ELC.rupiah(k.pendapatanBulanIni)) + " − auto-debet terpotong " + E(ELC.rupiah(k.terpotong)) + "</p>" +
+      (j ? '<p class="text-sm mt-3 bg-white/10 rounded-xl px-3 py-2"><i class="fa-regular fa-calendar mr-1"></i>Auto-debet berikutnya: <b>' + E(j.layanan) + " " + E(ELC.rupiah(j.biaya)) + "</b> pada " + E(j.tanggal) + "</p>" : "") +
+      (k.akanTerpotong ? '<p class="text-sm mt-2 rounded-xl px-3 py-2 ' + (k.perkiraanAkhir < 0 ? "bg-red-500/25" : "bg-white/10") + '">' + (k.perkiraanAkhir < 0 ? '<i class="fa-solid fa-triangle-exclamation mr-1"></i>' : "") +
+        "Sisa setelah semua auto-debet periode ini: <b>" + E(uang(k.perkiraanAkhir)) + "</b>" + (k.perkiraanAkhir < 0 ? " (masih kurang, menunggu pembayaran pelanggan)" : "") + "</p>" : "") +
       (!k.pengeluaran.length ? '<button data-tab-ke="keuangan" class="text-sm mt-3 underline font-semibold">Atur biaya langganan &amp; tanggal auto-debet</button>' : "") + "</div>" +
       '<div class="grid grid-cols-2 gap-3">' +
-      '<div class="bg-white rounded-2xl border border-slate-100 p-4"><p class="text-xs text-slate-500">Pendapatan bulan ini</p><p class="text-xl font-extrabold text-navy mt-0.5">' + E(ELC.rupiah(k.pendapatanBulanIni)) + '</p><p class="text-xs text-slate-500 mt-0.5">' + k.transaksiBulanIni + " transaksi terverifikasi</p></div>" +
+      '<div class="bg-white rounded-2xl border border-slate-100 p-4"><p class="text-xs text-slate-500">Pendapatan bulan ini</p><p class="text-xl font-extrabold text-navy mt-0.5">' + E(ELC.rupiah(k.pendapatanBulanIni)) + '</p><p class="text-xs text-slate-500 mt-0.5">' + k.transaksiBulanIni + " transaksi terverifikasi sejak " + E(k.periodeMulai) + "</p></div>" +
       '<button data-tab-ke="keuangan" class="bg-white rounded-2xl border border-slate-100 p-4 text-left"><span class="block text-xs text-slate-500">Laba bersih bulan ini</span><span class="block text-xl font-extrabold mt-0.5 ' + (k.labaBersih < 0 ? "text-red-700" : "text-emerald-700") + '">' + E(uang(k.labaBersih)) + '</span><span class="block text-xs text-slate-500 mt-0.5">Pendapatan − biaya langganan ' + E(ELC.rupiah(k.biayaBulanan)) + "</span></button></div>";
   }
 
@@ -220,7 +221,7 @@
       kartuKeuangan() +
       '<div class="grid grid-cols-2 sm:grid-cols-5 gap-3">' + tile("Menunggu verifikasi", r.verifikasi, "verifikasi", true) + tile("Pendaftar sudah bayar", r.pendaftar, "pendaftar", true) +
       tile("Pelanggan aktif", r.aktif, "pelanggan", false, "Active") + tile("Jatuh tempo", r.jatuhTempo, "pelanggan", true, "tempo") + tile("Ditangguhkan", r.suspend, "pelanggan", false, "Suspend") + "</div>" +
-      '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Pendapatan 6 bulan terakhir</h2><p class="text-xs text-slate-500 mb-3">Dari Payment_History (pembayaran terverifikasi' + (D.keuangan.owner ? ", tanpa akun pemilik " + E(D.keuangan.owner) : "") + ")</p>" +
+      '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Pendapatan 6 periode terakhir</h2><p class="text-xs text-slate-500 mb-3">Per periode tagihan (tgl 25 s/d 24 bulan berikutnya), dari Payment_History (pembayaran terverifikasi' + (D.keuangan.owner ? ", tanpa akun pemilik " + E(D.keuangan.owner) : "") + ")</p>" +
       '<div class="relative"><div id="tip" class="hidden absolute z-10 -top-2 left-1/2 -translate-x-1/2 -translate-y-full bg-slate-900 text-white text-xs rounded-lg px-3 py-2 whitespace-nowrap pointer-events-none"></div>' +
       '<div class="grid grid-cols-6 gap-2 h-44 border-b border-slate-300">' + bars + "</div>" +
       '<div class="grid grid-cols-6 gap-2 mt-1.5">' + db.bulan.map((b) => '<span class="text-center text-[11px] text-slate-500">' + E(b.label) + "</span>").join("") + "</div></div>" +
@@ -447,25 +448,27 @@
     const daftar = k.pengeluaran.length ? k.pengeluaran : [{}];
     el.innerHTML = kembali +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Biaya langganan bulanan</h2>' +
-      '<p class="text-sm text-slate-600 mt-1 mb-3">Biaya penuh tiap akun (termasuk bagian Anda sendiri). Pada tanggal auto-debet, saldo berkurang otomatis. Laba bersih = pendapatan bulan ini − total biaya aktif.</p>' +
+      '<p class="text-sm text-slate-600 mt-1 mb-3">Biaya penuh tiap akun (termasuk bagian Anda sendiri). Tanggal 25–31 dipotong di awal periode, tanggal 1–24 di bulan berikutnya. Saldo berkurang setelah tanggalnya lewat. Laba bersih = pendapatan bulan ini − total biaya aktif.</p>' +
       '<div id="daftar-keluar" class="space-y-2">' + daftar.map(baris).join("") + "</div>" +
       '<button id="tambah-keluar" type="button" class="text-sm text-navy font-semibold mt-2"><i class="fa-solid fa-plus mr-1"></i>Tambah baris</button>' +
       '<p class="text-sm mt-3">Total aktif: <b id="total-keluar"></b>/bulan</p>' +
       '<button id="simpan-keluar" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl mt-3">Simpan Biaya Langganan</button></div>' +
-      '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Saldo awal</h2>' +
-      '<p class="text-sm text-slate-600 mt-1 mb-3">Isi saldo rekening pada suatu tanggal. Saldo saat ini dihitung dari sini: + pembayaran terverifikasi, − auto-debet. ' + (p.saldoAwalTanggal ? "" : "Belum diatur, sementara dihitung dari 0 sejak " + E(k.saldoSejak) + ".") + "</p>" +
-      '<div class="grid grid-cols-2 gap-2"><div>' + lbl("saldo-awal", "Saldo (Rp)") + '<input id="saldo-awal" inputmode="numeric" class="' + inp + '" value="' + (p.saldoAwal || 0) + '"></div>' +
-      '<div>' + lbl("saldo-tgl", "Per tanggal") + '<input id="saldo-tgl" type="date" class="' + inp + '" value="' + E(p.saldoAwalTanggal || k.saldoSejakKunci) + '" max="' + E(D.hariIni) + '"></div></div>' +
-      '<button id="simpan-saldo" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl mt-3">Simpan Saldo Awal</button></div>' +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Akun pemilik</h2>' +
       '<p class="text-sm text-slate-600 mt-1 mb-3">Pembayaran dari User ID ini tidak dihitung sebagai pendapatan maupun saldo (uang Anda sendiri). Kosongkan untuk menghitung semua.</p>' +
       lbl("owner-id", "User ID pemilik") + '<input id="owner-id" class="' + inp + '" value="' + E(p.ownerUserId) + '" placeholder="EL001">' +
       '<button id="simpan-owner" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl mt-3">Simpan</button></div>' +
-      '<div class="bg-white rounded-2xl border border-slate-100 p-4 text-sm"><h2 class="font-bold text-navy mb-2">Jadwal auto-debet</h2>' +
-      (k.jadwal.length ? '<table class="w-full"><thead><tr class="text-left text-xs text-slate-500"><th class="py-1">Berikutnya</th><th>Layanan</th><th class="text-right">Biaya</th><th class="text-right">Saldo setelah</th></tr></thead><tbody>' +
-        k.jadwal.map((j) => '<tr class="border-t border-slate-100"><td class="py-1.5">' + E(j.berikut) + "</td><td>" + E(j.layanan) + '</td><td class="text-right">' + E(ELC.rupiah(j.biaya)) + '</td><td class="text-right ' + (j.cukup ? "" : "text-red-700 font-bold") + '">' + E(uang(j.saldoSetelah)) + "</td></tr>").join("") + "</tbody></table>"
-        : '<p class="text-slate-500">Belum ada biaya langganan.</p>') +
-      (k.debet.length ? '<h3 class="font-bold text-navy mt-4 mb-1">Sudah terpotong sejak ' + E(k.saldoSejak) + "</h3>" + k.debet.map((d) => '<p class="flex justify-between border-t border-slate-100 py-1.5"><span>' + E(d.tanggal + " · " + d.layanan) + "</span><span>−" + E(ELC.rupiah(d.biaya)) + "</span></p>").join("") : "") + "</div>";
+      '<div class="bg-white rounded-2xl border border-slate-100 p-4 text-sm"><h2 class="font-bold text-navy">Auto-debet periode ' + E(k.periode) + "</h2>" +
+      '<p class="text-xs text-slate-500 mb-2">Saldo hanya berkurang setelah tanggal auto-debet lewat.</p>' +
+      (k.jadwal.length ? '<table class="w-full"><thead><tr class="text-left text-xs text-slate-500"><th class="py-1">Tanggal</th><th>Layanan</th><th class="text-right">Biaya</th><th class="text-right">Status</th></tr></thead><tbody>' +
+        k.jadwal.map((j) => '<tr class="border-t border-slate-100"><td class="py-1.5">' + E(j.tanggal) + "</td><td>" + E(j.layanan) + '</td><td class="text-right">' + E(ELC.rupiah(j.biaya)) + '</td><td class="text-right text-xs font-bold ' + (j.sudah ? "text-emerald-700" : "text-slate-500") + '">' +
+          (j.sudah ? '<i class="fa-solid fa-check mr-1"></i>Terpotong' : "Belum") + "</td></tr>").join("") + "</tbody></table>" +
+        '<div class="border-t border-slate-200 mt-2 pt-2 space-y-1">' +
+        '<p class="flex justify-between"><span>Pemasukan periode ini</span><b>' + E(ELC.rupiah(k.pendapatanBulanIni)) + "</b></p>" +
+        '<p class="flex justify-between"><span>Sudah terpotong</span><b>−' + E(ELC.rupiah(k.terpotong)) + "</b></p>" +
+        '<p class="flex justify-between text-navy"><span class="font-bold">Saldo saat ini</span><b>' + E(uang(k.saldo)) + "</b></p>" +
+        '<p class="flex justify-between text-slate-500"><span>Akan terpotong</span><span>−' + E(ELC.rupiah(k.akanTerpotong)) + "</span></p>" +
+        '<p class="flex justify-between ' + (k.perkiraanAkhir < 0 ? "text-red-700" : "text-slate-700") + '"><span>Sisa setelah semua auto-debet</span><b>' + E(uang(k.perkiraanAkhir)) + "</b></p></div>"
+        : '<p class="text-slate-500">Belum ada biaya langganan.</p>') + "</div>";
     const kumpul = () => [...el.querySelectorAll("[data-keluar]")].map((r) => ({
       layanan: r.querySelector('[data-f="layanan"]').value.trim(), biaya: Number(r.querySelector('[data-f="biaya"]').value.replace(/\D/g, "")) || 0,
       tanggal: Number(r.querySelector('[data-f="tanggal"]').value), aktif: r.querySelector('[data-f="aktif"]').checked })).filter((x) => x.layanan);
@@ -477,8 +480,6 @@
       if (salah) { ELC.pesan($("galat"), "Tanggal auto-debet " + salah.layanan + " harus 1-31."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
       aksi($("simpan-keluar"), { aksi: "keuangan", pengeluaran: d }, "Simpan " + d.length + " biaya langganan?");
     };
-    $("simpan-saldo").onclick = () => aksi($("simpan-saldo"), { aksi: "keuangan", saldoAwal: Number($("saldo-awal").value.replace(/\D/g, "")) || 0, saldoAwalTanggal: $("saldo-tgl").value },
-      "Saldo awal " + ELC.rupiah(Number($("saldo-awal").value.replace(/\D/g, "")) || 0) + " per " + $("saldo-tgl").value + "?");
     $("simpan-owner").onclick = () => aksi($("simpan-owner"), { aksi: "keuangan", ownerUserId: $("owner-id").value.trim() });
   }
 

@@ -258,14 +258,15 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok((await page.textContent("#total-keluar")) === "Rp282.000", "total dihitung langsung: " + await page.textContent("#total-keluar"));
     await page.click("#simpan-keluar");
     await page.waitForFunction(() => /2 langganan tersimpan/.test(document.getElementById("info").textContent));
-    await page.fill("#saldo-awal", "500000"); await page.fill("#saldo-tgl", "2026-11-01");
-    await page.click("#simpan-saldo");
-    await page.waitForFunction(() => /Saldo awal/.test(document.getElementById("info").textContent));
-    ok(/Spotify/.test(await page.textContent('[data-panel="keuangan"]')) && /−Rp96\.000/.test(await page.textContent('[data-panel="keuangan"]')), "riwayat auto-debet");
+    const kp = await page.textContent('[data-panel="keuangan"]');
+    ok(/Netflix/.test(kp) && /Belum/.test(kp) && /Terpotong/.test(kp), "status auto-debet: " + kp.slice(-300));
     await page.click('[data-tab="ringkasan"]');
     const r2 = await page.textContent('[data-panel="ringkasan"]');
-    // Nov: masuk 45.000 (verifikasi) + 52.000 (aktivasi Netflix) + 75.000 (manual EL018 3 bln) = 172.000; terpotong Netflix 10/11 + Spotify 28/11 = 282.000
-    ok(/Rp390\.000/.test(r2) && /3 transaksi/.test(r2), "saldo = 500.000 + 172.000 - 282.000: " + r2.slice(0, 200));
+    // Periode 25 Nov: masuk 45.000 (verifikasi 29/11) + 52.000 (aktivasi Netflix) + 75.000 (manual EL018) = 172.000.
+    // Spotify tgl 28 (28/11) sudah lewat -> terpotong 96.000; Netflix tgl 10 -> 10/12 belum.
+    ok(/Periode 25 Nov 2026 – 24 Des 2026/.test(r2), "periode tampil");
+    ok(/Rp76\.000/.test(r2) && /3 transaksi/.test(r2), "saldo = 172.000 - 96.000: " + r2.slice(0, 300));
+    ok(/Netflix Rp186\.000<?\/?b?>? ?pada 10\/12\/2026|Netflix Rp186\.000 pada 10\/12\/2026/.test(r2), "auto-debet berikutnya");
     ok(/−Rp110\.000/.test(r2), "laba = 172.000 - 282.000");
     await page.screenshot({ path: "/tmp/admin-ringkasan.png", fullPage: true });
   });

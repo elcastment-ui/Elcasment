@@ -667,32 +667,40 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
   });
 
   // ================================================================ Keuangan & pengingat
-  await test("40 Keuangan: pendapatan tanpa akun pemilik, laba = pendapatan - biaya langganan, saldo berkurang di tanggal auto-debet (akhir bulan dijepit)", async () => {
+  await test("40 Keuangan per periode tagihan (25 s/d 24): saldo = pemasukan periode - auto-debet yang SUDAH lewat; pemilik tidak dihitung", async () => {
     const K = require(ROOT + "/lib/keuangan");
     const hist = [["Waktu", "Inv", "User ID", "Nama", "Paket", "Durasi", "Total"],
       [ser(2026, 10, 30), "I0", "EL0024", "Rizki", "YouTube", 1, 45000],
-      [ser(2026, 11, 10), "I1", "EL001", "Pemilik", "Netflix", 1, 122000],
-      [ser(2026, 11, 20), "I2", "EL018", "Rio", "Apple Music", 1, 25000],
-      [ser(2026, 11, 26), "I3", "el0024", "Rizki", "YouTube", 1, 45000]];
-    const peng = K.bacaPengeluaran([K.HEADER, ["Netflix", 186000, 10, "Ya"], ["Spotify", "Rp96.000", 31, "Ya"], ["YouTube", 154290, 29, ""], ["Lama", 50000, 1, "Tidak"]]);
-    eq(peng.length, 4); eq(peng[1].biaya, 96000); eq(peng[3].aktif, false);
-    const k = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { SaldoAwal: 500000, SaldoAwalTanggal: "01/11/2026" }, now: new Date() });
-    eq(k.owner, "EL001"); eq(k.pendapatanBulanIni, 70000, "EL001 tidak dihitung"); eq(k.transaksiBulanIni, 2);
-    eq(k.biayaBulanan, 436290); eq(k.labaBersih, 70000 - 436290);
-    eq(k.totalMasuk, 70000, "pembayaran 30/10 sebelum saldo awal tidak dihitung");
-    eq(k.totalDebet, 186000 + 154290, "Netflix tgl 10 & YouTube tgl 29 (hari ini) terpotong; Spotify tgl 31 -> 30/11 belum");
-    eq(k.saldo, 500000 + 70000 - 186000 - 154290);
-    eq(k.jadwal.map((j) => j.layanan + "@" + j.berikut).join(","), "Spotify@30/11/2026,Netflix@10/12/2026,YouTube@29/12/2026");
-    eq(k.jadwal[0].cukup, true); eq(k.jadwal[1].cukup, false);
-    const k2 = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { OwnerUserId: "-" }, now: new Date() });
-    eq(k2.pendapatanBulanIni, 192000, "pemilik dikosongkan -> semua dihitung"); eq(k2.saldoSejak, "01/11/2026", "saldo awal belum diatur -> awal bulan ini");
-    setNow("2026-12-15T10:00:00+07:00");
-    const k3 = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { SaldoAwal: 0, SaldoAwalTanggal: "01/11/2026" }, now: new Date() });
-    eq(k3.jadwal.find((j) => j.layanan === "Netflix").berikut, "10/01/2027", "Desember -> Januari");
-    eq(k3.totalDebet, 186000 * 2 + 154290 + 96000, "Nov: Netflix, YouTube, Spotify(30/11); Des: Netflix");
+      [ser(2026, 11, 20), "I1", "EL018", "Rio", "Apple Music", 1, 25000],
+      [ser(2026, 11, 26), "I2", "EL001", "Pemilik", "Netflix", 1, 122000],
+      [ser(2026, 11, 26), "I3", "el0024", "Rizki", "YouTube", 1, 45000],
+      [ser(2026, 11, 27), "I4", "EL030", "Budi", "Spotify", 1, 25000]];
+    const peng = K.bacaPengeluaran([K.HEADER, ["Youtube", 154290, 26, "Ya"], ["Netflix", 186000, 3, "Ya"], ["Spotify Baru", "Rp94.900", 5, "Ya"], ["Spotify Lama (Yafi)", 97000, 5, "Ya"], ["Lama", 50000, 1, "Tidak"]]);
+    eq(peng.length, 5); eq(peng[2].biaya, 94900); eq(peng[4].aktif, false);
+    let k = K.hitungKeuangan({ hist, pengeluaran: peng, settings: {}, now: new Date() }); // 29/11/2026
+    eq(k.owner, "EL001"); eq(k.periode, "25 Nov 2026 – 24 Des 2026"); eq(k.batasBayar, "5 Desember 2026");
+    eq(k.pendapatanBulanIni, 70000, "sejak 25/11, tanpa EL001"); eq(k.transaksiBulanIni, 2);
+    eq(k.jadwal.map((j) => j.tanggal + ":" + j.layanan + ":" + (j.sudah ? "Y" : "N")).join(","),
+       "26/11/2026:Youtube:Y,03/12/2026:Netflix:N,05/12/2026:Spotify Baru:N,05/12/2026:Spotify Lama (Yafi):N");
+    eq(k.terpotong, 154290, "baru YouTube yang terpotong"); eq(k.saldo, 70000 - 154290);
+    eq(k.akanTerpotong, 186000 + 94900 + 97000); eq(k.perkiraanAkhir, 70000 - 154290 - 377900);
+    eq(k.berikut.layanan, "Netflix"); eq(k.biayaBulanan, 532190); eq(k.labaBersih, 70000 - 532190);
+    eq(k.bulan[5].label, "Nov 26"); eq(k.bulan[4].total, 70000, "30/10 & 20/11 masuk periode Okt");
+    setNow("2026-12-03T10:00:00+07:00");
+    k = K.hitungKeuangan({ hist, pengeluaran: peng, settings: {}, now: new Date() });
+    eq(k.terpotong, 154290 + 186000, "Netflix terpotong tepat di tanggalnya");
+    setNow("2026-11-24T10:00:00+07:00");
+    k = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { OwnerUserId: "-" }, now: new Date() });
+    eq(k.periode, "25 Okt 2026 – 24 Nov 2026"); eq(k.pendapatanBulanIni, 70000, "pembayaran setelah hari ini belum dihitung");
+    setNow("2026-12-26T10:00:00+07:00");
+    k = K.hitungKeuangan({ hist, pengeluaran: K.bacaPengeluaran([K.HEADER, ["A", 1, 31, "Ya"], ["B", 1, 3, "Ya"]]), settings: {}, now: new Date() });
+    eq(k.jadwal.map((j) => j.tanggal).join(","), "31/12/2026,03/01/2027"); eq(k.pendapatanBulanIni, 0);
+    setNow("2027-02-25T10:00:00+07:00");
+    k = K.hitungKeuangan({ hist: [], pengeluaran: K.bacaPengeluaran([K.HEADER, ["A", 1, 30, "Ya"]]), settings: {}, now: new Date() });
+    eq(k.jadwal[0].tanggal, "28/02/2027", "tanggal 30 dijepit ke akhir Februari");
   });
 
-  await test("41 Admin simpan keuangan: sheet Keuangan_Langganan dibuat, baris lama dibersihkan, saldo awal & pemilik di Settings, validasi", async () => {
+  await test("41 Admin simpan keuangan: sheet Keuangan_Langganan dibuat, baris lama dibersihkan, pemilik di Settings, validasi", async () => {
     const E = dunia();
     await E.masuk("admin@elc.test");
     let r = await E.panggil("admin", { body: { aksi: "keuangan", pengeluaran: [{ layanan: "Netflix", biaya: 186000, tanggal: 10, aktif: true }, { layanan: "Spotify", biaya: 96000, tanggal: 25, aktif: true }, { layanan: "YouTube", biaya: 154290, tanggal: 3, aktif: false }] } });
@@ -702,10 +710,6 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     r = await E.panggil("admin", { body: { aksi: "keuangan", pengeluaran: [{ layanan: "Netflix", biaya: 186000, tanggal: 10, aktif: true }] } });
     rows = E.sheet("bill", "Keuangan_Langganan").rows;
     eq(rows[1][0], "Netflix"); ok(!rows[2] || !rows[2][0], "baris Spotify dikosongkan"); ok(!rows[3] || !rows[3][0], "baris YouTube dikosongkan");
-    r = await E.panggil("admin", { body: { aksi: "keuangan", saldoAwal: "1.250.000", saldoAwalTanggal: "2026-11-01" } });
-    eq(r.statusCode, 200, r.body);
-    const st = E.sheet("bill", "Settings").rows;
-    eq(st.find((x) => x[0] === "SaldoAwal")[1], 1250000); eq(st.find((x) => x[0] === "SaldoAwalTanggal")[1], "01/11/2026");
     r = await E.panggil("admin", { body: { aksi: "keuangan", ownerUserId: "el001" } });
     eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "OwnerUserId")[1], "EL001");
     await E.panggil("admin", { body: { aksi: "keuangan", ownerUserId: "" } });
@@ -713,11 +717,10 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq((await E.panggil("admin")).json.keuangan.owner, "", "dikosongkan -> semua pembayaran dihitung");
     await E.panggil("admin", { body: { aksi: "keuangan", ownerUserId: "EL001" } });
     const j = (await E.panggil("admin")).json;
-    eq(j.keuangan.biayaBulanan, 186000); eq(j.keuangan.saldoAwal, 1250000); eq(j.pengaturan.saldoAwalTanggal, "2026-11-01");
-    eq(j.keuangan.saldo, 1250000 - 186000, "Netflix tgl 10 Nov sudah terpotong, belum ada pembayaran Nov");
+    eq(j.keuangan.biayaBulanan, 186000); eq(j.keuangan.jadwal[0].tanggal, "10/12/2026"); eq(j.keuangan.jadwal[0].sudah, false);
+    eq(j.keuangan.saldo, 0, "belum ada pemasukan sejak 25/11, Netflix tgl 10 belum lewat");
     eq(j.ringkasan.labaBersih, -186000); eq(j.ringkasan.saldo, j.keuangan.saldo);
     eq((await E.panggil("admin", { body: { aksi: "keuangan", pengeluaran: [{ layanan: "X", biaya: 1, tanggal: 32 }] } })).statusCode, 400);
-    eq((await E.panggil("admin", { body: { aksi: "keuangan", saldoAwal: 1, saldoAwalTanggal: "2026-12-30" } })).statusCode, 400, "tanggal masa depan");
     ok(E.sheet("bill", "Web_Log").rows.some((x) => x[2] === "Keuangan"));
   });
 

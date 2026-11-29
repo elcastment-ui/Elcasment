@@ -31,15 +31,15 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 
 ## Revisi V1.6
 - **Favicon** tampil di semua halaman (`/favicon.ico`, `/favicon-32.png`, `/favicon-192.png`, `/apple-touch-icon.png`).
-- **Ringkasan keuangan** di Admin:
-  - **Saldo saat ini** = saldo awal + pembayaran terverifikasi sejak tanggal saldo awal − auto-debet yang tanggalnya sudah lewat.
-  - **Pendapatan bulan ini** = total Payment_History bulan ini, tanpa akun pemilik (default EL001).
+- **Ringkasan keuangan per periode tagihan** (tanggal 25 s/d 24 bulan berikutnya, batas bayar tanggal 5):
+  - **Saldo saat ini** = pembayaran terverifikasi sejak tanggal 25 − auto-debet periode ini yang tanggalnya **sudah lewat**. Auto-debet yang belum lewat tidak mengurangi saldo, tapi ditampilkan sebagai "akan terpotong" dan "sisa setelah semua auto-debet".
+  - **Pendapatan bulan ini** = pembayaran terverifikasi periode ini, tanpa akun pemilik (default EL001).
   - **Laba bersih** = pendapatan bulan ini − total biaya langganan bulanan yang aktif. Saldo tidak memengaruhi laba.
 - **Admin → Lainnya → Keuangan**:
-  - Daftar biaya langganan (layanan, biaya/bulan, tanggal auto-debet 1–31, aktif). Tanggal 29–31 otomatis jadi akhir bulan untuk bulan yang lebih pendek.
-  - Saldo awal dan tanggalnya, plus User ID pemilik.
-  - Jadwal auto-debet berikutnya, dengan peringatan bila saldo tidak cukup.
-  - Data disimpan di sheet baru `Keuangan_Langganan` (dibuat otomatis) dan di `Settings` (`SaldoAwal`, `SaldoAwalTanggal`, `OwnerUserId`) pada file Billing.
+  - Daftar biaya langganan (layanan, biaya/bulan, tanggal auto-debet, aktif).
+  - Tanggal 25–31 dipotong di bulan awal periode, tanggal 1–24 di bulan berikutnya. Tanggal di atas akhir bulan dijepit ke akhir bulan.
+  - Tabel auto-debet periode ini (Terpotong/Belum), User ID pemilik.
+  - Data ada di sheet `Keuangan_Langganan` (dibuat otomatis) dan `Settings` → `OwnerUserId` pada file Billing.
 - **Kirim pengingat** di "Perlu perhatian":
   - **Email** memakai template `Reminder_Email_Tagihan_Rutin` dan langsung terkirim.
   - **WhatsApp** membuka WA dengan pesan singkat yang sudah terisi; admin tinggal menekan kirim. Nomor diambil dari kolom D Billing_Master, kalau kosong dari data pendaftaran dengan email yang sama.
