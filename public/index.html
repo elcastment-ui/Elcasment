@@ -149,9 +149,12 @@
                 <a href="/masuk" id="btn-masuk" class="text-navy font-bold px-4 py-2.5 rounded-full border-2 border-navy/20 hover:border-navy transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>
                 </a>
-                <a href="/daftar" class="bg-orange text-white px-6 py-2.5 rounded-full font-bold shadow-lg shadow-orange/30 hover:-translate-y-0.5 transition-all btn-bubble flex items-center gap-2">
+                <a href="/daftar" id="btn-daftar" class="bg-orange text-white px-6 py-2.5 rounded-full font-bold shadow-lg shadow-orange/30 hover:-translate-y-0.5 transition-all btn-bubble flex items-center gap-2">
                     <i class="fa-solid fa-pen-to-square"></i> Daftar
                 </a>
+                <button type="button" id="btn-keluar" hidden class="text-red-700 font-bold px-4 py-2.5 rounded-full border-2 border-red-200 hover:bg-red-50 transition-colors items-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
                 </div>
             </div>
 
@@ -171,6 +174,7 @@
                 <button onclick="switchTab('bantuan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Bantuan</button>
                 <a href="/masuk" id="btn-masuk-hp" class="border-2 border-navy/20 text-navy text-center px-4 py-2 rounded-lg font-bold">Masuk</a>
                 <a href="/daftar" class="bg-orange text-white text-center px-4 py-2 rounded-lg font-bold">Daftar Sekarang</a>
+                <button type="button" id="btn-keluar-hp" hidden class="border-2 border-red-200 text-red-700 text-center px-4 py-2 rounded-lg font-bold"><i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar</button>
             </div>
         </div>
     </header>
@@ -784,6 +788,14 @@
         fetch('/api/auth', { credentials: 'same-origin' }).then(r => r.json()).then(s => {
             if (!s || !s.masuk) return;
             const tujuan = s.admin ? '/admin' : '/akun';
+            ['btn-keluar', 'btn-keluar-hp'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.hidden = false;
+                if (id === 'btn-keluar') b.classList.add('flex');
+                b.onclick = () => fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-elcastment': '1' }, body: JSON.stringify({ aksi: 'keluar' }) })
+                    .catch(() => {}).then(() => { location.href = '/'; });
+            });
             ['btn-masuk', 'btn-masuk-hp'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;

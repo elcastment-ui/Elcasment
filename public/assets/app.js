@@ -49,6 +49,11 @@
     return '<span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full ' + (map[status] || "bg-slate-100 text-slate-700") + '">' + ELC.esc(label[status] || status || "-") + "</span>";
   };
 
+  ELC.keluar = async () => {
+    try { await ELC.api("/api/auth", { aksi: "keluar" }); } catch (e) { /* tetap arahkan */ }
+    location.href = "/";
+  };
+
   // Header sederhana untuk halaman selain beranda.
   ELC.header = async (aktif) => {
     const el = document.getElementById("elc-header");
@@ -62,9 +67,12 @@
       '<span class="leading-tight"><span class="block text-lg font-extrabold text-navy">Elcastment</span><span class="block text-[10px] font-semibold text-orange -mt-0.5">Elmirats Broadcast &amp; Entertainment</span></span></a>' +
       '<nav class="flex items-center text-sm font-semibold overflow-x-auto">' +
       link("/", "Beranda", "beranda") +
-      (sesi.masuk ? link("/akun", "Akun Saya", "akun") + (sesi.admin ? link("/admin", "Admin", "admin") : "")
+      (sesi.masuk ? link("/akun", "Akun Saya", "akun") + (sesi.admin ? link("/admin", "Admin", "admin") : "") +
+                    '<button type="button" data-elc-keluar class="ml-1 px-3 py-2 rounded-lg text-red-700 hover:bg-red-50 flex items-center gap-1.5 whitespace-nowrap" aria-label="Keluar dari akun ' + ELC.esc(sesi.email) + '"><i class="fa-solid fa-right-from-bracket"></i><span>Keluar</span></button>'
                   : link("/konfirmasi", "Konfirmasi Bayar", "konfirmasi") + link("/masuk", "Masuk", "masuk")) +
       "</nav></div></header>";
+    const keluar = el.querySelector("[data-elc-keluar]");
+    if (keluar) keluar.onclick = ELC.keluar;
     return sesi;
   };
 
