@@ -29,6 +29,38 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V1.6
+- **Favicon** tampil di semua halaman (`/favicon.ico`, `/favicon-32.png`, `/favicon-192.png`, `/apple-touch-icon.png`).
+- **Ringkasan keuangan** di Admin:
+  - **Saldo saat ini** = saldo awal + pembayaran terverifikasi sejak tanggal saldo awal − auto-debet yang tanggalnya sudah lewat.
+  - **Pendapatan bulan ini** = total Payment_History bulan ini, tanpa akun pemilik (default EL001).
+  - **Laba bersih** = pendapatan bulan ini − total biaya langganan bulanan yang aktif. Saldo tidak memengaruhi laba.
+- **Admin → Lainnya → Keuangan**:
+  - Daftar biaya langganan (layanan, biaya/bulan, tanggal auto-debet 1–31, aktif). Tanggal 29–31 otomatis jadi akhir bulan untuk bulan yang lebih pendek.
+  - Saldo awal dan tanggalnya, plus User ID pemilik.
+  - Jadwal auto-debet berikutnya, dengan peringatan bila saldo tidak cukup.
+  - Data disimpan di sheet baru `Keuangan_Langganan` (dibuat otomatis) dan di `Settings` (`SaldoAwal`, `SaldoAwalTanggal`, `OwnerUserId`) pada file Billing.
+- **Kirim pengingat** di "Perlu perhatian":
+  - **Email** memakai template `Reminder_Email_Tagihan_Rutin` dan langsung terkirim.
+  - **WhatsApp** membuka WA dengan pesan singkat yang sudah terisi; admin tinggal menekan kirim. Nomor diambil dari kolom D Billing_Master, kalau kosong dari data pendaftaran dengan email yang sama.
+  - Setiap pengingat tercatat di Web_Log dan muncul sebagai "terakhir …".
+  - Pengingat dari web tidak mengubah penanda kolom K, jadi jadwal tagihan otomatis GAS tetap berjalan seperti biasa.
+
+## Revisi V1.4
+
+| Poin | Perubahan |
+|---|---|
+| Konfirmasi lama muncul di antrean | Konfirmasi "Pending" yang sudah lunas (ada pembayaran sesudahnya di Payment_History, atau berumur > 35 hari dengan Paid Until sudah jauh melewatinya) disembunyikan. Admin bisa **Rapikan** (ditandai `Arsip`) |
+| Slot | Kolom E Paket_Pricing = **kapasitas** (jumlah anggota maksimal). Sisa dihitung otomatis: kapasitas − pelanggan Active/Suspend − pendaftar yang sudah bayar. Tampil di beranda, form daftar, dan Admin |
+| Paket gabungan | Isi kolom Paket seperti `Netflix, Spotify, & Youtube` dihitung ke **masing-masing layanan** (grafik & slot) |
+| Detail layanan | Tombol **Lihat Detail** di beranda (rincian harga, fitur, jadwal, ketentuan). Apple Music: 99.000 ÷ 6 = 16.500 + 3.500 = **20.000/bulan**, tanpa promo |
+| Daftar | Bisa memilih lebih dari satu layanan (satu Registration ID, satu baris per layanan) |
+| Akun | Filter konfirmasi (Menunggu/Diverifikasi/Ditolak) dan **invoice digital** per pembayaran |
+| Admin | Kotak ringkasan membuka daftar sesuai kriteria; nominal tagihan + **Verifikasi manual** (bukti via WA); aktivasi bisa **digabung** ke User ID lama (paket ditambah, iuran dijumlah, Paid Until tetap) |
+| Payment_History | Kolom **H = Paid Until** setelah pembayaran (diisi web), dipakai invoice "Tagihan Selanjutnya" |
+
+**Setelah deploy:** buka Admin → Lainnya → Layanan & Harga dan isi **Slot** sebagai kapasitas: Netflix 5, YouTube 5, Spotify 4, Apple Music 6. Ubah harga Apple Music menjadi 20000. Centang "Terapkan ke pelanggan aktif" bila pelanggan lama juga ikut harga baru.
+
 ## Cara kerjanya bersama sistem lama
 
 - **Tombol Telegram tetap berfungsi.** Konfirmasi dari web mengirim tombol dengan format yang sama seperti GAS. Admin boleh menyetujui lewat Telegram **atau** web. Yang kedua akan ditolak dengan pesan "sudah diproses".
@@ -95,7 +127,7 @@ Link gambar Drive berbentuk `lh3.googleusercontent.com/u/0/d/...` **hanya tampil
 
 ## Pengujian yang sudah dijalankan
 
-- `node tests/run.js` → **33/33 lulus**. Semua endpoint diuji terhadap emulator Google Sheets API, dengan Gmail dan Telegram tiruan. Cakupannya: pendaftaran, konfirmasi, login OTP (batas percobaan, kedaluwarsa, cookie palsu), isolasi data antar-pelanggan, hak admin, verifikasi dan approve ganda, aktivasi pendaftar, ubah status, kesamaan perhitungan dengan V3, dan escape HTML. Tujuh mutasi sengaja pada pengaman penting semuanya tertangkap.
+- `node tests/run.js` → **39/39 lulus**. Semua endpoint diuji terhadap emulator Google Sheets API, dengan Gmail dan Telegram tiruan. Cakupannya: pendaftaran, konfirmasi, login OTP (batas percobaan, kedaluwarsa, cookie palsu), isolasi data antar-pelanggan, hak admin, verifikasi dan approve ganda, aktivasi pendaftar, ubah status, kesamaan perhitungan dengan V3, dan escape HTML. Tujuh mutasi sengaja pada pengaman penting semuanya tertangkap.
 - `node tests/browser.js` → **7/7 lulus**. Alur lengkap dijalankan di Chromium ukuran HP (390×844), tanpa error JavaScript.
 - **Belum diuji dengan Google Sheets, Gmail, dan Vercel sungguhan.** Lakukan langkah 5 di atas. Tampilan juga belum diperiksa dengan styling Tailwind karena CDN tidak bisa diakses dari lingkungan uji.
 

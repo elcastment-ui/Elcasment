@@ -29,7 +29,7 @@ const E = buatEmulator({
   onb: {
     Onboarding_Master: [["User ID", "Nama", "Email", "Whatsapp", "Paket", "Status", "Link/Akun", "Tanggal Daftar"],
                         ["ELREG-20261128090000", "Sari", "sari@mail.test", "081200000000", "Netflix", "Payment Confirmed", "", ser(2026, 11, 28)]],
-    Paket_Pricing: [["Paket", "Harga", "QR"], ["Netflix", 52000, "https://qr.test/n.png"], ["Spotify", 25000, "https://qr.test/s.png"], ["YouTube", 45000, ""], ["Apple Music", 25000, ""]],
+    Paket_Pricing: [["Paket", "Harga", "QR", "Status", "Slot"], ["Netflix", 52000, "", "Buka", 5], ["Spotify", 25000, "", "Buka", 4], ["YouTube", 45000, "", "Tutup", 5], ["Apple Music", 20000, "", "Buka", 6]],
     Template_Layanan: [["Paket", "Subjek", "Pembuka", "Label", "Tombol", "Teks", "Label Info", "Isi Info", "Langkah", "Catatan"],
                        ["Netflix", "Akses Netflix", "Berikut akses.", "Akun Login", "Tidak", "", "", "", "Buka Netflix", ""]],
     Settings: [["QrisURL", "https://qr.test/default.png"]]
@@ -83,6 +83,19 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.goto(B + "/");
     ok((await page.locator('a[href="/daftar?paket=Spotify"]').count()) === 1, "Pilih Paket Spotify");
     ok((await page.locator('a[href*="script.google.com"]').count()) === 0, "tidak ada link GAS");
+    await page.waitForFunction(() => /Sisa/.test(document.querySelector('[data-slot="Apple Music"]').textContent));
+    ok((await page.textContent('[data-slot="Apple Music"]')) === "Sisa 5 slot", "Apple Music 6 - 1 (Rio aktif): " + await page.textContent('[data-slot="Apple Music"]'));
+    ok((await page.textContent('[data-slot="Netflix"]')) === "Sisa 4 slot", "Netflix 5 - 1 (Sari sudah bayar)");
+    ok((await page.textContent('[data-slot="YouTube"]')) === "Sedang tutup");
+    ok((await page.textContent('[data-harga="Apple Music"]')) === "Rp20.000");
+    ok(!/PROMO|3 bulan/.test(await page.textContent("#section-layanan")), "promo Apple Music sudah hilang");
+    await page.evaluate(() => switchTab("layanan"));
+    await page.click('[data-detail="Apple Music"]');
+    const isi = await page.textContent("#dl-isi");
+    ok(/Rp99\.000\/bulan/.test(isi) && /Rp16\.500/.test(isi) && /Rp3\.500/.test(isi) && /Rp20\.000\/bulan/.test(isi) && /6 akun/.test(isi), "detail Apple Music");
+    ok((await page.getAttribute("#dl-daftar", "href")) === "/daftar?paket=Apple%20Music");
+    await page.keyboard.press("Escape");
+    ok(await page.evaluate(() => document.getElementById("detail-layanan").classList.contains("hidden")), "Esc menutup detail");
     await page.goto(B + "/?tab=ketentuan");
     ok(await page.locator("#section-ketentuan").isVisible(), "tab ketentuan terbuka");
   });
@@ -90,8 +103,11 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await langkah("Daftar: paket dari Paket_Pricing, prefill ?paket, wajib setuju ketentuan, hasil menampilkan Registration ID", async () => {
     await page.goto(B + "/daftar?paket=Spotify");
     await page.waitForSelector('input[name="paket"]');
-    ok((await page.locator('input[name="paket"]').count()) === 4, "4 paket");
+    ok((await page.locator('input[name="paket"]').count()) === 3, "3 paket (YouTube tutup)");
     ok(await page.locator('input[name="paket"][value="Spotify"]').isChecked(), "Spotify terpilih");
+    ok(!(await page.locator('input[name="paket"][value="Netflix"]').isChecked()), "hanya yang diklik yang tercentang");
+    await page.locator('label:has(input[value="Apple Music"])').click();
+    ok((await page.textContent("#total")) === "Rp45.000", "total 2 layanan: " + await page.textContent("#total"));
     await page.fill("#nama", "Budi Santoso"); await page.fill("#email", "budi@mail.test"); await page.fill("#wa", "081234567890");
     await page.click("#kirim");
     ok(/Ketentuan/.test(await page.textContent("#pesan")), "harus setuju ketentuan");
@@ -100,6 +116,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const id = await page.textContent("#hasil-id");
     ok(/^ELREG-/.test(id), id);
     ok((await page.getAttribute("#ke-konfirmasi", "href")) === "/konfirmasi?id=" + id);
+    ok(/Spotify/.test(await page.textContent("#hasil-rincian")) && /Apple Music/.test(await page.textContent("#hasil-rincian")) && (await page.textContent("#hasil-harga")) === "Rp45.000");
     ok(surat.some((s) => s.to === "budi@mail.test"), "email tagihan");
   });
 
@@ -125,8 +142,23 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(/sedang diverifikasi/i.test(await page.textContent('[data-panel="beranda"]')), "konfirmasi tadi tampil pending");
     await page.click('[data-tab="riwayat"]');
     ok(/INV-20261028-EL018/.test(await page.textContent("#r-hist")));
-    await page.click('[data-tab="profil"]'); await page.click("#keluar");
+    await page.click('#r-filter [data-fk="Pending"]');
+    ok(/Menunggu/.test(await page.textContent("#r-konf")) && !/Diverifikasi/.test(await page.textContent("#r-konf")), "filter Menunggu");
+    await page.click('#r-filter [data-fk="Rejected"]');
+    ok(/Tidak ada konfirmasi/.test(await page.textContent("#r-konf")), "filter Ditolak kosong");
+    await page.click('[data-inv="0"]');
+    ok((await page.textContent("#inv-no")) === "INV-20261028-EL018" && (await page.textContent("#inv-total")) === "Rp25.000" && (await page.textContent("#inv-durasi")) === "1 Bulan", "invoice digital");
+    ok((await page.textContent("#inv-tagihan")) === "25 Desember 2026", "tagihan selanjutnya: " + await page.textContent("#inv-tagihan"));
+    await page.click("#inv-tutup");
+    ok(await page.locator("[data-elc-keluar]").isVisible(), "tombol Keluar terlihat di header akun");
+    await page.goto(B + "/");
+    await page.waitForSelector("#btn-keluar:not([hidden])");
+    ok(await page.locator("#btn-keluar").isVisible(), "tombol Keluar terlihat di beranda");
+    await page.goto(B + "/akun");
+    await page.waitForSelector("[data-elc-keluar]");
+    await page.click("[data-elc-keluar]");
     await page.waitForURL(B + "/");
+    ok((await page.locator("#btn-keluar").getAttribute("hidden")) !== null, "setelah keluar, tombol Keluar hilang");
     await page.goto(B + "/akun"); await page.waitForURL(/\/masuk/);
   });
 
@@ -152,15 +184,32 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.fill("#pd0", "Email: akun@netflix.test\nPassword: rahasia");
     await page.click('[data-aktif="0"]');
     await page.waitForFunction(() => /aktif sebagai/.test(document.getElementById("info").textContent));
+    await page.click('[data-tab="ringkasan"]');
+    await page.click('[data-filter="Active"]');
+    ok((await page.inputValue("#filter")) === "Active" && /3 dari 3/.test(await page.textContent("#jumlah-pelanggan")), "kotak Pelanggan aktif memfilter");
+    await page.click('[data-tab="ringkasan"]');
+    await page.click('[data-filter="Suspend"]');
+    ok(/0 dari 3/.test(await page.textContent("#jumlah-pelanggan")), "kotak Ditangguhkan memfilter: " + await page.textContent("#jumlah-pelanggan"));
+    await page.selectOption("#filter", "");
     await page.click('[data-tab="pelanggan"]');
     await page.fill("#cari", "rio");
-    ok((await page.locator("#daftar-pelanggan details").count()) === 1, "pencarian");
+    ok((await page.locator("#daftar-pelanggan > details").count()) === 1, "pencarian");
     await page.locator("#daftar-pelanggan summary").first().click();
     const i = await page.locator("[data-status]").first().getAttribute("data-status");
     await page.selectOption("#cs" + i, "Suspend");
     await page.click('[data-status="' + i + '"]');
     await page.waitForFunction(() => /Suspend/.test(document.getElementById("info").textContent));
     ok(E.sel("bill", "Billing_Master", 3, 8) === "Suspend", "status tersimpan");
+    await page.fill("#cari", "rio");
+    await page.locator("#daftar-pelanggan summary").first().click();
+    await page.locator("#daftar-pelanggan details summary:has-text('Verifikasi manual')").first().click();
+    const k = await page.locator("[data-manual]").first().getAttribute("data-manual");
+    await page.selectOption("#md" + k, "3");
+    ok((await page.textContent("#mt" + k)) === "Rp75.000", "total verifikasi manual");
+    await page.fill("#mc" + k, "bukti via WA");
+    await page.click('[data-manual="' + k + '"]');
+    await page.waitForFunction(() => /disetujui/.test(document.getElementById("info").textContent));
+    ok(E.sel("bill", "Billing_Master", 3, 8) === "Active", "Suspend -> Active lewat verifikasi manual");
   });
 
   await langkah("Admin: Lainnya -> Layanan & Harga (ubah harga & slot), Pengaturan (QRIS dari web), Log mencatat", async () => {
@@ -182,6 +231,51 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.click('[data-tab-ke="lainnya"] >> visible=true');
     await page.click('[data-buka="log"]');
     ok(/Layanan & harga/.test(await page.textContent('[data-panel="log"]')) && /Pengaturan/.test(await page.textContent('[data-panel="log"]')), "log tercatat");
+  });
+
+  await langkah("Admin: kartu saldo/pendapatan/laba, kirim pengingat Email & WA, Lainnya -> Keuangan (biaya langganan, saldo awal)", async () => {
+    E.sheet("bill", "Billing_Master").rows.push(["EL030", "Budi Santoso", "budi@mail.test", "0812-3456-7890", "Spotify", 25000, ser(2026, 11, 25), "Active"]);
+    await page.click('[data-tab="ringkasan"]');
+    await page.click("#segarkan");
+    await page.waitForFunction(() => /EL030/.test(document.querySelector('[data-panel="ringkasan"]').textContent));
+    const ring = await page.textContent('[data-panel="ringkasan"]');
+    ok(/Saldo saat ini/.test(ring) && /Pendapatan bulan ini/.test(ring) && /Laba bersih bulan ini/.test(ring), "tiga kartu keuangan");
+    await page.locator("summary:has-text('Kirim pengingat')").first().click();
+    const wa = await page.locator("[data-ingat-wa]").first().getAttribute("href");
+    ok(wa.startsWith("https://wa.me/6281234567890?text=") && /Kak%20Budi/.test(wa) && /\*Rp25\.000\*/.test(decodeURIComponent(wa)), "link WA: " + wa.slice(0, 80));
+    const n = surat.length;
+    await page.locator("[data-ingat-email]").first().click();
+    await page.waitForFunction(() => /Email pengingat terkirim/.test(document.getElementById("info").textContent));
+    ok(surat.length === n + 1 && surat[n].to === "budi@mail.test" && /PENGINGAT/.test(surat[n].subject), "email pengingat terkirim");
+    ok(/terakhir .*\(Email\)/.test(await page.textContent('[data-panel="ringkasan"]')), "pengingat terakhir tampil");
+
+    await page.click('[data-tab="lainnya"]');
+    await page.click('[data-buka="keuangan"]');
+    ok((await page.textContent("#judul")) === "Keuangan");
+    await page.fill("#kl0", "Netflix"); await page.fill("#kb0", "186000"); await page.fill("#kt0", "10");
+    await page.click("#tambah-keluar");
+    await page.fill("#kl1", "Spotify"); await page.fill("#kb1", "96000"); await page.fill("#kt1", "28");
+    ok((await page.textContent("#total-keluar")) === "Rp282.000", "total dihitung langsung: " + await page.textContent("#total-keluar"));
+    await page.click("#simpan-keluar");
+    await page.waitForFunction(() => /2 langganan tersimpan/.test(document.getElementById("info").textContent));
+    await page.fill("#saldo-awal", "500000"); await page.fill("#saldo-tgl", "2026-11-01");
+    await page.click("#simpan-saldo");
+    await page.waitForFunction(() => /Saldo awal/.test(document.getElementById("info").textContent));
+    ok(/Spotify/.test(await page.textContent('[data-panel="keuangan"]')) && /−Rp96\.000/.test(await page.textContent('[data-panel="keuangan"]')), "riwayat auto-debet");
+    await page.click('[data-tab="ringkasan"]');
+    const r2 = await page.textContent('[data-panel="ringkasan"]');
+    // Nov: masuk 45.000 (verifikasi) + 52.000 (aktivasi Netflix) + 75.000 (manual EL018 3 bln) = 172.000; terpotong Netflix 10/11 + Spotify 28/11 = 282.000
+    ok(/Rp390\.000/.test(r2) && /3 transaksi/.test(r2), "saldo = 500.000 + 172.000 - 282.000: " + r2.slice(0, 200));
+    ok(/−Rp110\.000/.test(r2), "laba = 172.000 - 282.000");
+    await page.screenshot({ path: "/tmp/admin-ringkasan.png", fullPage: true });
+  });
+
+  await langkah("Favicon terpasang di semua halaman", async () => {
+    for (const h of ["/", "/daftar", "/konfirmasi", "/masuk", "/akun", "/admin"]) {
+      const t = await (await page.request.get(B + h)).text();
+      ok(/<link rel="icon" href="\/favicon\.ico"/.test(t), "favicon di " + h);
+    }
+    for (const f of ["/favicon.ico", "/favicon-32.png", "/favicon-192.png", "/apple-touch-icon.png"]) ok((await page.request.get(B + f)).status() === 200, f);
   });
 
   ok(true);

@@ -455,8 +455,9 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
   await test("27 Gambar & footer email: logo dari web sendiri, link Drive /u/0/ diubah ke publik, FAQ/Ketentuan ke web baru", async () => {
     const E = dunia();
     E.sheet("onb", "Paket_Pricing").rows[2][2] = "https://lh3.googleusercontent.com/u/0/d/1vW7YDEcvEDpyZG-Wc8rA13fs-fqVIAZo";
+    E.sheet("onb", "Settings").rows.find((x) => x[0] === "QrisURL")[1] = "https://lh3.googleusercontent.com/u/0/d/1HOuvtHmMlayeceLhgTVKXlypIPdMqjtS"; // kondisi sheet asli
     const r = await E.panggil("daftar", { body: { nama: "Uji Gambar", email: "img@mail.test", wa: "081234567890", paket: "Spotify" } });
-    eq(r.json.qris, "https://lh3.googleusercontent.com/d/1vW7YDEcvEDpyZG-Wc8rA13fs-fqVIAZo");
+    eq(r.json.qris, "https://elcastment.vercel.app/assets/img/qris.png", "link Drive dilewati -> QRIS di web");
     const h = E.email[0].html;
     ok(h.indexOf('src="https://elcastment.vercel.app/assets/img/logo-elcastment.png"') >= 0, "logo dari web");
     ok(h.indexOf("https://elcastment.vercel.app/?tab=faq") >= 0 && h.indexOf("https://elcastment.vercel.app/?tab=ketentuan") >= 0, "footer ke web baru");
@@ -479,7 +480,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     const j = (await E.panggil("admin")).json;
     eq(j.dashboard.bulan.map((b) => b.label).join(","), "Jun 26,Jul 26,Agu 26,Sep 26,Okt 26,Nov 26");
     eq(j.dashboard.bulan[4].total, 70000); eq(j.dashboard.bulan[4].transaksi, 2); eq(j.ringkasan.pendapatanBulanIni, 0);
-    eq(j.dashboard.perPaket.map((p) => p.paket + ":" + p.jumlah).join(","), "YouTube:1,Apple Music:1,Spotify:1");
+    eq(j.dashboard.perPaket.map((p) => p.paket + ":" + p.jumlah).join(","), "Spotify:1,YouTube:1,Apple Music:1,Netflix:0");
     eq(j.dashboard.perhatian.length, 1); eq(j.dashboard.perhatian[0].id, "EL0024"); eq(j.dashboard.perhatian[0].batas, "05/12/2026");
     eq(j.dashboard.perhatian[0].pending, true); eq(j.dashboard.perhatian[0].lewat, false);
     eq(j.pengaturan.autoSuspendMode, "DRY_RUN"); eq(j.layanan.length, 4); eq(j.layanan[1].aktif, 1);
@@ -520,21 +521,28 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.statusCode, 409);
   });
 
-  await test("31 Slot & tutup: slot 0 -> penuh & daftar ditolak; tutup -> hilang dari form; aktifkan pendaftar mengurangi slot", async () => {
+  await test("31 Slot = kapasitas: sisa dihitung dari pelanggan Active/Suspend (paket gabungan per layanan) + pendaftar yang sudah bayar", async () => {
     const E = dunia({ alamat: "Jl. Default 9" });
     const pr = E.sheet("onb", "Paket_Pricing").rows;
-    pr[1][3] = "Buka"; pr[1][4] = 0;          // Netflix penuh
+    pr[1][3] = "Buka"; pr[1][4] = 2;          // Netflix kapasitas 2
+    pr[2][3] = "Buka"; pr[2][4] = 4;          // Spotify kapasitas 4
     pr[3][3] = "Tutup";                        // YouTube tutup
-    pr[2][3] = "Buka"; pr[2][4] = 2;          // Spotify sisa 2
-    const pk = (await E.panggil("paket")).json.paket;
-    eq(pk.map((p) => p.paket).join(","), "Netflix,Spotify,Apple Music"); eq(pk[0].penuh, true); eq(pk[1].slot, 2);
+    const bm = E.sheet("bill", "Billing_Master").rows;
+    bm.push(["EL001", "Gabungan", "gab@mail.test", "", "Netflix, Spotify, & Youtube", 122000, ser(2026, 12, 25), "Active"]);
+    bm.push(["EL002", "Tangguh", "tg@mail.test", "", "Netflix", 52000, ser(2026, 10, 25), "Suspend"]);
+    let pk = (await E.panggil("paket")).json.paket;
+    eq(pk.map((p) => p.paket).join(","), "Netflix,Spotify,Apple Music", "YouTube tutup tidak tampil");
+    eq(pk[0].kapasitas, 2); eq(pk[0].sisa, 0, "Netflix: EL001 (gabungan) + EL002 (Suspend) = 2 terisi"); eq(pk[0].penuh, true);
+    eq(pk[1].sisa, 1, "Spotify kapasitas 4: EL0021 + EL001 + pendaftar Endy (Payment Confirmed) = 3");
+    eq(pk[2].sisa, null, "Apple Music tanpa batas");
     let r = await E.panggil("daftar", { body: { nama: "A B", email: "a@b.co", wa: "081234567890", paket: "Netflix" } });
     eq(r.statusCode, 400); ok(/penuh/.test(r.json.error));
     r = await E.panggil("daftar", { body: { nama: "A B", email: "a@b.co", wa: "081234567890", paket: "YouTube" } });
     eq(r.statusCode, 400);
-    await E.masuk("admin@elc.test");
-    r = await E.panggil("admin", { body: { aksi: "aktifkan", baris: 2, regId: "ELREG-20261110181640", userId: "EL0025", detail: "https://spotify.test/invite" } });
-    eq(r.statusCode, 200, r.body); eq(pr[2][4], 1, "slot Spotify berkurang");
+    bm[bm.length - 1][7] = "Inactive";             // EL002 berhenti -> slot Netflix terbuka otomatis
+    pk = (await E.panggil("paket")).json.paket;
+    eq(pk[0].sisa, 1, "slot terbuka tanpa admin mengubah angka");
+    eq(pr[1][4], 2, "kolom Slot tidak diubah sistem");
   });
 
   await test("32 Tambah pelanggan manual & edit data pelanggan", async () => {
@@ -567,6 +575,196 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.statusCode, 400);
     const j = (await E.panggil("admin")).json;
     eq(j.pengaturan.autoSuspendMode, "LIVE"); eq(j.log.length, 2);
+  });
+
+  await test("34 Daftar lebih dari satu layanan: satu Registration ID, satu baris per layanan, total dijumlah; konfirmasi menandai semua", async () => {
+    const E = dunia();
+    let r = await E.panggil("daftar", { body: { nama: "Multi Layanan", email: "multi@mail.test", wa: "081234567890", paket: ["Spotify", "netflix", "Spotify"] } });
+    eq(r.statusCode, 200, r.body);
+    eq(r.json.paket, "Spotify + Netflix"); eq(r.json.harga, 77000); eq(r.json.rincian.length, 2);
+    const rows = E.sheet("onb", "Onboarding_Master").rows.filter((x) => x[0] === r.json.regId);
+    eq(rows.length, 2); eq(rows.map((x) => x[4]).join(","), "Spotify,Netflix");
+    ok(teks(E.email[0].html).indexOf("Rp 77.000") >= 0 || teks(E.email[0].html).indexOf("77.000") >= 0, "total di email");
+    const info = (await E.panggil("konfirmasi", { query: { id: r.json.regId } })).json;
+    eq(info.harga, 77000); eq(info.paket, "Spotify + Netflix"); eq(info.status, "Pending");
+    await E.panggil("konfirmasi", { body: { id: r.json.regId } });
+    eq(rows.every((x) => x[5] === "Payment Confirmed"), true, "semua baris dikonfirmasi");
+    r = await E.panggil("daftar", { body: { nama: "Kosong", email: "k@mail.test", wa: "081234567890", paket: [] } });
+    eq(r.statusCode, 400);
+  });
+
+  await test("35 Konfirmasi lama yang sudah lunas tidak muncul di antrean; pelanggan melihatnya Diverifikasi; Rapikan -> Arsip; bayar di muka tetap muncul", async () => {
+    const E = dunia();
+    const k = E.sheet("bill", "Billing_Confirmation").rows;
+    k.push([ser(2026, 9, 26), "EL018", "Rio", "Apple Music", 25000, "Konfirmasi lama", "Pending"]);          // sudah ada pembayaran 28/10 sesudahnya
+    k.push([ser(2026, 11, 28), "EL018", "Rio", "Apple Music", 25000, "Bayar di muka", "Pending"]);           // baru, Paid Until 25/12 -> tetap menunggu
+    await E.masuk("admin@elc.test");
+    let j = (await E.panggil("admin")).json;
+    eq(j.verifikasi.map((v) => v.keterangan).join("|"), "Konfirmasi Klik WebApp|Bayar di muka");
+    eq(j.verifikasiLama.length, 1); ok(/INV-20261028-EL018/.test(j.verifikasiLama[0].alasan), j.verifikasiLama[0].alasan);
+    eq(j.ringkasan.verifikasi, 2);
+    const r = await E.panggil("admin", { body: { aksi: "rapikan" } });
+    ok(/1 konfirmasi lama/.test(r.json.pesan)); eq(k[2][6], "Arsip"); eq(k[3][6], "Pending");
+    await E.masuk("rio@mail.test");
+    const a = (await E.panggil("akun")).json;
+    eq(a.konfirmasi.find((x) => x.keterangan === "Konfirmasi lama").status, "Verified");
+    eq(a.konfirmasi.find((x) => x.keterangan === "Bayar di muka").status, "Pending");
+  });
+
+  await test("36 Verifikasi manual (bukti via WA): tanpa konfirmasi -> baris Verified baru; dengan konfirmasi menunggu -> ikut ditandai; Paid Until, riwayat (kolom H), e-receipt", async () => {
+    const E = dunia();
+    await E.masuk("admin@elc.test");
+    let r = await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: 3, id: "EL018", durasi: 3, catatan: "bukti via WA" } });
+    eq(r.statusCode, 200, r.body);
+    const k = E.sheet("bill", "Billing_Confirmation").rows; const baru = k[k.length - 1];
+    eq(baru[1], "EL018"); eq(baru[6], "Verified"); ok(/Verifikasi manual admin - 3 bln \(bukti via WA\)/.test(baru[5]), baru[5]);
+    eq(D.tampil(D.parseTanggal(E.sel("bill", "Billing_Master", 3, 7))), "25/03/2027");
+    const h = E.sheet("bill", "Payment_History").rows; const hb = h[h.length - 1];
+    eq(hb[6], 75000); eq(D.tampil(D.parseTanggal(hb[7])), "25/03/2027", "kolom H Paid Until");
+    ok(E.email.some((m) => /E-Receipt/.test(m.subject) && m.to === "rio@mail.test"));
+    const sebelum = k.length;
+    r = await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: 2, id: "EL0024", durasi: 1 } });
+    eq(r.statusCode, 200); eq(k.length, sebelum, "tidak menambah baris karena ada konfirmasi menunggu"); eq(k[1][6], "Verified");
+    r = await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: 5, id: "EL020", durasi: 1 } });
+    eq(r.statusCode, 400, "pelanggan Inactive ditolak");
+  });
+
+  await test("37 Aktifkan pendaftar digabung ke User ID lama (email sama): paket & iuran bertambah, Paid Until tetap", async () => {
+    const E = dunia({ alamat: "Jl. Default 9" });
+    const bm = E.sheet("bill", "Billing_Master").rows;
+    bm.push(["EL001", "Endy", "endy@mail.test", "", "Netflix", 52000, ser(2026, 12, 25), "Active", "", "", "", "", ""]);
+    await E.masuk("admin@elc.test");
+    const j = (await E.panggil("admin")).json;
+    const p = j.pendaftar.find((x) => x.id === "ELREG-20261110181640");
+    eq(p.gabung.map((g) => g.id).join(","), "EL001");
+    let r = await E.panggil("admin", { body: { aksi: "aktifkan", baris: 2, regId: p.id, userId: "EL018", gabung: true, detail: "https://spotify.test/inv" } });
+    eq(r.statusCode, 409, "email beda tidak boleh digabung");
+    r = await E.panggil("admin", { body: { aksi: "aktifkan", baris: 2, regId: p.id, userId: "EL001", gabung: true, detail: "https://spotify.test/inv" } });
+    eq(r.statusCode, 200, r.body);
+    const b = bm[bm.length - 1];
+    eq(b[4], "Netflix, Spotify"); eq(b[5], 77000); eq(D.tampil(D.parseTanggal(b[6])), "25/12/2026"); eq(bm.length, 7, "tidak ada baris baru");
+    const h = E.sheet("bill", "Payment_History").rows; eq(h[h.length - 1][2], "EL001"); eq(h[h.length - 1][4], "Spotify"); eq(h[h.length - 1][6], 25000);
+    eq(E.sel("onb", "Onboarding_Master", 2, 1), "EL001");
+  });
+
+  await test("38 Invoice digital: waktu lengkap, tagihan selanjutnya dari kolom H atau Paid Until terkini (invoice terbaru)", async () => {
+    const E = dunia();
+    E.sheet("bill", "Payment_History").rows.push([D.dateKeSerial(new Date(Date.parse("2026-11-26T15:28:00+07:00"))), "INV-20261126-EL0024", "EL0024", "Rizki", "YouTube", 1, 45000]);
+    await E.masuk("rizki@mail.test");
+    const a = (await E.panggil("akun")).json;
+    eq(a.riwayat[0].invoice, "INV-20261126-EL0024"); eq(a.riwayat[0].waktu, "26 November 2026 di 15.28");
+    eq(a.riwayat[0].paidUntil, "25 November 2026", "invoice terbaru -> Paid Until saat ini"); eq(a.riwayat[0].total, 45000);
+    eq(a.riwayat[1].paidUntil, "", "invoice lama tanpa kolom H -> kosong");
+  });
+
+  await test("39 Pembacaan paket gabungan", async () => {
+    const L = require(ROOT + "/lib/data")._internal.layananDalam;
+    const n = ["Netflix", "Spotify", "YouTube", "Apple Music"];
+    eq(L("Netflix, Spotify, & Youtube, Apple Music", n).join("|"), "Netflix|Spotify|YouTube|Apple Music");
+    eq(L("Spotify + Netflix", n).join("|"), "Netflix|Spotify");
+    eq(L("apple-music", n).join("|"), "Apple Music");
+    eq(L("Canva", n).join("|"), "Canva", "paket tak dikenal tetap dihitung sendiri");
+  });
+
+  // ================================================================ Keuangan & pengingat
+  await test("40 Keuangan: pendapatan tanpa akun pemilik, laba = pendapatan - biaya langganan, saldo berkurang di tanggal auto-debet (akhir bulan dijepit)", async () => {
+    const K = require(ROOT + "/lib/keuangan");
+    const hist = [["Waktu", "Inv", "User ID", "Nama", "Paket", "Durasi", "Total"],
+      [ser(2026, 10, 30), "I0", "EL0024", "Rizki", "YouTube", 1, 45000],
+      [ser(2026, 11, 10), "I1", "EL001", "Pemilik", "Netflix", 1, 122000],
+      [ser(2026, 11, 20), "I2", "EL018", "Rio", "Apple Music", 1, 25000],
+      [ser(2026, 11, 26), "I3", "el0024", "Rizki", "YouTube", 1, 45000]];
+    const peng = K.bacaPengeluaran([K.HEADER, ["Netflix", 186000, 10, "Ya"], ["Spotify", "Rp96.000", 31, "Ya"], ["YouTube", 154290, 29, ""], ["Lama", 50000, 1, "Tidak"]]);
+    eq(peng.length, 4); eq(peng[1].biaya, 96000); eq(peng[3].aktif, false);
+    const k = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { SaldoAwal: 500000, SaldoAwalTanggal: "01/11/2026" }, now: new Date() });
+    eq(k.owner, "EL001"); eq(k.pendapatanBulanIni, 70000, "EL001 tidak dihitung"); eq(k.transaksiBulanIni, 2);
+    eq(k.biayaBulanan, 436290); eq(k.labaBersih, 70000 - 436290);
+    eq(k.totalMasuk, 70000, "pembayaran 30/10 sebelum saldo awal tidak dihitung");
+    eq(k.totalDebet, 186000 + 154290, "Netflix tgl 10 & YouTube tgl 29 (hari ini) terpotong; Spotify tgl 31 -> 30/11 belum");
+    eq(k.saldo, 500000 + 70000 - 186000 - 154290);
+    eq(k.jadwal.map((j) => j.layanan + "@" + j.berikut).join(","), "Spotify@30/11/2026,Netflix@10/12/2026,YouTube@29/12/2026");
+    eq(k.jadwal[0].cukup, true); eq(k.jadwal[1].cukup, false);
+    const k2 = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { OwnerUserId: "-" }, now: new Date() });
+    eq(k2.pendapatanBulanIni, 192000, "pemilik dikosongkan -> semua dihitung"); eq(k2.saldoSejak, "01/11/2026", "saldo awal belum diatur -> awal bulan ini");
+    setNow("2026-12-15T10:00:00+07:00");
+    const k3 = K.hitungKeuangan({ hist, pengeluaran: peng, settings: { SaldoAwal: 0, SaldoAwalTanggal: "01/11/2026" }, now: new Date() });
+    eq(k3.jadwal.find((j) => j.layanan === "Netflix").berikut, "10/01/2027", "Desember -> Januari");
+    eq(k3.totalDebet, 186000 * 2 + 154290 + 96000, "Nov: Netflix, YouTube, Spotify(30/11); Des: Netflix");
+  });
+
+  await test("41 Admin simpan keuangan: sheet Keuangan_Langganan dibuat, baris lama dibersihkan, saldo awal & pemilik di Settings, validasi", async () => {
+    const E = dunia();
+    await E.masuk("admin@elc.test");
+    let r = await E.panggil("admin", { body: { aksi: "keuangan", pengeluaran: [{ layanan: "Netflix", biaya: 186000, tanggal: 10, aktif: true }, { layanan: "Spotify", biaya: 96000, tanggal: 25, aktif: true }, { layanan: "YouTube", biaya: 154290, tanggal: 3, aktif: false }] } });
+    eq(r.statusCode, 200, r.body); ok(/Rp 282\.000/.test(r.json.pesan), r.json.pesan);
+    let rows = E.sheet("bill", "Keuangan_Langganan").rows;
+    eq(rows[0][2], "Tanggal Auto-Debet"); eq(rows[1][0], "Netflix"); eq(rows[3][3], "Tidak");
+    r = await E.panggil("admin", { body: { aksi: "keuangan", pengeluaran: [{ layanan: "Netflix", biaya: 186000, tanggal: 10, aktif: true }] } });
+    rows = E.sheet("bill", "Keuangan_Langganan").rows;
+    eq(rows[1][0], "Netflix"); ok(!rows[2] || !rows[2][0], "baris Spotify dikosongkan"); ok(!rows[3] || !rows[3][0], "baris YouTube dikosongkan");
+    r = await E.panggil("admin", { body: { aksi: "keuangan", saldoAwal: "1.250.000", saldoAwalTanggal: "2026-11-01" } });
+    eq(r.statusCode, 200, r.body);
+    const st = E.sheet("bill", "Settings").rows;
+    eq(st.find((x) => x[0] === "SaldoAwal")[1], 1250000); eq(st.find((x) => x[0] === "SaldoAwalTanggal")[1], "01/11/2026");
+    r = await E.panggil("admin", { body: { aksi: "keuangan", ownerUserId: "el001" } });
+    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "OwnerUserId")[1], "EL001");
+    await E.panggil("admin", { body: { aksi: "keuangan", ownerUserId: "" } });
+    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "OwnerUserId")[1], "-");
+    eq((await E.panggil("admin")).json.keuangan.owner, "", "dikosongkan -> semua pembayaran dihitung");
+    await E.panggil("admin", { body: { aksi: "keuangan", ownerUserId: "EL001" } });
+    const j = (await E.panggil("admin")).json;
+    eq(j.keuangan.biayaBulanan, 186000); eq(j.keuangan.saldoAwal, 1250000); eq(j.pengaturan.saldoAwalTanggal, "2026-11-01");
+    eq(j.keuangan.saldo, 1250000 - 186000, "Netflix tgl 10 Nov sudah terpotong, belum ada pembayaran Nov");
+    eq(j.ringkasan.labaBersih, -186000); eq(j.ringkasan.saldo, j.keuangan.saldo);
+    eq((await E.panggil("admin", { body: { aksi: "keuangan", pengeluaran: [{ layanan: "X", biaya: 1, tanggal: 32 }] } })).statusCode, 400);
+    eq((await E.panggil("admin", { body: { aksi: "keuangan", saldoAwal: 1, saldoAwalTanggal: "2026-12-30" } })).statusCode, 400, "tanggal masa depan");
+    ok(E.sheet("bill", "Web_Log").rows.some((x) => x[2] === "Keuangan"));
+  });
+
+  await test("42 Kirim pengingat email dari Perlu perhatian: template pengingat, link konfirmasi, tercatat & tampil 'terakhir'", async () => {
+    const E = dunia();
+    await E.masuk("admin@elc.test");
+    const n = E.email.length;
+    let r = await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
+    eq(r.statusCode, 200, r.body); eq(E.email.length, n + 1);
+    const m = E.email[E.email.length - 1];
+    eq(m.to, "rizki@mail.test"); ok(/\[PENGINGAT\].*EL0024/.test(m.subject), m.subject);
+    ok(/belum menerima konfirmasi pembayaran/.test(teks(m.html))); ok(m.html.indexOf("https://elcastment.vercel.app/konfirmasi?id=EL0024") >= 0);
+    ok(/Rp 45\.000/.test(m.html)); ok(m.html.indexOf("https://qr.test/billing.png") >= 0);
+    ok(!/rizki@mail\.test/.test(r.json.pesan), "email pelanggan tidak masuk log");
+    const j = (await E.panggil("admin")).json;
+    ok(/\(Email\)$/.test(j.dashboard.perhatian[0].diingatkan), j.dashboard.perhatian[0].diingatkan);
+    E.sheet("bill", "Billing_Master").rows[1][2] = "bukan-email";
+    eq((await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } })).statusCode, 400);
+    E.sheet("bill", "Billing_Master").rows[1][2] = "rizki@mail.test"; E.gagalEmail = true;
+    eq((await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } })).statusCode, 502);
+  });
+
+  await test("43 Pengingat WA: nomor dari kolom D / data pendaftaran, teks sesuai persetujuan, varian lewat batas, klik tercatat", async () => {
+    const I = require(ROOT + "/lib/data")._internal;
+    eq(I.nomorWa("+62 812-3456-7890"), "6281234567890"); eq(I.nomorWa("081380473373"), "6281380473373"); eq(I.nomorWa("8123456789"), "628123456789");
+    eq(I.nomorWa("0812"), ""); eq(I.nomorWa("Whatsapp"), ""); eq(I.nomorWa(""), "");
+    const E = dunia();
+    E.sheet("onb", "Onboarding_Master").rows.push(["EL0024", "Rizki", "rizki@mail.test", "081234567890", "YouTube", "Approved", "", ser(2026, 1, 1), "", ""]);
+    await E.masuk("admin@elc.test");
+    let p = (await E.panggil("admin")).json.dashboard.perhatian[0];
+    eq(p.wa, "6281234567890", "dari Onboarding_Master (email sama)");
+    const t = p.waTeks;
+    ok(t.startsWith("Assalamu'alaikum Kak Rizki 👋\n\nSemoga dalam keadaan sehat"), t.slice(0, 60));
+    ok(t.indexOf("• Layanan: YouTube\n• User ID: EL0024\n• Tagihan: *Rp45.000*\n• Jatuh tempo: 25 November 2026") >= 0, t);
+    ok(t.indexOf("Mohon diselesaikan sebelum *5 Desember 2026* agar layanan tidak ditangguhkan ya Kak. Namun jika Kakak sudah bayar") >= 0);
+    ok(t.indexOf("tidak terkirim kembali.\n\nBayar (QRIS) & konfirmasi di sini:\nhttps://elcastment.vercel.app/konfirmasi?id=EL0024\n\nTerima kasih 🙏\n— Elmin") >= 0, t);
+    E.sheet("bill", "Billing_Master").rows[1][3] = "0877-1111-2222";
+    p = (await E.panggil("admin")).json.dashboard.perhatian[0];
+    eq(p.wa, "6287711112222", "kolom D Billing_Master didahulukan");
+    setNow("2026-12-06T10:00:00+07:00");
+    await E.masuk("admin@elc.test"); // sesi admin 12 jam
+    p = (await E.panggil("admin")).json.dashboard.perhatian.find((x) => x.id === "EL0024");
+    eq(p.lewat, true); ok(p.waTeks.indexOf("Batas pembayaran *5 Desember 2026* sudah terlewati") >= 0, p.waTeks);
+    const r = await E.panggil("admin", { body: { aksi: "pengingat_wa", id: "EL0024" } });
+    eq(r.statusCode, 200);
+    p = (await E.panggil("admin")).json.dashboard.perhatian.find((x) => x.id === "EL0024");
+    ok(/\(WA\)$/.test(p.diingatkan), p.diingatkan);
   });
 
   await test("26 Logout menghapus cookie", async () => {

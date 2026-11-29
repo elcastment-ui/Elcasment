@@ -16,7 +16,10 @@ const AKSI = {
   pelanggan_tambah: ["Pelanggan: tambah", (d) => data.adminTambahPelanggan(d)],
   pelanggan_edit: ["Pelanggan: edit data", (d) => data.adminEditPelanggan(d)],
   layanan: ["Layanan & harga", (d) => data.adminSimpanLayanan(d)],
-  pengaturan: ["Pengaturan", (d) => data.adminPengaturan(d)]
+  pengaturan: ["Pengaturan", (d) => data.adminPengaturan(d)],
+  pengingat_email: ["Pengingat: email", (d) => data.adminKirimPengingat(d)],
+  pengingat_wa: ["Pengingat: WA", (d) => data.adminCatatPengingatWa(d)],
+  keuangan: ["Keuangan", (d) => data.adminKeuangan(d)]
 };
 
 module.exports = handler(["GET", "POST"], async (req) => {
