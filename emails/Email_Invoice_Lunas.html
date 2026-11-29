@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; padding: 20px; margin: 0;">
+
+  <div style="
+    max-width: 520px;
+    background: #ffffff;
+    margin: 0 auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    overflow: hidden;
+    border-top: 6px solid #08385B;
+  ">
+
+    <!-- Header -->
+    <div style="
+      background: #f8fbfd;
+      padding: 25px 20px;
+      border-bottom: 1px solid #edf2f7;
+    ">
+
+      <? if (logoUrl) { ?>
+        <div style="text-align: right;">
+          <img src="<?= logoUrl ?>" style="max-height: 35px;">
+        </div>
+      <? } ?>
+
+      <div style="
+        font-size: 20px;
+        font-weight: bold;
+        color: #08385B;
+      ">
+        E-RECEIPT RESMI
+      </div>
+
+      <div style="
+        font-size: 11px;
+        color: #27ae60;
+        font-weight: bold;
+        margin-top: 5px;
+      ">
+        ✓ PEMBAYARAN SELESAI DIVERIFIKASI
+      </div>
+
+    </div>
+
+
+    <!-- Content -->
+    <div style="
+      padding: 25px 20px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #333333;
+    ">
+
+      <p>
+        Assalamu'alaikum warahmatullahi wabarakatuh.
+      </p>
+
+      <p>
+        Halo Kak <strong><?= nama ?></strong>,
+      </p>
+
+      <p>
+        Pembayaran iuran Kakak berhasil diverifikasi dengan detail sebagai berikut:
+      </p>
+
+
+      <!-- Detail Pembayaran -->
+      <div style="
+        background: #f7fafc;
+        padding: 15px;
+        border-radius: 6px;
+        margin: 20px 0;
+        border: 1px solid #e2e8f0;
+      ">
+
+        <table style="
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 13px;
+        ">
+
+          <tr>
+            <td style="padding: 5px 0; color:#718096;">
+              No. Invoice
+            </td>
+
+            <td style="
+              text-align: right;
+              font-weight: bold;
+              color:#1a202c;
+            ">
+              <?= invoiceNo ?>
+            </td>
+          </tr>
+
+
+          <tr>
+            <td style="padding: 5px 0; color:#718096;">
+              User ID / Layanan
+            </td>
+
+            <td style="
+              text-align: right;
+              font-weight: bold;
+            ">
+              <?= userId ?> / <?= paket ?>
+            </td>
+          </tr>
+
+
+          <tr>
+            <td style="padding: 5px 0; color:#718096;">
+              Masa Perpanjangan
+            </td>
+
+            <td style="
+              text-align: right;
+              font-weight: bold;
+            ">
+              <?= durasi ?> Bulan
+            </td>
+          </tr>
+
+
+          <tr>
+            <td style="padding: 5px 0; color:#718096;">
+              Total Bayar
+            </td>
+
+            <td style="
+              text-align: right;
+              font-weight: bold;
+              color:#08385B;
+            ">
+              <?= total ?>
+            </td>
+          </tr>
+
+
+          <!-- Pembayaran Selanjutnya -->
+          <tr style="border-top: 1px dashed #cbd5e0;">
+
+            <td style="
+              padding: 10px 0 0 0;
+              color:#08385B;
+              font-weight: bold;
+            ">
+              Pembayaran Selanjutnya
+            </td>
+
+            <td style="
+              padding: 10px 0 0 0;
+              text-align: right;
+              font-weight: bold;
+              color:#27ae60;
+              font-size: 14px;
+            ">
+              <?= pembayaranSelanjutnya ?>
+            </td>
+
+          </tr>
+
+        </table>
+
+      </div>
+
+
+      <!-- Freeze Billing -->
+      <? if (durasi > 1) { ?>
+
+        <div style="
+          background: #fffdf5;
+          border: 1px solid #F18613;
+          color: #9c4221;
+          padding: 12px;
+          border-radius: 6px;
+          font-size: 12px;
+          margin-top: 15px;
+        ">
+
+          📌 <strong>SISTEM FREEZE BILLING AKTIF:</strong>
+          Tagihan bulanan tidak akan dikirim selama periode yang telah dibayarkan.
+          Tagihan berikutnya akan kembali dikirim menjelang jadwal pembayaran selanjutnya.
+
+        </div>
+
+      <? } ?>
+
+    </div>
+
+
+    <!-- Footer -->
+    <div style="
+      margin-top: 20px;
+      border-radius: 0 0 12px 12px;
+      overflow: hidden;
+    ">
+
+      <div style="
+        background: #08385B;
+        color: #ffffff;
+        text-align: center;
+        padding: 25px 20px;
+        border-top: 3px solid #F18613;
+      ">
+
+        <div style="
+          font-size: 16px;
+          font-weight: bold;
+          color: #F18613;
+          margin-bottom: 5px;
+        ">
+          ELCASTMENT
+        </div>
+
+        <div style="
+          font-size: 12px;
+          margin-bottom: 15px;
+        ">
+          Managed Premium Subscriptions<br>
+          Member of Elmirats Group | Ar-Rizki Darussalam Corps
+        </div>
+
+
+        <div style="
+          font-size: 12px;
+          margin-bottom: 15px;
+        ">
+
+          <a
+            href="<?= siteUrl ?>/?tab=faq"
+            style="
+              color: #ffffff;
+              text-decoration: none;
+              margin: 0 10px;
+            "
+          >
+            FAQ
+          </a>
+
+          |
+
+          <a
+            href="<?= siteUrl ?>/?tab=ketentuan"
+            style="
+              color: #ffffff;
+              text-decoration: none;
+              margin: 0 10px;
+            "
+          >
+            Ketentuan
+          </a>
+
+          |
+
+          <a
+            href="https://wa.me/6287792299896"
+            style="
+              color: #ffffff;
+              text-decoration: none;
+              margin: 0 10px;
+            "
+          >
+            Bantuan
+          </a>
+
+        </div>
+
+
+        <div style="
+          font-size: 10px;
+          opacity: 0.8;
+        ">
+          © 2026 Elcastment. All rights reserved.
+        </div>
+
+      </div>
+
+
+      <!-- Informasi Otomatis -->
+      <div style="
+        background: #f9f9f9;
+        padding: 20px;
+        font-size: 11px;
+        color: #777777;
+        text-align: center;
+        line-height: 1.5;
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+      ">
+
+        <p style="margin: 0;">
+          Email ini dikirim secara otomatis oleh sistem Elcastment.
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+// GET  /api/admin -> semua data panel admin (dashboard, verifikasi, pendaftar, pelanggan, layanan, log, pengaturan)
+// POST /api/admin {aksi, ...} -> setiap aksi yang berhasil dicatat di sheet Web_Log
+const { handler, UserError } = require("../lib/http");
+const sesi = require("../lib/session");
+const data = require("../lib/data");
+
+const AKSI = {
+  setujui: ["Verifikasi: setujui", (d, a) => data.adminVerifikasi(d, a)],
+  tolak: ["Verifikasi: tolak", (d, a) => data.adminVerifikasi(d, a)],
+  aktifkan: ["Pendaftar: aktifkan", (d, a) => data.adminAktifkanPendaftar(d, a)],
+  batal: ["Pendaftar: batal", (d, a) => data.adminBatalPendaftar(d, a)],
+  status: ["Pelanggan: ubah status", (d, a) => data.adminUbahStatus(d, a)],
+  paiduntil: ["Pelanggan: ubah Paid Until", (d, a) => data.adminUbahPaidUntil(d, a)],
+  pelanggan_tambah: ["Pelanggan: tambah", (d) => data.adminTambahPelanggan(d)],
+  pelanggan_edit: ["Pelanggan: edit data", (d) => data.adminEditPelanggan(d)],
+  layanan: ["Layanan & harga", (d) => data.adminSimpanLayanan(d)],
+  pengaturan: ["Pengaturan", (d) => data.adminPengaturan(d)]
+};
+
+module.exports = handler(["GET", "POST"], async (req) => {
+  const s = sesi.wajibAdmin(req);
+  if (req.method === "GET") return data.dataAdmin();
+  const d = req.data || {};
+  const a = AKSI[d.aksi];
+  if (!a) throw new UserError("Aksi tidak dikenal.");
+  const hasil = await a[1](d, s.email);
+  await data.catatLog(s.email, a[0], hasil && hasil.pesan);
+  return hasil;
+});

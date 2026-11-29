@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Konfirmasi Pembayaran | Elcastment</title>
+<link rel="icon" href="/assets/img/logo-elcastment-kecil.webp">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#08385B',orange:'#F18613'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
+<script src="/assets/app.js"></script>
+<style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a}</style>
+</head>
+<body class="min-h-screen">
+<div id="elc-header"></div>
+
+<main class="max-w-lg mx-auto px-4 py-8 space-y-4">
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+    <h1 class="text-2xl font-extrabold text-navy">Konfirmasi Pembayaran</h1>
+    <p class="text-slate-600 text-sm mt-1 mb-4">Masukkan <strong>User ID</strong> (contoh EL0024) atau <strong>Registration ID</strong> dari email.</p>
+    <form id="cari" class="flex gap-2">
+      <label for="id" class="sr-only">User ID atau Registration ID</label>
+      <input id="id" autocomplete="off" autocapitalize="characters" placeholder="EL0024 / ELREG-..." class="flex-1 min-w-0 border-2 border-slate-200 rounded-xl px-4 py-3 uppercase focus:border-navy outline-none">
+      <button id="btn-cari" class="bg-navy text-white font-bold px-5 rounded-xl hover:bg-[#05263f]">Cek</button>
+    </form>
+    <p id="pesan-cari" hidden class="mt-3"></p>
+  </section>
+
+  <section id="info" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="text-sm text-slate-500">Halo Kak <span id="i-nama" class="font-semibold text-slate-800"></span></p>
+        <h2 class="text-xl font-extrabold text-navy" id="i-paket"></h2>
+        <p class="text-xs text-slate-500" id="i-id"></p>
+      </div>
+      <div id="i-status"></div>
+    </div>
+    <p id="i-tempo" hidden class="mt-4"></p>
+
+    <div id="durasi-wrap" class="mt-5" hidden>
+      <p class="text-sm font-semibold text-slate-700 mb-2">Bayar untuk berapa bulan?</p>
+      <div id="durasi" class="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Durasi pembayaran"></div>
+    </div>
+
+    <div class="flex justify-between items-center border-t border-dashed border-slate-300 mt-5 pt-4">
+      <span class="font-bold">Total</span><span id="i-total" class="text-2xl font-extrabold text-navy"></span>
+    </div>
+
+    <div id="qris-wrap" class="mt-5 text-center">
+      <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
+      <img id="qris" alt="QRIS Elcastment" class="w-full max-w-[280px] h-auto mx-auto border border-slate-200 rounded-xl bg-white">
+      <p class="text-xs text-slate-500 mt-2">Atau transfer sesuai Ketentuan Pengguna.</p>
+    </div>
+
+    <p id="pesan" hidden class="mt-4"></p>
+    <button id="btn-bayar" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-5 hover:bg-[#05263f]">Saya Sudah Bayar</button>
+    <p class="text-xs text-slate-500 text-center mt-3">Tekan setelah pembayaran selesai. Elmin memverifikasi maks. 1x24 jam.</p>
+  </section>
+
+  <section id="selesai" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 text-center">
+    <div class="w-14 h-14 mx-auto rounded-full bg-green-100 text-green-700 flex items-center justify-center text-2xl mb-3"><i class="fa-solid fa-check"></i></div>
+    <h2 class="text-xl font-extrabold text-navy">Terima kasih!</h2>
+    <p id="selesai-teks" class="text-slate-600 text-sm mt-2"></p>
+    <a href="/masuk" class="inline-block mt-5 text-navy font-bold underline">Masuk untuk melihat status akun</a>
+  </section>
+</main>
+
+<script>
+(function () {
+  ELC.header("konfirmasi");
+  const $ = (id) => document.getElementById(id);
+  let data = null, durasi = 1;
+
+  function tampilTotal() {
+    $("i-total").textContent = ELC.rupiah(data.harga * durasi);
+    document.querySelectorAll("#durasi button").forEach((b) => {
+      const aktif = Number(b.dataset.d) === durasi;
+      b.setAttribute("aria-checked", aktif ? "true" : "false");
+      b.className = "py-2.5 rounded-xl border-2 font-bold text-sm " + (aktif ? "border-navy bg-navy text-white" : "border-slate-200 text-slate-700");
+    });
+  }
+
+  async function cari(id) {
+    ELC.pesan($("pesan-cari"), "");
+    $("info").hidden = true; $("selesai").hidden = true;
+    if (!id) return ELC.pesan($("pesan-cari"), "Masukkan ID terlebih dahulu.");
+    ELC.sibuk($("btn-cari"), true, "");
+    try {
+      data = await ELC.api("/api/konfirmasi?id=" + encodeURIComponent(id));
+      durasi = 1;
+      $("i-nama").textContent = data.nama;
+      $("i-paket").textContent = data.paket;
+      $("i-id").textContent = data.id + (data.tipe === "pelanggan" ? " · Paid Until " + data.paidUntil : " · Pendaftaran baru");
+      $("i-status").innerHTML = ELC.badge(data.status);
+      if (data.tipe === "pelanggan" && data.durasi.length > 1) {
+        $("durasi-wrap").hidden = false;
+        $("durasi").innerHTML = data.durasi.map((d) => '<button type="button" role="radio" data-d="' + d + '">' + d + " bln</button>").join("");
+        document.querySelectorAll("#durasi button").forEach((b) => b.onclick = () => { durasi = Number(b.dataset.d); tampilTotal(); });
+      } else $("durasi-wrap").hidden = true;
+      tampilTotal();
+      if (data.qris) { $("qris").src = data.qris; $("qris-wrap").hidden = false; } else $("qris-wrap").hidden = true;
+
+      let catatan = "";
+      if (data.pending) catatan = "Konfirmasi sebelumnya masih menunggu verifikasi Elmin.";
+      else if (data.tipe === "pelanggan" && data.jatuhTempo) catatan = "Tagihan sudah jatuh tempo. Mohon segera dibayar agar layanan tidak ditangguhkan.";
+      else if (data.status === "Approved") catatan = "Layanan sudah aktif. Tidak perlu konfirmasi lagi.";
+      else if (data.status === "Payment Confirmed") catatan = "Konfirmasi Kakak sudah diterima dan sedang diproses.";
+      ELC.pesan($("i-tempo"), catatan, data.tipe === "pelanggan" && data.jatuhTempo && !data.pending ? "err" : "info");
+      $("btn-bayar").disabled = data.status === "Approved" || data.status === "Inactive";
+      $("btn-bayar").classList.toggle("opacity-50", $("btn-bayar").disabled);
+      $("info").hidden = false;
+      history.replaceState(null, "", "/konfirmasi?id=" + encodeURIComponent(data.id));
+    } catch (e) {
+      ELC.pesan($("pesan-cari"), e.message);
+    } finally { ELC.sibuk($("btn-cari"), false); }
+  }
+
+  $("cari").addEventListener("submit", (ev) => { ev.preventDefault(); cari($("id").value.trim()); });
+
+  $("btn-bayar").addEventListener("click", async () => {
+    ELC.pesan($("pesan"), "");
+    const teks = data.tipe === "pelanggan"
+      ? "Konfirmasi pembayaran " + durasi + " bulan sebesar " + ELC.rupiah(data.harga * durasi) + " untuk " + data.id + "?"
+      : "Konfirmasi pembayaran " + ELC.rupiah(data.harga) + " untuk pendaftaran " + data.id + "?";
+    if (!confirm(teks)) return;
+    ELC.sibuk($("btn-bayar"), true, "Mengirim...");
+    try {
+      const r = await ELC.api("/api/konfirmasi", { id: data.id, durasi });
+      $("info").hidden = true;
+      $("selesai-teks").textContent = r.pesan;
+      $("selesai").hidden = false;
+    } catch (e) {
+      ELC.pesan($("pesan"), e.message);
+    } finally { ELC.sibuk($("btn-bayar"), false); }
+  });
+
+  const awal = ELC.qs("id");
+  if (awal) { $("id").value = awal; cari(awal); }
+})();
+</script>
+</body>
+</html>

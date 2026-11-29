@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; padding: 20px; color: #222222; margin: 0;">
+  <div style="max-width: 500px; background: #ffffff; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-top: 6px solid #08385B;">
+    <!-- Header -->
+    <div style="padding: 25px 20px; text-align: center; background: #ffffff; border-bottom: 1px solid #f0f0f0;">
+      <img src="<?= logoUrl ?>" alt="Elcastment Logo" style="max-width: 140px; height: auto; margin-bottom: 8px; display: inline-block;">
+      <p style="font-size: 11px; color: #F18613; margin: 5px 0 0 0; font-weight: bold; letter-spacing: 2px;">ELMIRATS BROADCAST & ENTERTAINMENT</p>
+    </div>
+
+    <!-- Body -->
+    <div style="padding: 30px 25px; line-height: 1.6; font-size: 14px;">
+      <p>Assalamu'alaikum warahmatullahi wabarakatuh.</p>
+
+      <p>Halo Kak <strong><?= nama ?></strong>,</p>
+      <p><?= pembuka ?></p>
+
+      <!-- Kotak Detail -->
+      <div style="background: #f0fdf4; border: 1px solid #dcfce7; border-radius: 8px; padding: 20px; margin: 25px 0;">
+        <p style="margin: 0 0 15px 0; font-weight: bold; color: #166534; font-size: 14px; text-align: center;">DETAIL LAYANAN <?= String(paket).toUpperCase() ?></p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          <tr><td style="padding: 5px; color: #666; width: 35%; vertical-align: top;">User ID</td><td style="padding: 5px; font-weight: bold; color: #08385B;"><?= userId ?></td></tr>
+          <tr><td style="padding: 5px; color: #666; width: 35%; vertical-align: top;"><?= labelDetail ?></td><td style="padding: 5px; font-weight: bold; color: #08385B; word-break: break-all;">
+            <? if (tombol) { ?>
+              <a href="<?= detail ?>" style="color: #08385B;"><?= detail ?></a>
+            <? } else { ?>
+              <? for (var i = 0; i < detailBaris.length; i++) { ?><?= detailBaris[i] ?><? if (i < detailBaris.length - 1) { ?><br><? } ?><? } ?>
+            <? } ?>
+          </td></tr>
+        </table>
+      </div>
+
+      <? if (tombol) { ?>
+      <div style="text-align: center; margin: 25px 0;">
+        <a href="<?= detail ?>" style="background: #08385B; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: bold; font-size: 15px; display: inline-block; border: 1px solid #F18613;"><?= teksTombol ?></a>
+      </div>
+      <? } ?>
+
+      <? if (infoBaris.length) { ?>
+      <!-- Info Tambahan (mis. alamat Spotify Family) -->
+      <div style="background: #fffdf5; border: 1px solid #fce7cc; border-radius: 8px; padding: 16px 18px; margin: 20px 0;">
+        <p style="margin: 0 0 8px 0; font-weight: bold; color: #9c4221; font-size: 13px;"><?= infoLabel ?></p>
+        <p style="margin: 0; font-weight: bold; color: #222222; font-size: 14px;">
+          <? for (var j = 0; j < infoBaris.length; j++) { ?><?= infoBaris[j] ?><? if (j < infoBaris.length - 1) { ?><br><? } ?><? } ?>
+        </p>
+      </div>
+      <? } ?>
+
+      <? if (langkah.length) { ?>
+      <p style="margin: 20px 0 6px 0;"><strong>Cara menggunakan:</strong></p>
+      <ol style="margin: 0 0 20px 0; padding-left: 20px;">
+        <? for (var k = 0; k < langkah.length; k++) { ?><li style="margin-bottom: 6px;"><?= langkah[k] ?></li><? } ?>
+      </ol>
+      <? } ?>
+
+      <? if (catatan) { ?>
+      <div style="background: #FFF8E5; border: 1px solid #F4B400; border-radius: 8px; padding: 12px 16px; margin: 20px 0; font-size: 13px; color: #5c4400;">
+        <strong>Penting:</strong> <?= catatan ?>
+      </div>
+      <? } ?>
+
+      <p style="font-size: 13px; color: #555;">Jika ada kendala saat bergabung, silakan hubungi Elmin melalui menu Bantuan di bawah ya Kak.</p>
+      <p>Wassalamu'alaikum warahmatullahi wabarakatuh.</p>
+    </div>
+
+<!-- Footer -->
+<div style="margin-top: 20px; border-radius: 0 0 12px 12px; overflow: hidden;">
+  <!-- Bagian Utama Footer (Gaya Web) -->
+  <div style="background: #08385B; color: #ffffff; text-align: center; padding: 25px 20px; border-top: 3px solid #F18613;">
+    <div style="font-size: 16px; font-weight: bold; color: #F18613; margin-bottom: 5px;">ELCASTMENT</div>
+    <div style="font-size: 12px; margin-bottom: 15px;">
+      Managed Premium Subscriptions<br>
+      Member of Elmirats Group | Ar-Rizki Darussalam Corps
+    </div>
+<div style="font-size: 12px; margin-bottom: 15px;">
+  <a href="<?= siteUrl ?>/?tab=faq" style="color: #ffffff; text-decoration: none; margin: 0 10px;">FAQ</a> |
+  <a href="<?= siteUrl ?>/?tab=ketentuan" style="color: #ffffff; text-decoration: none; margin: 0 10px;">Ketentuan</a> |
+  <a href="https://wa.me/6287792299896" style="color: #ffffff; text-decoration: none; margin: 0 10px;">Bantuan</a>
+</div>
+    <div style="font-size: 10px; opacity: 0.8;">
+      © 2026 Elcastment. All rights reserved.
+    </div>
+  </div>
+
+  <!-- Bagian Informasi Otomatis -->
+  <div style="background: #f9f9f9; padding: 20px; font-size: 11px; color: #777777; text-align: center; line-height: 1.5; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+    <p style="margin: 0;">Email ini dikirim secara otomatis oleh sistem Elcastment. Jika ada pertanyaan silakan hubungi Elmin dengan klik menu bantuan di atas.</p>
+  </div>
+</div>
+  </div>
+</body>
+</html>

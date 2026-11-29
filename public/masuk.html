@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Masuk | Elcastment</title>
+<link rel="icon" href="/assets/img/logo-elcastment-kecil.webp">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#08385B',orange:'#F18613'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
+<script src="/assets/app.js"></script>
+<style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a}</style>
+</head>
+<body class="min-h-screen">
+<div id="elc-header"></div>
+
+<main class="max-w-sm mx-auto px-4 py-10">
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+    <img src="/assets/img/logo-elcastment.webp" alt="Elcastment" class="w-24 mx-auto mb-3">
+    <h1 class="text-2xl font-extrabold text-navy text-center">Masuk</h1>
+    <p id="sub" class="text-slate-600 text-sm text-center mt-1 mb-6">Masukkan email yang Kakak pakai saat mendaftar. Kami kirim kode masuk ke email tersebut.</p>
+
+    <form id="f-email" class="space-y-4">
+      <div>
+        <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+        <input id="email" type="email" autocomplete="email" required class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-navy outline-none">
+      </div>
+      <button id="b-email" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl hover:bg-[#05263f]">Kirim Kode</button>
+    </form>
+
+    <form id="f-kode" class="space-y-4" hidden>
+      <div>
+        <label for="kode" class="block text-sm font-semibold text-slate-700 mb-1">Kode 6 angka</label>
+        <input id="kode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-center text-2xl tracking-[0.5em] font-bold focus:border-navy outline-none">
+      </div>
+      <button id="b-kode" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl hover:bg-[#05263f]">Masuk</button>
+      <div class="flex justify-between text-sm">
+        <button type="button" id="ganti" class="text-slate-600 underline">Ganti email</button>
+        <button type="button" id="ulang" class="text-navy font-semibold underline">Kirim ulang kode</button>
+      </div>
+    </form>
+    <p id="pesan" hidden class="mt-4"></p>
+  </section>
+  <p class="text-center text-sm text-slate-600 mt-6">Belum berlangganan? <a href="/daftar" class="text-navy font-bold underline">Daftar di sini</a></p>
+</main>
+
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const sesi = await ELC.header("masuk");
+  const tujuan = (admin) => {
+    const ke = ELC.qs("ke");
+    if (ke && /^\/[a-z]/.test(ke) && !ke.startsWith("//")) return ke;
+    return admin ? "/admin" : "/akun";
+  };
+  if (sesi && sesi.masuk) { location.replace(tujuan(sesi.admin)); return; }
+
+  let email = "";
+  async function kirimKode(btn) {
+    ELC.pesan($("pesan"), "");
+    ELC.sibuk(btn, true, "Mengirim...");
+    try {
+      await ELC.api("/api/auth", { aksi: "kode", email });
+      $("f-email").hidden = true; $("f-kode").hidden = false;
+      $("sub").textContent = "Kode masuk sudah dikirim ke " + email + ". Cek juga folder spam.";
+      $("kode").value = ""; $("kode").focus();
+    } catch (e) { ELC.pesan($("pesan"), e.message); }
+    finally { ELC.sibuk(btn, false); }
+  }
+
+  $("f-email").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    email = $("email").value.trim().toLowerCase();
+    if (!email) return ELC.pesan($("pesan"), "Masukkan email terlebih dahulu.");
+    kirimKode($("b-email"));
+  });
+  $("ulang").onclick = () => kirimKode($("ulang"));
+  $("ganti").onclick = () => { $("f-kode").hidden = true; $("f-email").hidden = false; ELC.pesan($("pesan"), ""); $("email").focus(); };
+
+  $("f-kode").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const kode = $("kode").value.replace(/\D/g, "");
+    if (kode.length !== 6) return ELC.pesan($("pesan"), "Kode terdiri dari 6 angka.");
+    ELC.sibuk($("b-kode"), true, "Memeriksa...");
+    try {
+      const r = await ELC.api("/api/auth", { aksi: "masuk", email, kode });
+      location.replace(tujuan(r.admin));
+    } catch (e) { ELC.pesan($("pesan"), e.message); ELC.sibuk($("b-kode"), false); }
+  });
+})();
+</script>
+</body>
+</html>

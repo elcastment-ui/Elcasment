@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daftar | Elcastment</title>
+<link rel="icon" href="/assets/img/logo-elcastment-kecil.webp">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#08385B',orange:'#F18613'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
+<script src="/assets/app.js"></script>
+<style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a}</style>
+</head>
+<body class="min-h-screen">
+<div id="elc-header"></div>
+
+<main class="max-w-lg mx-auto px-4 py-8">
+  <section id="form-wrap" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
+    <h1 class="text-2xl font-extrabold text-navy">Daftar Langganan</h1>
+    <p class="text-slate-600 text-sm mt-1 mb-6">Isi data di bawah. Detail pembayaran akan dikirim ke email Kakak.</p>
+
+    <form id="form" class="space-y-4" novalidate>
+      <div>
+        <label for="nama" class="block text-sm font-semibold text-slate-700 mb-1">Nama lengkap</label>
+        <input id="nama" name="nama" autocomplete="name" required class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-navy outline-none">
+      </div>
+      <div>
+        <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-navy outline-none">
+        <p class="text-xs text-slate-500 mt-1">Gunakan email aktif. Email ini juga dipakai untuk masuk ke akun.</p>
+      </div>
+      <div>
+        <label for="wa" class="block text-sm font-semibold text-slate-700 mb-1">Nomor WhatsApp</label>
+        <input id="wa" name="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="081234567890" required class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-navy outline-none">
+      </div>
+      <fieldset>
+        <legend class="block text-sm font-semibold text-slate-700 mb-2">Pilih layanan</legend>
+        <div id="paket" class="grid grid-cols-2 gap-3">
+          <p class="col-span-2 text-sm text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat daftar layanan...</p>
+        </div>
+      </fieldset>
+      <label class="flex items-start gap-3 text-sm text-slate-700">
+        <input id="setuju" type="checkbox" class="mt-1 w-5 h-5 accent-[#08385B]">
+        <span>Saya sudah membaca dan menyetujui <a href="/?tab=ketentuan" target="_blank" class="text-navy font-bold underline">Ketentuan Pengguna</a> Elcastment.</span>
+      </label>
+      <p id="pesan" hidden></p>
+      <button id="kirim" type="submit" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl hover:bg-[#05263f] transition">Daftar Sekarang</button>
+    </form>
+  </section>
+
+  <section id="hasil" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 text-center">
+    <div class="w-14 h-14 mx-auto rounded-full bg-green-100 text-green-700 flex items-center justify-center text-2xl mb-3"><i class="fa-solid fa-check"></i></div>
+    <h1 class="text-2xl font-extrabold text-navy">Pendaftaran diterima!</h1>
+    <p id="hasil-email" class="text-slate-600 text-sm mt-2"></p>
+
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mt-6 text-left text-sm space-y-2">
+      <div class="flex justify-between gap-3"><span class="text-slate-500">Registration ID</span><span class="font-bold text-navy flex items-center gap-2"><span id="hasil-id"></span>
+        <button id="salin" type="button" class="text-slate-500 hover:text-navy" aria-label="Salin Registration ID"><i class="fa-regular fa-copy"></i></button></span></div>
+      <div class="flex justify-between gap-3"><span class="text-slate-500">Layanan</span><span id="hasil-paket" class="font-semibold"></span></div>
+      <div class="flex justify-between gap-3 border-t border-dashed border-slate-300 pt-2"><span class="font-bold">Total bayar</span><span id="hasil-harga" class="font-extrabold text-navy text-base"></span></div>
+    </div>
+
+    <div id="qris-wrap" class="mt-6">
+      <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
+      <img id="qris" alt="QRIS Elcastment" class="w-full max-w-[280px] h-auto mx-auto border border-slate-200 rounded-xl bg-white">
+    </div>
+
+    <ol class="text-left text-sm text-slate-700 mt-6 space-y-2 list-decimal pl-5">
+      <li>Bayar sesuai total di atas lewat QRIS.</li>
+      <li>Tekan <strong>Saya Sudah Bayar</strong> di bawah (atau tombol di email).</li>
+      <li>Elmin memverifikasi lalu mengirim detail akses ke email Kakak.</li>
+    </ol>
+    <a id="ke-konfirmasi" href="/konfirmasi" class="block w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-6 hover:bg-[#05263f] transition">Saya Sudah Bayar</a>
+    <p class="text-xs text-slate-500 mt-3">Simpan Registration ID ini. Email mungkin masuk ke folder spam.</p>
+  </section>
+</main>
+
+<script>
+(async function () {
+  ELC.header("daftar");
+  const wadah = document.getElementById("paket");
+  const pesan = document.getElementById("pesan");
+  const dipilih = ELC.qs("paket").toLowerCase();
+
+  try {
+    const j = await ELC.api("/api/paket");
+    const pertama = j.paket.find((p) => !p.penuh);
+    wadah.innerHTML = j.paket.map((p) =>
+      '<label class="' + (p.penuh ? "cursor-not-allowed opacity-60" : "cursor-pointer") + '"><input type="radio" name="paket" value="' + ELC.esc(p.paket) + '" class="peer sr-only"' +
+      (p.penuh ? " disabled" : "") + ((!p.penuh && (dipilih ? p.paket.toLowerCase() === dipilih : p === pertama)) ? " checked" : "") + '>' +
+      '<span class="block border-2 border-slate-200 rounded-xl p-3 peer-checked:border-navy peer-checked:bg-navy/5 peer-focus-visible:ring-2 peer-focus-visible:ring-navy">' +
+      '<span class="block font-bold text-navy">' + ELC.esc(p.paket) + '</span><span class="block text-sm text-slate-600">' + ELC.esc(ELC.rupiah(p.harga)) + ' / bulan</span>' +
+      (p.penuh ? '<span class="block text-xs font-bold text-red-700 mt-1">Slot penuh</span>' : p.slot ? '<span class="block text-xs font-bold text-amber-800 mt-1">Sisa ' + p.slot + ' slot</span>' : "") +
+      '</span></label>').join("");
+    if (!j.paket.length) wadah.innerHTML = '<p class="col-span-2 text-sm text-slate-600">Belum ada layanan yang dibuka. Silakan hubungi Elmin.</p>';
+  } catch (e) {
+    wadah.innerHTML = '<p class="col-span-2 text-sm text-red-700">' + ELC.esc(e.message) + "</p>";
+  }
+
+  document.getElementById("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    ELC.pesan(pesan, "");
+    const f = ev.target;
+    const paket = (f.querySelector('input[name="paket"]:checked') || {}).value;
+    if (!f.nama.value.trim() || !f.email.value.trim() || !f.wa.value.trim()) return ELC.pesan(pesan, "Mohon lengkapi nama, email, dan nomor WhatsApp.");
+    if (!paket) return ELC.pesan(pesan, "Pilih layanan terlebih dahulu.");
+    if (!document.getElementById("setuju").checked) return ELC.pesan(pesan, "Mohon setujui Ketentuan Pengguna terlebih dahulu.");
+    const btn = document.getElementById("kirim");
+    ELC.sibuk(btn, true, "Mengirim...");
+    try {
+      const r = await ELC.api("/api/daftar", { nama: f.nama.value, email: f.email.value, wa: f.wa.value, paket });
+      document.getElementById("form-wrap").hidden = true;
+      document.getElementById("hasil").hidden = false;
+      document.getElementById("hasil-id").textContent = r.regId;
+      document.getElementById("hasil-paket").textContent = r.paket;
+      document.getElementById("hasil-harga").textContent = ELC.rupiah(r.harga);
+      document.getElementById("hasil-email").textContent = r.emailTerkirim
+        ? "Rincian pembayaran juga sudah dikirim ke " + f.email.value.trim() + "."
+        : "Email rincian belum berhasil terkirim, tapi data Kakak sudah tersimpan. Elmin akan menghubungi lewat WhatsApp.";
+      if (r.qris) document.getElementById("qris").src = r.qris; else document.getElementById("qris-wrap").hidden = true;
+      document.getElementById("ke-konfirmasi").href = "/konfirmasi?id=" + encodeURIComponent(r.regId);
+      document.getElementById("salin").onclick = () => navigator.clipboard && navigator.clipboard.writeText(r.regId);
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      ELC.pesan(pesan, e.message);
+    } finally {
+      ELC.sibuk(btn, false);
+    }
+  });
+})();
+</script>
+</body>
+</html>

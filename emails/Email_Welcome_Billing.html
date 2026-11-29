@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; padding: 20px; color: #222222; margin: 0;">
+  <div style="max-width: 500px; background: #ffffff; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-top: 6px solid #08385B;">
+    <div style="padding: 25px 20px; text-align: center; background: #ffffff; border-bottom: 1px solid #f0f0f0;">
+      <img src="<?= logoUrl ?>" alt="Elcastment Logo" style="max-width: 140px; height: auto; margin-bottom: 8px; display: inline-block;">
+      <p style="font-size: 11px; color: #F18613; margin: 5px 0 0 0; font-weight: bold; letter-spacing: 2px;">ELMIRATS BROADCAST & ENTERTAINMENT</p>
+    </div>
+    
+    <div style="padding: 30px 25px; line-height: 1.6; font-size: 14px;">
+      <p>Assalamualaikum Kak <strong><?= nama ?></strong>,</p>
+      <p>Terima kasih telah bergabung dengan layanan Elcastment. Pendaftaran Kakak untuk paket <b><?= paket ?></b> telah berhasil Elmin terima. Silakan selesaikan pembayaran untuk mengaktifkan akun Kakak dengan rincian berikut:</p>
+      
+      <div style="background: #f8fafc; border: 1px solid #e8eef3; border-radius: 8px; padding: 15px; margin: 20px 0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <tr><td style="padding: 6px 0; color: #666666;">Registration ID</td><td style="text-align: right; font-weight: bold; color: #08385B;"><?= regId ?></td></tr>
+          <tr><td style="padding: 6px 0; color: #666666;">Paket Layanan</td><td style="text-align: right; font-weight: bold;"><?= paket ?></td></tr>
+          <tr style="border-top: 1px dashed #cbd5e0;"><td style="padding: 10px 0 0 0; color: #222222; font-weight: bold;">Total Tagihan</td><td style="padding: 10px 0 0 0; text-align: right; font-weight: bold; color: #08385B; font-size: 16px;">Rp <?= Number(harga).toLocaleString("id-ID") ?></td></tr>
+        </table>
+      </div>
+      
+      <div style="text-align: center; background: #fffdf5; border: 1px solid #fce7cc; border-radius: 8px; padding: 20px; margin: 25px 0;">
+        <p style="margin: 0 0 10px 0; font-weight: bold; color: #F18613; font-size: 13px;">QRIS PEMBAYARAN</p>
+        <div style="background: white; display: inline-block; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px;">
+          <img src="<?= qris ?>" alt="QRIS Elcastment" style="width: 240px; max-width: 100%; height: auto; display: block;">
+        </div>
+      </div>
+      
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="<?= linkKonfirmasi ?>" style="background: #08385B; color: #ffffff; text-decoration: none; padding: 14px 40px; border-radius: 8px; font-weight: bold; font-size: 15px; display: inline-block; border: 1px solid #F18613;">KONFIRMASI SUDAH BAYAR</a>
+        <p style="margin: 10px 0 0 0; font-size: 12px; color: #666666;">Simpan Registration ID Kakak: <strong><?= regId ?></strong></p>
+      </div>
+    </div>
+
+<!-- Footer -->
+<div style="margin-top: 20px; border-radius: 0 0 12px 12px; overflow: hidden;">
+  <!-- Bagian Utama Footer (Gaya Web) -->
+  <div style="background: #08385B; color: #ffffff; text-align: center; padding: 25px 20px; border-top: 3px solid #F18613;">
+    <div style="font-size: 16px; font-weight: bold; color: #F18613; margin-bottom: 5px;">ELCASTMENT</div>
+    <div style="font-size: 12px; margin-bottom: 15px;">
+      Managed Premium Subscriptions<br>
+      Member of Elmirats Group | Ar-Rizki Darussalam Corps
+    </div>
+<div style="font-size: 12px; margin-bottom: 15px;">
+  <a href="<?= siteUrl ?>/?tab=faq" style="color: #ffffff; text-decoration: none; margin: 0 10px;">FAQ</a> | 
+  <a href="<?= siteUrl ?>/?tab=ketentuan" style="color: #ffffff; text-decoration: none; margin: 0 10px;">Ketentuan</a> | 
+  <a href="https://wa.me/6287792299896" style="color: #ffffff; text-decoration: none; margin: 0 10px;">Bantuan</a>
+</div>
+    <div style="font-size: 10px; opacity: 0.8;">
+      © 2026 Elcastment. All rights reserved.
+    </div>
+  </div>
+  
+  <!-- Bagian Informasi Otomatis -->
+  <div style="background: #f9f9f9; padding: 20px; font-size: 11px; color: #777777; text-align: center; line-height: 1.5; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+    <p style="margin: 0;">Email ini dikirim secara otomatis oleh sistem Elcastment. Jika ada pertanyaan silakan hubungi Elmin dengan klik menu bantuan di atas.</p>
+  </div>
+</div>
+  </div>
+</body>
+</html>

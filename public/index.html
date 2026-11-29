@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elcastment - Elmirats Broadcast & Entertainment</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Config for Custom Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#08385B',
+                        orange: '#F18613',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styles & Overrides */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* Bubble Button Effect (Inspired by Bank Aceh) */
+        .btn-bubble {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            z-index: 1;
+        }
+        .btn-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background-color: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            z-index: -1;
+            border-radius: 50% 50% 0 0;
+        }
+        .btn-bubble:hover::before {
+            height: 150%;
+        }
+
+        /* Hero Overlay Gradient */
+        .hero-overlay {
+            background: linear-gradient(90deg, rgba(6, 30, 52, 0.92) 0%, rgba(6, 30, 52, 0.75) 40%, rgba(6, 30, 52, 0.15) 75%, rgba(6, 30, 52, 0) 100%);
+        }
+        @media (max-width: 767px) {
+            .hero-overlay { background: linear-gradient(180deg, rgba(6, 30, 52, 0.55) 0%, rgba(6, 30, 52, 0.85) 100%); }
+        }
+
+        /* Overlapping Info Cards */
+        .info-cards-container {
+            margin-top: -60px;
+            z-index: 20;
+            position: relative;
+        }
+
+        /* Accordion Transitions */
+        .accordion-content {
+            transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, padding 0.4s ease;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.open {
+            max-height: 500px;
+            opacity: 1;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        .accordion-icon {
+            transition: transform 0.3s ease;
+        }
+        .accordion-icon.open {
+            transform: rotate(180deg);
+        }
+
+        /* Footer Overlay */
+        .footer-overlay {
+            background-color: rgba(10, 15, 25, 0.85); /* Dark overlay */
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Top Bar (Bank Aceh Style) -->
+    <div class="bg-navy text-white text-xs md:text-sm py-2 hidden md:block">
+        <div class="container mx-auto px-4 md:px-8 flex justify-between items-center">
+            <span class="text-slate-300"><i class="fa-solid fa-circle-check text-orange mr-1"></i> Layanan Streaming Premium Resmi & Terkelola</span>
+            <div class="flex items-center gap-6">
+                <a href="mailto:Elcastment@gmail.com" class="hover:text-orange transition-colors"><i class="fa-regular fa-envelope mr-1"></i> Kirimkan Kritik & Saran</a>
+                <a href="tel:087792299896" class="hover:text-orange transition-colors font-bold"><i class="fa-solid fa-phone mr-1"></i> 087792299896</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 md:px-8 py-4 flex justify-between items-center">
+            <!-- Brand -->
+            <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('beranda')">
+                <img src="/assets/img/logo-elcastment-kecil.webp" alt="Logo El-Castment" class="h-11 w-11 object-contain">
+                <div class="leading-tight">
+                    <span class="block text-2xl font-extrabold text-navy tracking-tight">Elcastment</span>
+                    <span class="block text-[11px] font-semibold text-orange -mt-0.5">Elmirats Broadcast &amp; Entertainment</span>
+                </div>
+            </div>
+
+            <!-- Desktop Menu -->
+            <nav class="hidden lg:flex items-center gap-6 font-semibold text-slate-600">
+                <button onclick="switchTab('beranda')" class="nav-link hover:text-orange text-navy transition-colors">Beranda</button>
+                <button onclick="switchTab('layanan')" class="nav-link hover:text-orange transition-colors">Layanan Kami</button>
+                <button onclick="switchTab('ketentuan')" class="nav-link hover:text-orange transition-colors">Ketentuan Pengguna</button>
+                <button onclick="switchTab('faq')" class="nav-link hover:text-orange transition-colors">FAQ</button>
+                <button onclick="switchTab('bantuan')" class="nav-link hover:text-orange transition-colors">Bantuan</button>
+            </nav>
+
+            <!-- Action Button -->
+            <div class="hidden lg:block">
+                <div class="flex items-center gap-3">
+                <a href="/masuk" id="btn-masuk" class="text-navy font-bold px-4 py-2.5 rounded-full border-2 border-navy/20 hover:border-navy transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>
+                </a>
+                <a href="/daftar" class="bg-orange text-white px-6 py-2.5 rounded-full font-bold shadow-lg shadow-orange/30 hover:-translate-y-0.5 transition-all btn-bubble flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square"></i> Daftar
+                </a>
+                </div>
+            </div>
+
+            <!-- Mobile Menu Toggle -->
+            <button id="mobile-menu-btn" class="lg:hidden text-navy text-2xl">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100 absolute w-full shadow-lg">
+            <div class="flex flex-col p-4 font-semibold text-slate-600 gap-4">
+                <button onclick="switchTab('beranda'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Beranda</button>
+                <button onclick="switchTab('layanan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Layanan Kami</button>
+                <button onclick="switchTab('ketentuan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Ketentuan Pengguna</button>
+                <button onclick="switchTab('faq'); closeMobileMenu()" class="text-left nav-link hover:text-orange">FAQ</button>
+                <button onclick="switchTab('bantuan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Bantuan</button>
+                <a href="/masuk" id="btn-masuk-hp" class="border-2 border-navy/20 text-navy text-center px-4 py-2 rounded-lg font-bold">Masuk</a>
+                <a href="/daftar" class="bg-orange text-white text-center px-4 py-2 rounded-lg font-bold">Daftar Sekarang</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow">
+
+        <!-- ==================== SECTION: BERANDA ==================== -->
+        <div id="section-beranda" class="page-section animate-fade-in block">
+            
+            <!-- Full Width Hero (Bank Aceh Style) -->
+            <section class="relative bg-cover bg-[70%_center] md:bg-center h-[500px] md:h-[600px]" style="background-image: url('/assets/img/hero.webp');">
+                <div class="absolute inset-0 hero-overlay"></div>
+                <div class="container mx-auto px-4 md:px-8 relative z-10 h-full flex flex-col justify-center items-start text-white">
+                    <h1 class="text-4xl md:text-6xl font-extrabold mb-4 leading-tight">Kepercayaan & <br><span class="text-orange">Kenyamanan Streaming</span></h1>
+                    <p class="text-lg md:text-xl max-w-2xl mb-8 text-slate-200">Elmirats Broadcast and Entertainment (Elcastment) hadir memberikan akses legal, stabil, dan terorganisir untuk layanan premium keluarga Anda.</p>
+                    <div class="flex gap-4">
+                        <button onclick="switchTab('layanan')" class="bg-orange text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-orange/40 hover:bg-orange/90 transition-colors flex items-center gap-2">
+                            Jelajahi Layanan <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Overlapping Info Cards -->
+            <section class="container mx-auto px-4 md:px-8 info-cards-container mb-16">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                    <!-- Card 1 -->
+                    <div onclick="switchTab('layanan')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-navy hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-navy/10 text-navy rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-navy group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-film"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">Layanan Kami</h3>
+                    </div>
+                    <!-- Card 2 -->
+                    <div onclick="switchTab('ketentuan')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-navy hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-navy/10 text-navy rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-navy group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-file-contract"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">Ketentuan</h3>
+                    </div>
+                    <!-- Card 3 -->
+                    <div onclick="switchTab('faq')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-orange hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-orange/10 text-orange rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-orange group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-comments"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">FAQ</h3>
+                    </div>
+                    <!-- Card 4 -->
+                    <div onclick="switchTab('bantuan')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-orange hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-orange/10 text-orange rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-orange group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-headset"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">Pusat Bantuan</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Nilai Utama -->
+            <section class="container mx-auto px-4 md:px-8 mb-20">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-extrabold text-navy">Nilai Utama Kami</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full"></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-shadow">
+                        <i class="fa-solid fa-circle-check text-5xl text-orange mb-6"></i>
+                        <h3 class="text-xl font-bold text-navy mb-3">Akun Resmi</h3>
+                        <p class="text-slate-600 leading-relaxed">Pembayaran melalui jalur legal. Stabilitas akun terjamin tanpa risiko banned.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-shadow">
+                        <i class="fa-solid fa-gears text-5xl text-navy mb-6"></i>
+                        <h3 class="text-xl font-bold text-navy mb-3">Managed System</h3>
+                        <p class="text-slate-600 leading-relaxed">Admin profesional mengelola billing, slot, dan support teknis secara rutin.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-shadow">
+                        <i class="fa-solid fa-chart-line text-5xl text-orange mb-6"></i>
+                        <h3 class="text-xl font-bold text-navy mb-3">Cost Efficiency</h3>
+                        <p class="text-slate-600 leading-relaxed">Nikmati fitur premium dengan harga patungan yang jauh lebih terjangkau.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tentang Kami -->
+            <section class="bg-white border-y border-slate-100 py-16 md:py-20 mb-16">
+                <div class="container mx-auto px-4 md:px-8 max-w-6xl">
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-16 items-center">
+                        <div class="lg:col-span-2 flex justify-center">
+                            <img src="/assets/img/logo-elcastment.webp" alt="Logo El-Castment" class="w-56 md:w-72 h-auto">
+                        </div>
+                        <div class="lg:col-span-3">
+                            <span class="inline-block text-xs font-bold uppercase tracking-widest text-orange mb-3">Tentang Kami</span>
+                            <h2 class="text-3xl md:text-4xl font-extrabold text-navy mb-4 leading-tight">Mengenal Elcastment</h2>
+                            <div class="w-16 h-1 bg-orange rounded-full mb-6"></div>
+                            <p class="text-slate-600 leading-relaxed text-base md:text-lg">
+                                <strong class="text-navy">Elmirats Broadcast and Entertainment (Elcastment)</strong> adalah unit layanan terpadu di bawah naungan <strong class="text-navy">Elmirats Group</strong>, salah satu Holding dari <strong class="text-navy">Ar-Rizki Darussalam</strong> yang berfokus pada Teknologi Informasi, Multimedia, dan Digitalisasi. Kami mengelola sistem patungan layanan <em>streaming</em> premium (seperti Netflix, Spotify, YouTube, dan lainnya) secara profesional untuk memastikan akses yang legal, stabil, dan terorganisir bagi setiap anggota.
+                            </p>
+                            <div class="flex items-center gap-6 mt-8 pt-6 border-t border-slate-100">
+                                <img src="/assets/img/logo-arda.webp" alt="Logo Ar-Rizki Darussalam" class="h-16 w-auto">
+                                <img src="/assets/img/logo-elmirats.webp" alt="Logo Elmirats Group" class="h-14 w-auto">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ==================== SECTION: LAYANAN KAMI ==================== -->
+        <div id="section-layanan" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-navy">Layanan Streaming Premium</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full mb-4"></div>
+                    <p class="text-slate-600 max-w-2xl mx-auto">Pilih grup patungan sesuai kebutuhan hiburan kamu secara legal dan terkelola.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Netflix -->
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                        <div class="h-2 bg-[#e50914]"></div>
+                        <div class="p-6 flex-grow">
+                            <img src="/assets/img/logo-netflix.svg" alt="Netflix" class="h-12 w-auto mb-4">
+                            <h3 class="text-xl font-bold text-navy mb-1">Netflix Premium</h3>
+                            <p class="text-orange font-extrabold text-lg mb-4">Rp52.000 <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Kualitas Ultra HD (4K)</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Dipakai di HP, Laptop, TV</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tonton bersamaan hingga 4 layar</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Akun dijaga admin</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <a href="/daftar?paket=Netflix" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                    <!-- YouTube -->
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                        <div class="h-2 bg-[#ff0000]"></div>
+                        <div class="p-6 flex-grow">
+                            <i class="fa-brands fa-youtube text-5xl text-[#ff0000] mb-4"></i>
+                            <h3 class="text-xl font-bold text-navy mb-1">YouTube Premium</h3>
+                            <p class="text-orange font-extrabold text-lg mb-4">Rp45.000 <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tanpa iklan di semua video</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Download & background play</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Termasuk YouTube Music</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Perpanjangan otomatis</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <a href="/daftar?paket=YouTube" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                    <!-- Spotify -->
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                        <div class="h-2 bg-[#1db954]"></div>
+                        <div class="p-6 flex-grow">
+                            <i class="fa-brands fa-spotify text-5xl text-[#1db954] mb-4"></i>
+                            <h3 class="text-xl font-bold text-navy mb-1">Spotify Premium</h3>
+                            <p class="text-orange font-extrabold text-lg mb-4">Rp25.000 <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tanpa iklan</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Download lagu offline</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Playlist pribadi</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Admin urus perpanjangan</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <a href="/daftar?paket=Spotify" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                    <!-- Apple Music -->
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                        <div class="h-2 bg-slate-900"></div>
+                        <div class="p-6 flex-grow">
+                            <i class="fa-brands fa-apple text-5xl text-slate-900 mb-4"></i>
+                            <h3 class="text-xl font-bold text-navy mb-1">Apple Music Family</h3>
+                            <p class="text-orange font-extrabold text-lg mb-1">Rp25.000 <span class="text-sm text-slate-500 font-normal">/ 3 bulan</span></p>
+                            <span class="inline-block bg-orange text-white text-xs font-bold px-2 py-1 rounded mb-3">PROMO</span>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>100+ juta lagu tanpa iklan</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Audio Spasial & Lossless</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>iOS, Android, Windows</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Perpustakaan pribadi</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <a href="/daftar?paket=Apple%20Music" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== SECTION: KETENTUAN PENGGUNA ==================== -->
+        <div id="section-ketentuan" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8 max-w-4xl">
+                <div class="bg-white p-8 md:p-12 rounded-3xl shadow-lg border border-slate-100">
+                    <h2 class="text-3xl font-extrabold text-navy border-b-2 border-orange inline-block pb-2 mb-8">Ketentuan Pengguna</h2>
+                    
+                    <div class="space-y-8">
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-money-bill-wave"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">1. Metode Pembayaran</h3>
+                                <p class="text-slate-600 leading-relaxed">Pembayaran dilakukan hanya melalui QRIS El-Castment atau transfer ke <strong>Bank Jago Syariah (Rekening: 508904931961) atas nama Rizki Pratama</strong>.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-regular fa-calendar-check"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">2. Batas Waktu Pembayaran</h3>
+                                <p class="text-slate-600 leading-relaxed">Periode pembayaran adalah setiap <strong>tanggal 25 hingga tanggal terakhir bulan berjalan</strong>. Contoh: Tagihan bulan Juli wajib dibayarkan paling lambat tanggal 31 Juli.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-orange/10 text-orange rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-circle-exclamation"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">3. Denda Keterlambatan</h3>
+                                <p class="text-slate-600 leading-relaxed">Pelanggan diberikan masa tenggang pembayaran selama 3 (tiga) hari setelah jatuh tempo. Apabila hingga berakhirnya masa tenggang pembayaran belum diterima, maka akan dikenakan <strong>denda keterlambatan sebesar Rp1.000 per hari</strong> hingga maksimal sebesar nilai tagihan bulanan yang belum dibayarkan.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">4. Periode Tagihan</h3>
+                                <p class="text-slate-600 leading-relaxed">El-Castment menggunakan satu siklus tagihan yang sama untuk seluruh pelanggan. Tanggal jatuh tempo pembayaran tidak mengikuti tanggal pendaftaran pelanggan, melainkan mengikuti periode tagihan yang berlaku di El-Castment. Pendaftaran pelanggan baru melalui sistem dibuka setiap tanggal 25 hingga akhir bulan.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-envelope-circle-check"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">5. Konfirmasi Pembayaran</h3>
+                                <p class="text-slate-600 leading-relaxed">Demi kemudahan, klik tombol <strong>"Konfirmasi"</strong> yang tertera pada email tagihan. Perhatikan User ID, paket dan nominal sebelum submit konfirmasi. Admin akan melakukan verifikasi pembayaran maksimal 1x24 jam. Setelah diverifikasi, email invoice otomatis dikirimkan. Jika pembayaran gagal, hubungi admin dan lampirkan bukti bayar.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-user-xmark"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">6. Ketentuan Berhenti Berlangganan</h3>
+                                <p class="text-slate-600 leading-relaxed">Mohon menginformasikan kepada admin minimal <strong>7 hari sebelum tagihan periode berikutnya diterbitkan</strong> atau maksimal pada tanggal 18. Apabila pemberitahuan kurang dari 7 hari atau setelah tagihan diterbitkan, maka tagihan periode tersebut tetap berlaku dan wajib diselesaikan.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== SECTION: FAQ ==================== -->
+        <div id="section-faq" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8 max-w-4xl">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-navy">Pertanyaan Umum (FAQ)</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full"></div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- FAQ Item 1 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Apa itu Elcastment?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Elmirats Broadcast and Entertainment (Elcastment) adalah unit layanan terpadu di bawah naungan <strong>Elmirats Group</strong>, salah satu Holding dari <strong>Ar-Rizki Darussalam</strong> yang berfokus pada Teknologi Informasi, Multimedia, dan Digitalisasi. Kami mengelola sistem patungan layanan <em>streaming</em> premium (seperti Netflix, Spotify, YouTube, dan lainnya) secara profesional untuk memastikan akses yang legal, stabil, dan terorganisir bagi setiap anggota.
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 2 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Layanan apa saja yang tersedia di Elcastment?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Saat ini, kami menyediakan layanan <em>streaming</em> premium untuk <strong>Netflix, YouTube, Spotify, serta Apple Music</strong>. Kedepannya, kami terus mengembangkan layanan ke aplikasi produktivitas dan kreatif.
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 3 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Berapa harga langganan untuk masing-masing layanan?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Harga yang kami tawarkan sudah bersifat <em>all-in</em>. Berikut daftar harganya:
+                            <ul class="list-disc pl-5 mt-2 space-y-1">
+                                <li><strong>Netflix:</strong> Rp52.000,-</li>
+                                <li><strong>YouTube:</strong> Rp45.000,-</li>
+                                <li><strong>Spotify:</strong> Rp25.000,-</li>
+                                <li><strong>Apple Music:</strong> Rp25.000,- (Per 3 Bulan - Promo)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 4 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Bagaimana jika saya terlambat melakukan pembayaran?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Kami memberikan tenggat waktu pembayaran selama <strong>3 hari</strong> setelah tanggal jatuh tempo. Jika pembayaran tetap belum diterima, akan dikenakan <strong>denda sebesar Rp1.000,- per hari</strong>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== SECTION: BANTUAN (NEW) ==================== -->
+        <div id="section-bantuan" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8 max-w-5xl">
+                
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-navy">Pusat Bantuan</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full mb-4"></div>
+                    <p class="text-slate-600 max-w-2xl mx-auto">Temukan solusi untuk kendala yang sering terjadi pada layanan streaming Anda.</p>
+                </div>
+
+                <!-- Bagian Umum (Accordion) -->
+                <div class="mb-12">
+                    <h3 class="text-2xl font-bold text-navy mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-info text-orange"></i> Umum</h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Bantuan Item 1 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa masuk ke akun Netflix</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Jika akun Netflix keluar atau IP tidak terdaftar dalam akun keluarga, pilih tonton sementara dan hubungi Elmin untuk meminta kode sementara.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 2 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa menonton di Netflix</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Jika terkena limit penggunaan, maka mohon maaf untuk solusinya silakan coba kembali secara berkala.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 3 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa bergabung ke paket Spotify Family</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Untuk: anggota paket Family.<br>
+                                Anggota paket bisa mengubah paket sekali setiap 12 bulan.<br>
+                                Untuk bergabung, kamu harus masuk ke akun Spotify-mu sendiri dan menerima undangan di alamat email.<br>
+                                Kamu harus tinggal serumah dengan pengelola paket.<br>
+                                Masukkan alamat rumah yang sama dengan pengelola paket saat bergabung ke paket.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 4 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Undangan Spotify tidak berfungsi</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Cobalah membuka link dalam jendela incognito/pribadi di browser-mu.<br>
+                                Undangan kedaluwarsa saat dipakai oleh anggota lain. Minta Elmin mengirim link baru untukmu agar bisa mencoba lagi.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 5 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Alamat Spotify tidak ditemukan?</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Kamu hanya bisa memilih alamat di negara yang sama dengan tempat metode pembayaranmu diterbitkan.<br>
+                                Kalau alamat tidak otomatis terisi, masukkan alamat lengkap, lalu pilih Cari.<br>
+                                Kalau kamu tetap tidak bisa menemukannya, pilih gedung, nama jalan, ataupun ruang atau bangunan publik terdekat. Jangan memakai alamat orang lain.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 6 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa bergabung ke paket YouTube Family</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Untuk bergabung, kamu harus masuk ke akun Google/YouTube-mu sendiri dan menerima undangan di alamat email. Pastikan kamu belum pernah bergabung dengan paket family lain dalam 12 bulan terakhir.<br>
+                                Gunakan akun lain jika kamu sudah pernah bergabung dengan paket family lainnya kurang dari 12 bulan.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bagian Berdasarkan Layanan (Grid) -->
+                <div>
+                    <h3 class="text-2xl font-bold text-navy mb-6 flex items-center gap-2"><i class="fa-solid fa-layer-group text-orange"></i> Berdasarkan Layanan</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                        <a href="https://help.netflix.com/id" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-[#e50914] transition-all">
+                            <img src="/assets/img/logo-netflix.svg" alt="Netflix" class="h-10 w-auto">
+                            <span class="font-bold text-slate-700">Netflix</span>
+                        </a>
+                        <a href="https://support.spotify.com/id-id/" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-[#1db954] transition-all">
+                            <i class="fa-brands fa-spotify text-4xl text-[#1db954]"></i>
+                            <span class="font-bold text-slate-700">Spotify</span>
+                        </a>
+                        <a href="https://support.google.com/youtube/?hl=id#topic=9257498" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-[#ff0000] transition-all">
+                            <i class="fa-brands fa-youtube text-4xl text-[#ff0000]"></i>
+                            <span class="font-bold text-slate-700">YouTube</span>
+                        </a>
+                        <a href="https://support.apple.com/id-id" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-slate-900 transition-all">
+                            <i class="fa-brands fa-apple text-4xl text-slate-900"></i>
+                            <span class="font-bold text-slate-700">Apple Music</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Contact Message -->
+                <div class="mt-12 bg-navy/5 p-6 rounded-2xl text-center border border-navy/10">
+                    <p class="text-slate-700 font-medium">Jika masih ada pertanyaan silakan hubungi Elmin di <a href="tel:087792299896" class="text-orange font-bold hover:underline">087792299896</a></p>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Floating WhatsApp Button -->
+    <a href="https://api.whatsapp.com/send/?phone=6287792299896&text=Halo%20Admin%20Elcastment,%20saya%20butuh%20bantuan" target="_blank" class="fixed bottom-6 right-6 bg-[#25d366] text-white w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-lg hover:scale-110 transition-transform z-50">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+
+    <!-- ==================== FOOTER (Bank Aceh Style) ==================== -->
+    <footer class="relative text-white mt-20 pt-16 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80');">
+        <!-- Overlay Gelap -->
+        <div class="absolute inset-0 footer-overlay"></div>
+        
+        <div class="container mx-auto px-4 md:px-8 relative z-10 pb-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-16">
+                
+                <!-- Kolom 1: Brand & Logos -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                    <!-- Logo (Text Fallback) -->
+                    <div class="flex items-center gap-2 mb-4 border-b-2 border-orange pb-2">
+                        <img src="/assets/img/logo-elcastment-kecil.webp" alt="" class="h-9 w-9 bg-white rounded-md p-1">
+                        <span class="text-3xl font-extrabold text-white tracking-tight">Elcastment</span>
+                    </div>
+                    
+                    <p class="text-sm text-slate-300 font-medium mb-6">
+                        Managed Premium Subscriptions<br>
+                        Member of Elmirats Group | Ar-Rizki Darussalam
+                    </p>
+
+                    <!-- Logo Grup -->
+                    <div class="flex items-center gap-3 rounded-xl p-3 bg-white shadow-lg">
+                        <img src="/assets/img/logo-arda.webp" alt="Ar-Rizki Darussalam" class="h-14 w-auto">
+                        <img src="/assets/img/logo-elmirats.webp" alt="Elmirats Group" class="h-12 w-auto">
+                        <img src="/assets/img/logo-elcastment.webp" alt="El-Castment" class="h-14 w-auto">
+                    </div>
+                </div>
+
+                <!-- Kolom 2: Alamat -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                    <h3 class="text-xl font-bold mb-4 uppercase tracking-wider text-white">Kantor Pusat</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Adrilianto Group<br>
+                        Jl. Lipat Kajang - Sibolga, Uruk Ndeas, Gampong Siatas, Mukim Silatong, Kecamatan Simpang Kanan, Kabupaten Aceh Singkil, Provinsi Aceh. 23784.
+                    </p>
+                </div>
+
+                <!-- Kolom 3: Kontak -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                    <h3 class="text-xl font-bold mb-4 uppercase tracking-wider text-white">Hubungi Elmin</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-2">
+                        Elcastment Contact Center
+                    </p>
+                    <p class="text-sm text-white font-semibold">
+                        <a href="mailto:Elcastment@gmail.com" class="hover:text-orange transition-colors">Elcastment@gmail.com</a> | 
+                        <a href="tel:087792299896" class="hover:text-orange transition-colors underline decoration-orange underline-offset-4">087792299896</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="relative z-10 bg-black/60 py-4 border-t border-white/10">
+            <div class="container mx-auto px-4 text-center text-sm text-slate-400">
+                © 2026 Elcastment. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // SPA Navigation Logic
+        function switchTab(tabName) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.page-section');
+            sections.forEach(sec => {
+                sec.classList.add('hidden');
+                sec.classList.remove('block');
+            });
+
+            // Remove active state from all links
+            const links = document.querySelectorAll('.nav-link');
+            links.forEach(link => {
+                link.classList.remove('text-orange');
+                if(!link.classList.contains('text-left')) { // Don't override mobile specific classes totally
+                    link.classList.add('text-navy');
+                }
+            });
+
+            // Show target section
+            const targetSection = document.getElementById('section-' + tabName);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('block');
+            }
+
+            // Add active state to clicked links (handling both desktop and mobile links)
+            links.forEach(link => {
+                if (link.getAttribute('onclick').includes(`'${tabName}'`)) {
+                    link.classList.remove('text-navy');
+                    link.classList.add('text-orange');
+                }
+            });
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Accordion Logic
+        function toggleAccordion(button) {
+            const content = button.nextElementSibling;
+            const icon = button.querySelector('.accordion-icon');
+            const allContents = document.querySelectorAll('.accordion-content');
+            const allIcons = document.querySelectorAll('.accordion-icon');
+
+            // Optional: Close other open accordions
+            allContents.forEach(c => {
+                if (c !== content && c.classList.contains('open')) {
+                    c.classList.remove('open');
+                }
+            });
+            allIcons.forEach(i => {
+                if (i !== icon && i.classList.contains('open')) {
+                    i.classList.remove('open');
+                }
+            });
+
+            // Toggle current accordion
+            content.classList.toggle('open');
+            icon.classList.toggle('open');
+        }
+
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        function closeMobileMenu() {
+            mobileMenu.classList.add('hidden');
+        }
+
+        // Initialize active state on load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Buka tab dari alamat, mis. /?tab=ketentuan
+            const tabAwal = new URLSearchParams(location.search).get('tab');
+            if (tabAwal && document.getElementById('section-' + tabAwal)) { switchTab(tabAwal); return; }
+            // Set Beranda as default active visually
+            const defaultLinks = document.querySelectorAll('.nav-link');
+            defaultLinks.forEach(link => {
+                if (link.getAttribute('onclick').includes("'beranda'")) {
+                    link.classList.remove('text-navy');
+                    link.classList.add('text-orange');
+                }
+            });
+        });
+    </script>
+    <script>
+        // Bila sudah login, tombol "Masuk" menjadi "Akun Saya"
+        fetch('/api/auth', { credentials: 'same-origin' }).then(r => r.json()).then(s => {
+            if (!s || !s.masuk) return;
+            const tujuan = s.admin ? '/admin' : '/akun';
+            ['btn-masuk', 'btn-masuk-hp'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.href = tujuan;
+                const span = el.querySelector('span');
+                if (span) span.textContent = s.admin ? 'Admin' : 'Akun Saya'; else el.textContent = s.admin ? 'Admin' : 'Akun Saya';
+            });
+        }).catch(() => {});
+    </script>
+</body>
+</html>
