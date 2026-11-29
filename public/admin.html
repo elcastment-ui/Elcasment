@@ -104,7 +104,9 @@
   }
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-buka],[data-tab-ke]");
-    if (b) { bukaTab(b.dataset.buka || b.dataset.tabKe); window.scrollTo({ top: 0 }); }
+    if (!b) return;
+    if (b.dataset.filter !== undefined) { $("filter").value = b.dataset.filter; $("cari").value = ""; renderPelanggan(); }
+    bukaTab(b.dataset.buka || b.dataset.tabKe); window.scrollTo({ top: 0 });
   });
 
   async function aksi(btn, body, konfirmasi) {
@@ -123,10 +125,34 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // ======================================================== Verifikasi manual
+  function formManual(p, k) {
+    return '<details class="mt-2 bg-slate-50 rounded-xl"><summary class="cursor-pointer px-3 py-2 text-sm font-bold text-navy"><i class="fa-solid fa-hand-holding-dollar mr-1"></i> Verifikasi manual</summary>' +
+      '<div class="px-3 pb-3 space-y-2 text-sm"><p class="text-xs text-slate-600">Untuk pembayaran yang buktinya dikirim lewat WA atau pelanggan lupa konfirmasi. Paid Until, riwayat & e-receipt diproses seperti biasa.</p>' +
+      '<div class="grid grid-cols-2 gap-2"><div>' + lbl("md" + k, "Durasi") + '<select id="md' + k + '" class="' + inp + '">' + D.durasi.map((d) => '<option value="' + d + '">' + d + " bulan</option>").join("") + "</select></div>" +
+      '<div><p class="text-xs text-slate-500">Total · Paid Until baru</p><p class="font-bold text-navy" id="mt' + k + '"></p><p class="text-xs text-slate-600" id="mp' + k + '"></p></div></div>' +
+      '<div>' + lbl("mc" + k, "Catatan (opsional)") + '<input id="mc' + k + '" class="' + inp + '" placeholder="mis. bukti via WA"></div>' +
+      (p.status === "Suspend" ? '<label class="flex items-center gap-2"><input type="checkbox" id="ma' + k + '" checked class="w-4 h-4"> Aktifkan kembali (Suspend → Active)</label>' : "") +
+      '<button data-manual="' + k + '" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl">Verifikasi Pembayaran</button></div></details>';
+  }
+  const MANUAL = {};
+  function pasangManual(p, k) {
+    MANUAL[k] = p;
+    const segar = () => { const d = Number($("md" + k).value); $("mt" + k).textContent = ELC.rupiah(p.harga * d); $("mp" + k).textContent = "s/d " + p.pratinjau[d]; };
+    $("md" + k).onchange = segar; segar();
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-manual]");
+    if (!b) return;
+    const k = b.dataset.manual, p = MANUAL[k], d = Number($("md" + k).value);
+    aksi(b, { aksi: "verifikasi_manual", baris: p.baris, id: p.id, durasi: d, catatan: $("mc" + k).value.trim(), aktifkan: $("ma" + k) ? $("ma" + k).checked : false },
+         "Verifikasi manual " + p.id + " (" + p.nama + ") " + d + " bulan = " + ELC.rupiah(p.harga * d) + "?\nPaid Until baru: " + p.pratinjau[d] + "\nE-receipt dikirim ke pelanggan.");
+  });
+
   // ======================================================== Ringkasan
   function renderRingkasan() {
     const r = D.ringkasan, db = D.dashboard;
-    const tile = (label, n, tab, sorot) => '<button data-tab-ke="' + tab + '" class="bg-white rounded-2xl border border-slate-100 p-3 text-left"><span class="block text-xs text-slate-500">' + label +
+    const tile = (label, n, tab, sorot, filter) => '<button data-tab-ke="' + tab + '"' + (filter !== undefined ? ' data-filter="' + filter + '"' : "") + ' class="bg-white rounded-2xl border border-slate-100 p-3 text-left"><span class="block text-xs text-slate-500">' + label +
       '</span><span class="block text-2xl font-extrabold ' + (sorot && n ? "text-orange" : "text-navy") + '">' + n + "</span></button>";
     const maks = Math.max(1, ...db.bulan.map((b) => b.total));
     const bars = db.bulan.map((b, i) => {
@@ -141,18 +167,19 @@
       '<div class="grid grid-cols-[96px_1fr_32px] items-center gap-2 text-sm"><span class="truncate text-slate-700">' + E(p.paket) + '</span>' +
       '<span class="h-3 bg-slate-100 rounded-r"><span class="bar-h block h-3" style="width:' + Math.round((p.jumlah / maksPaket) * 100) + '%"></span></span>' +
       '<span class="font-bold text-right">' + p.jumlah + "</span></div>").join("") : '<p class="text-sm text-slate-500">Belum ada pelanggan aktif.</p>';
-    const perhatian = db.perhatian.length ? db.perhatian.map((p) =>
-      '<div class="py-2.5 flex items-start justify-between gap-3 text-sm"><div><p class="font-semibold">' + E(p.id + " · " + p.nama) + '</p><p class="text-xs text-slate-500">' + E(p.paket + " · jatuh tempo " + p.paidUntil + " · batas suspend " + p.batas) + "</p></div>" +
+    const perhatian = db.perhatian.length ? db.perhatian.map((p, i) =>
+      '<div class="py-2.5 text-sm"><div class="flex items-start justify-between gap-3"><div><p class="font-semibold">' + E(p.id + " · " + p.nama) + '</p><p class="text-xs text-slate-500">' + E(p.paket + " · jatuh tempo " + p.paidUntil + " · batas suspend " + p.batas) +
+      '</p><p class="text-sm font-bold text-navy mt-0.5">Tagihan ' + E(p.hargaTeks) + "/bln</p></div>" +
       (p.pending ? '<span class="shrink-0 text-xs font-bold px-2 py-1 rounded-full bg-sky-100 text-sky-900"><i class="fa-solid fa-hourglass-half mr-1"></i>Menunggu verifikasi</span>'
         : p.lewat ? '<span class="shrink-0 text-xs font-bold px-2 py-1 rounded-full bg-red-100 text-red-800"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Lewat batas</span>'
-        : '<span class="shrink-0 text-xs font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-900"><i class="fa-regular fa-clock mr-1"></i>Belum bayar</span>') + "</div>").join("")
+        : '<span class="shrink-0 text-xs font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-900"><i class="fa-regular fa-clock mr-1"></i>Belum bayar</span>') + "</div>" + formManual(p, "r" + i) + "</div>").join("")
       : '<p class="text-sm text-slate-500">Semua pelanggan aktif sudah membayar periode ini.</p>';
 
     document.querySelector('[data-panel="ringkasan"]').innerHTML =
       '<div class="bg-navy text-white rounded-2xl p-5"><p class="text-sm text-slate-200">Pendapatan bulan ini</p><p class="text-3xl font-extrabold mt-1">' + E(ELC.rupiah(r.pendapatanBulanIni)) +
       '</p><p class="text-sm text-slate-200 mt-1">' + r.transaksiBulanIni + " transaksi terverifikasi</p></div>" +
       '<div class="grid grid-cols-2 sm:grid-cols-5 gap-3">' + tile("Menunggu verifikasi", r.verifikasi, "verifikasi", true) + tile("Pendaftar sudah bayar", r.pendaftar, "pendaftar", true) +
-      tile("Pelanggan aktif", r.aktif, "pelanggan") + tile("Jatuh tempo", r.jatuhTempo, "pelanggan") + tile("Ditangguhkan", r.suspend, "pelanggan") + "</div>" +
+      tile("Pelanggan aktif", r.aktif, "pelanggan", false, "Active") + tile("Jatuh tempo", r.jatuhTempo, "pelanggan", true, "tempo") + tile("Ditangguhkan", r.suspend, "pelanggan", false, "Suspend") + "</div>" +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Pendapatan 6 bulan terakhir</h2><p class="text-xs text-slate-500 mb-3">Dari Payment_History (pembayaran terverifikasi)</p>' +
       '<div class="relative"><div id="tip" class="hidden absolute z-10 -top-2 left-1/2 -translate-x-1/2 -translate-y-full bg-slate-900 text-white text-xs rounded-lg px-3 py-2 whitespace-nowrap pointer-events-none"></div>' +
       '<div class="grid grid-cols-6 gap-2 h-44 border-b border-slate-300">' + bars + "</div>" +
@@ -162,6 +189,7 @@
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy mb-3">Pelanggan aktif per layanan</h2><div class="space-y-2.5">' + perPaket + "</div></div>" +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Perlu perhatian</h2><p class="text-xs text-slate-500 mb-1">Pelanggan aktif yang sudah jatuh tempo</p><div class="divide-y divide-slate-100">' + perhatian + "</div></div>";
 
+    db.perhatian.forEach((p, i) => pasangManual(p, "r" + i));
     const tip = $("tip");
     document.querySelectorAll(".kolom-bar").forEach((b) => {
       const tampil = () => { tip.textContent = b.dataset.tip; tip.classList.remove("hidden"); tip.style.left = (b.offsetLeft + b.offsetWidth / 2) + "px"; };
@@ -175,8 +203,15 @@
   // ======================================================== Verifikasi
   function renderVerifikasi() {
     const el = document.querySelector('[data-panel="verifikasi"]');
-    if (!D.verifikasi.length) { el.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-slate-500">Tidak ada konfirmasi yang menunggu.</div>'; return; }
-    el.innerHTML = D.verifikasi.map((v, i) =>
+    const lama = D.verifikasiLama.length ? '<details class="bg-white rounded-2xl border border-slate-100 p-4 text-sm"><summary class="cursor-pointer font-semibold text-slate-600">' + D.verifikasiLama.length +
+      ' konfirmasi lama disembunyikan (sudah lunas)</summary><ul class="mt-2 space-y-1.5 text-slate-600">' + D.verifikasiLama.map((v) => "<li>" + E(v.id + " · " + v.nama + " · " + v.waktu + " — " + v.alasan) + "</li>").join("") +
+      '</ul><button id="rapikan" class="mt-3 w-full border-2 border-navy text-navy font-bold py-2.5 rounded-xl">Rapikan (tandai Arsip di sheet)</button></details>' : "";
+    if (!D.verifikasi.length) {
+      el.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-slate-500">Tidak ada konfirmasi yang menunggu.</div>' + lama;
+      if ($("rapikan")) $("rapikan").onclick = () => aksi($("rapikan"), { aksi: "rapikan" }, "Tandai " + D.verifikasiLama.length + " konfirmasi lama sebagai Arsip?");
+      return;
+    }
+    el.innerHTML = lama + D.verifikasi.map((v, i) =>
       '<article class="bg-white rounded-2xl border border-slate-100 p-4">' +
       '<div class="flex justify-between gap-3"><div><p class="font-extrabold text-navy">' + E(v.id) + " · " + E(v.nama) + '</p><p class="text-xs text-slate-500">' + E(v.paket + " · " + v.waktu) + "</p></div>" + ELC.badge(v.statusPelanggan) + "</div>" +
       '<p class="text-sm mt-2 bg-slate-50 rounded-lg px-3 py-2">' + E(v.keterangan || "Konfirmasi") + "</p>" +
@@ -186,6 +221,7 @@
       (v.statusPelanggan === "Suspend" ? '<label class="flex items-center gap-2 text-sm mt-3"><input type="checkbox" id="va' + i + '" checked class="w-4 h-4"> Aktifkan kembali layanan (Suspend → Active)</label>' : "") +
       '<div class="grid grid-cols-3 gap-2 mt-4"><button data-tolak="' + i + '" class="border-2 border-red-200 text-red-700 font-bold py-2.5 rounded-xl">Tolak</button>' +
       '<button data-setujui="' + i + '" class="col-span-2 bg-navy text-white font-bold py-2.5 rounded-xl">Setujui</button></div></article>').join("");
+    if ($("rapikan")) $("rapikan").onclick = () => aksi($("rapikan"), { aksi: "rapikan" }, "Tandai " + D.verifikasiLama.length + " konfirmasi lama sebagai Arsip?");
     D.verifikasi.forEach((v, i) => {
       const segar = () => { const d = Number($("vd" + i).value); $("vp" + i).textContent = v.pratinjau[d]; $("vt" + i).textContent = "Total " + ELC.rupiah(v.harga * d); };
       $("vd" + i).onchange = segar; segar();
@@ -215,7 +251,10 @@
         (r.sudahPelanggan ? '<p class="text-xs mt-2 bg-amber-50 text-amber-900 rounded-lg px-3 py-2">Email ini sudah punya layanan ' + E(r.paket) + " yang belum berhenti. Mungkin pendaftaran ganda.</p>" : "") +
         (!t ? '<p class="text-sm mt-3 text-red-700">Isi email untuk paket ini belum diatur. Buka Lainnya → Layanan &amp; Harga.</p>' :
         '<details class="mt-3"><summary class="cursor-pointer font-bold text-navy text-sm py-2">Aktifkan &amp; kirim akses</summary><div class="space-y-3 pt-2">' +
-          '<div class="grid grid-cols-2 gap-2"><div>' + lbl("pu" + i, "User ID") + '<input id="pu' + i + '" class="' + inp + ' uppercase" value="' + E(D.saranUserId) + '"></div>' +
+          (r.gabung.length ? '<div>' + lbl("pg" + i, "Masukkan ke") + '<select id="pg' + i + '" class="' + inp + '">' +
+            r.gabung.map((g) => '<option value="' + E(g.id) + '">Gabung ke ' + E(g.id + " (" + g.paket + ", s/d " + g.paidUntil + ")") + "</option>").join("") +
+            '<option value="">Buat User ID baru</option></select><p class="text-xs text-slate-500 mt-1">Gabung: layanan ditambahkan ke User ID tersebut, iuran bulanan dijumlah, Paid Until tetap.</p></div>' : "") +
+          '<div id="pbaru' + i + '" class="grid grid-cols-2 gap-2"' + (r.gabung.length ? " hidden" : "") + '><div>' + lbl("pu" + i, "User ID baru") + '<input id="pu' + i + '" class="' + inp + ' uppercase" value="' + E(D.saranUserId) + '"></div>' +
           '<div>' + lbl("pp" + i, "Paid Until") + '<input id="pp' + i + '" type="date" class="' + inp + '" value="' + E(D.saranPaidUntil) + '"></div></div>' +
           '<div>' + lbl("pd" + i, E(t.labelDetail) + (t.tombol ? " (link https://...)" : "")) + '<textarea id="pd' + i + '" rows="' + (t.tombol ? 2 : 3) + '" class="' + inp + '" placeholder="' + (t.tombol ? "https://..." : "Email: ...&#10;Password: ...") + '"></textarea></div>' +
           '<div>' + lbl("pi" + i, E(t.infoLabel) + " (opsional, menggantikan isi bawaan)") + '<textarea id="pi' + i + '" rows="2" class="' + inp + '" placeholder="' + E(t.infoBawaan || "-") + '"></textarea>' +
@@ -224,11 +263,15 @@
           '<button data-aktif="' + i + '" class="col-span-2 bg-navy text-white font-bold py-2.5 rounded-xl">Aktifkan &amp; Kirim Email</button></div></div></details>') +
         "</article>";
     }).join("");
+    D.pendaftar.forEach((r, i) => { if ($("pg" + i)) $("pg" + i).onchange = () => { $("pbaru" + i).hidden = !!$("pg" + i).value; }; });
     el.querySelectorAll("[data-aktif]").forEach((b) => b.onclick = () => {
       const i = Number(b.dataset.aktif), r = D.pendaftar[i];
-      const body = { aksi: "aktifkan", baris: r.baris, regId: r.id, userId: $("pu" + i).value.trim(), paidUntil: $("pp" + i).value, detail: $("pd" + i).value.trim(), info: $("pi" + i).value.trim() };
+      const gabungKe = $("pg" + i) ? $("pg" + i).value : "";
+      const body = { aksi: "aktifkan", baris: r.baris, regId: r.id, gabung: !!gabungKe, userId: gabungKe || $("pu" + i).value.trim(), paidUntil: gabungKe ? "" : $("pp" + i).value,
+                     detail: $("pd" + i).value.trim(), info: $("pi" + i).value.trim() };
       if (!body.detail) { ELC.pesan($("galat"), r.template.labelDetail + " wajib diisi."); window.scrollTo({ top: 0 }); return; }
-      aksi(b, body, "Aktifkan " + r.nama + " sebagai " + body.userId.toUpperCase() + " (" + r.paket + ")?\nEmail akses dikirim ke " + r.email + " dan pelanggan masuk Billing_Master.");
+      aksi(b, body, (gabungKe ? "Tambahkan " + r.paket + " ke " + gabungKe + " (" + r.nama + ")?" : "Aktifkan " + r.nama + " sebagai " + body.userId.toUpperCase() + " (" + r.paket + ")?") +
+           "\nEmail akses dikirim ke " + r.email + ".");
     });
     el.querySelectorAll("[data-batal]").forEach((b) => b.onclick = () => {
       const r = D.pendaftar[Number(b.dataset.batal)];
@@ -264,8 +307,8 @@
       const i = D.pelanggan.indexOf(p);
       const harga = String(p.hargaTeks).replace(/[^\d]/g, "");
       return '<details class="bg-white rounded-2xl border border-slate-100"><summary class="cursor-pointer p-4 flex items-center justify-between gap-3">' +
-        '<span class="min-w-0"><span class="font-bold text-navy">' + E(p.id) + "</span> · " + E(p.nama) + '<span class="block text-xs text-slate-500">' + E(p.paket + " · s/d " + p.paidUntil) + (p.jatuhTempo ? ' · <span class="text-red-700 font-semibold">jatuh tempo</span>' : "") + "</span></span>" + ELC.badge(p.status) + "</summary>" +
-        '<div class="px-4 pb-4 space-y-4 text-sm">' +
+        '<span class="min-w-0"><span class="font-bold text-navy">' + E(p.id) + "</span> · " + E(p.nama) + '<span class="block text-xs text-slate-500">' + E(p.paket + " · " + p.hargaTeks + "/bln · s/d " + p.paidUntil) + (p.jatuhTempo ? ' · <span class="text-red-700 font-semibold">jatuh tempo</span>' : "") + "</span></span>" + ELC.badge(p.status) + "</summary>" +
+        '<div class="px-4 pb-4 space-y-4 text-sm">' + (p.status !== "Inactive" ? formManual(p, "c" + i) : "") +
         '<div class="flex gap-2 items-end"><div class="flex-1">' + lbl("cs" + i, "Status") + '<select id="cs' + i + '" class="' + inp + '">' +
         ["Active", "Suspend", "Inactive"].map((s) => '<option value="' + s + '"' + (s === p.status ? " selected" : "") + ">" + s + "</option>").join("") +
         '</select></div><button data-status="' + i + '" class="bg-navy text-white font-bold px-4 py-2.5 rounded-xl">Simpan</button></div>' +
@@ -279,6 +322,7 @@
         (p.suspendLog ? '<p class="text-xs text-slate-500 break-all">Catatan suspend: ' + E(p.suspendLog) + "</p>" : "") +
         '<p class="text-xs text-slate-500">Suspend mengirim email penangguhan. Inactive mengirim email Goodbye' + (p.goodbye ? " (sudah pernah terkirim, tidak dikirim lagi)" : "") + ".</p></div></details>";
     }).join("") : '<p class="text-center text-slate-500 py-6">Tidak ada pelanggan yang cocok.</p>';
+    list.forEach((p) => { const i = D.pelanggan.indexOf(p); if (p.status !== "Inactive") pasangManual(p, "c" + i); });
     document.querySelectorAll("[data-status]").forEach((b) => b.onclick = () => {
       const p = D.pelanggan[Number(b.dataset.status)], s = $("cs" + b.dataset.status).value;
       if (s === p.status) return;
@@ -306,7 +350,9 @@
     return '<div class="grid grid-cols-2 gap-2 text-sm pt-2">' +
       (l ? "" : f("-paket", "Nama layanan", '<input id="l' + k + '-paket" class="' + inp + '" placeholder="mis. Canva Pro">', ' class="col-span-2"')) +
       f("-harga", "Harga / bulan (Rp)", '<input id="l' + k + '-harga" inputmode="numeric" class="' + inp + '" value="' + E(l ? l.harga : "") + '">') +
-      f("-slot", "Slot tersedia (kosong = tanpa batas)", '<input id="l' + k + '-slot" inputmode="numeric" class="' + inp + '" value="' + E(l && l.slot !== null ? l.slot : "") + '">') +
+      f("-slot", "Slot (jumlah anggota maks., kosong = tanpa batas)", '<input id="l' + k + '-slot" inputmode="numeric" class="' + inp + '" value="' + E(l && l.slot !== null ? l.slot : "") + '">') +
+      (l ? '<p class="col-span-2 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2">Terisi ' + l.terisi + " (aktif/ditangguhkan)" + (l.menunggu ? " + " + l.menunggu + " pendaftar sudah bayar" : "") +
+           (l.slot === null ? " · tanpa batas" : " dari " + l.slot + " · <strong>sisa " + l.sisa + "</strong>") + ". Sisa dihitung otomatis.</p>" : "") +
       '<label class="col-span-2 flex items-center gap-2"><input type="checkbox" id="l' + k + '-tutup" class="w-4 h-4"' + (l && l.tutup ? " checked" : "") + "> Tutup pendaftaran layanan ini</label>" +
       f("-qris", "Link QRIS khusus (opsional)", '<input id="l' + k + '-qris" class="' + inp + '" placeholder="kosong = QRIS utama" value="' + E(l ? l.qris : "") + '">', ' class="col-span-2"') +
       '<p class="col-span-2 text-xs font-bold text-slate-600 mt-2">Isi email akses (dikirim saat pendaftar diaktifkan)</p>' +
@@ -327,7 +373,7 @@
     const el = document.querySelector('[data-panel="layanan"]');
     el.innerHTML = kembali + D.layanan.map((l, k) =>
       '<details class="bg-white rounded-2xl border border-slate-100"><summary class="cursor-pointer p-4 flex items-center justify-between gap-3"><span><span class="font-bold text-navy">' + E(l.paket) + "</span> · " + E(l.hargaTeks) + '/bln' +
-      '<span class="block text-xs text-slate-500">' + l.aktif + " pelanggan aktif · " + (l.slot === null ? "slot tanpa batas" : l.slot === 0 ? "slot PENUH" : "sisa " + l.slot + " slot") + (l.template ? "" : " · email akses belum diatur") + "</span></span>" +
+      '<span class="block text-xs text-slate-500">' + l.aktif + " pelanggan aktif · " + (l.slot === null ? "slot tanpa batas" : l.sisa === 0 ? "slot PENUH (" + l.slot + ")" : "sisa " + l.sisa + " dari " + l.slot + " slot") + (l.template ? "" : " · email akses belum diatur") + "</span></span>" +
       (l.tutup ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Tutup</span>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-800">Buka</span>') +
       '</summary><div class="px-4 pb-4">' + formLayanan(l, k) + "</div></details>").join("") +
       '<details class="bg-white rounded-2xl border-2 border-dashed border-slate-300"><summary class="cursor-pointer p-4 font-bold text-navy"><i class="fa-solid fa-plus mr-1"></i> Tambah layanan baru</summary><div class="px-4 pb-4">' + formLayanan(null, "baru") + "</div></details>";

@@ -10,7 +10,8 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{colors:{navy:'#08385B',orange:'#F18613'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
 <script src="/assets/app.js"></script>
-<style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a}</style>
+<style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8fafc;color:#0f172a}
+@media print{body>*:not(#invoice){display:none!important}#invoice{position:static!important;background:#fff!important}#invoice .no-print{display:none!important}#invoice .kertas{box-shadow:none!important;max-height:none!important}}</style>
 </head>
 <body class="min-h-screen pb-24">
 <div id="elc-header"></div>
@@ -59,11 +60,13 @@
 
     <section data-panel="riwayat" class="panel space-y-4" hidden>
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-        <h2 class="text-lg font-extrabold text-navy mb-3">Konfirmasi Terakhir</h2>
+        <h2 class="text-lg font-extrabold text-navy mb-3">Konfirmasi Pembayaran</h2>
+        <div id="r-filter" class="flex flex-wrap gap-2 mb-2" role="group" aria-label="Filter status konfirmasi"></div>
         <div id="r-konf" class="divide-y divide-slate-100"></div>
       </div>
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-        <h2 class="text-lg font-extrabold text-navy mb-3">Riwayat Pembayaran</h2>
+        <h2 class="text-lg font-extrabold text-navy mb-1">Riwayat Pembayaran</h2>
+        <p class="text-xs text-slate-500 mb-2">Ketuk untuk melihat invoice digital.</p>
         <div id="r-hist" class="divide-y divide-slate-100"></div>
       </div>
     </section>
@@ -79,6 +82,31 @@
     </section>
   </div>
 </main>
+
+<!-- Invoice digital -->
+<div id="invoice" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Invoice pembayaran">
+  <div class="kertas bg-white w-full sm:max-w-md max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl">
+    <div class="no-print flex justify-end px-4 pt-4"><button id="inv-tutup" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Tutup"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+    <div class="px-6 pb-6 text-center">
+      <img src="/assets/img/logo-elcastment.png" alt="" class="w-24 mx-auto -mt-4">
+      <p class="text-xl text-slate-800 mt-1">Bukti Pembayaran</p>
+      <p id="inv-total" class="text-4xl font-extrabold text-[#24476b] mt-2"></p>
+      <p id="inv-waktu" class="text-sm font-bold text-[#b45309] mt-2"></p>
+      <p class="font-bold text-slate-900 mt-2">Elcastment Digital</p>
+      <div class="bg-slate-100 rounded-2xl text-left px-5 py-4 mt-5"><p class="text-sm font-bold text-[#b45309]">Nomor Invoice</p><p id="inv-no" class="text-xl text-[#24476b] mt-1 break-all"></p></div>
+      <div class="bg-slate-100 rounded-2xl text-left mt-3">
+        <div class="flex justify-between items-center gap-4 px-5 py-4 border-b-2 border-white"><p id="inv-paket" class="font-bold text-[#24476b]"></p><p id="inv-subtotal" class="font-bold text-[#b45309] whitespace-nowrap"></p></div>
+        <dl class="px-5 py-4 space-y-3 text-sm">
+          <div class="flex justify-between gap-4"><dt class="text-slate-500 font-semibold">User ID</dt><dd id="inv-id" class="font-bold text-[#24476b]"></dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500 font-semibold">Masa Perpanjangan</dt><dd id="inv-durasi" class="font-bold text-[#24476b]"></dd></div>
+          <div id="inv-tagihan-baris" class="flex justify-between gap-4"><dt class="text-slate-500 font-semibold">Tagihan Selanjutnya</dt><dd id="inv-tagihan" class="font-bold text-[#24476b] text-right"></dd></div>
+        </dl>
+      </div>
+      <p class="text-xs text-slate-500 mt-4">Elcastment · Elmirats Broadcast &amp; Entertainment · by Elmirats Group</p>
+      <button id="inv-cetak" class="no-print w-full bg-navy text-white font-bold py-3 rounded-xl mt-4"><i class="fa-solid fa-download mr-2"></i>Simpan / Cetak PDF</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (async function () {
@@ -140,13 +168,49 @@
     if (D.qris) $("b-qris").src = D.qris; else $("b-qris-wrap").hidden = true;
     segarkanBayar();
 
-    $("r-konf").innerHTML = D.konfirmasi.length ? D.konfirmasi.map((k) =>
-      '<div class="py-3 flex justify-between gap-3 text-sm"><div><p class="font-semibold">' + ELC.esc(k.paket) + ' <span class="text-slate-500 font-normal">· ' + ELC.esc(k.id) + '</span></p><p class="text-xs text-slate-500">' + ELC.esc(k.tanggal + " · " + k.keterangan) + "</p></div>" + ELC.badge(k.status) + "</div>").join("")
-      : '<p class="text-sm text-slate-500">Belum ada konfirmasi.</p>';
-    $("r-hist").innerHTML = D.riwayat.length ? D.riwayat.map((h) =>
-      '<div class="py-3 flex justify-between gap-3 text-sm"><div><p class="font-semibold">' + ELC.esc(h.paket) + " · " + h.durasi + ' bln</p><p class="text-xs text-slate-500">' + ELC.esc(h.tanggal + " · " + h.invoice) + '</p></div><p class="font-bold text-navy whitespace-nowrap">' + ELC.esc(h.totalTeks) + "</p></div>").join("")
+    renderKonfirmasi();
+    $("r-hist").innerHTML = D.riwayat.length ? D.riwayat.map((h, i) =>
+      '<button type="button" data-inv="' + i + '" class="w-full text-left py-3 flex justify-between items-center gap-3 text-sm hover:bg-slate-50 rounded-lg"><span><span class="block font-semibold">' + ELC.esc(h.paket) + " · " + h.durasi + ' bln</span><span class="block text-xs text-slate-500">' + ELC.esc(h.tanggal + " · " + h.invoice) + '</span></span><span class="flex items-center gap-2 font-bold text-navy whitespace-nowrap">' + ELC.esc(h.totalTeks) + ' <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i></span></button>').join("")
       : '<p class="text-sm text-slate-500">Belum ada riwayat pembayaran.</p>';
+    document.querySelectorAll("[data-inv]").forEach((b) => b.onclick = () => bukaInvoice(D.riwayat[Number(b.dataset.inv)], b));
   }
+
+  let filterKonf = "";
+  function renderKonfirmasi() {
+    const label = [["", "Semua"], ["Pending", "Menunggu"], ["Verified", "Diverifikasi"], ["Rejected", "Ditolak"]];
+    $("r-filter").innerHTML = label.map(([v, t]) => {
+      const n = v ? D.konfirmasi.filter((k) => k.status === v).length : D.konfirmasi.length;
+      return '<button type="button" data-fk="' + v + '" aria-pressed="' + (filterKonf === v) + '" class="text-xs font-bold px-3 py-1.5 rounded-full border ' +
+        (filterKonf === v ? "bg-navy text-white border-navy" : "bg-white text-slate-600 border-slate-200") + '">' + t + " (" + n + ")</button>";
+    }).join("");
+    $("r-filter").querySelectorAll("[data-fk]").forEach((b) => b.onclick = () => { filterKonf = b.dataset.fk; renderKonfirmasi(); });
+    const list = D.konfirmasi.filter((k) => !filterKonf || k.status === filterKonf);
+    $("r-konf").innerHTML = list.length ? list.map((k) =>
+      '<div class="py-3 flex justify-between gap-3 text-sm"><div><p class="font-semibold">' + ELC.esc(k.paket) + ' <span class="text-slate-500 font-normal">· ' + ELC.esc(k.id) + '</span></p><p class="text-xs text-slate-500">' + ELC.esc(k.tanggal + " · " + k.keterangan) + "</p></div>" + ELC.badge(k.status) + "</div>").join("")
+      : '<p class="text-sm text-slate-500 py-2">' + (D.konfirmasi.length ? "Tidak ada konfirmasi dengan status ini." : "Belum ada konfirmasi.") + "</p>";
+  }
+
+  let pemicuInv = null;
+  function bukaInvoice(h, tombol) {
+    pemicuInv = tombol;
+    $("inv-total").textContent = ELC.rupiah(h.total);
+    $("inv-waktu").textContent = h.waktu;
+    $("inv-no").textContent = h.invoice;
+    $("inv-paket").textContent = h.paket;
+    $("inv-subtotal").textContent = ELC.rupiah(h.total);
+    $("inv-id").textContent = h.id;
+    $("inv-durasi").textContent = h.durasi + " Bulan";
+    $("inv-tagihan").textContent = h.paidUntil || "-";
+    $("inv-tagihan-baris").hidden = !h.paidUntil;
+    $("invoice").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    $("inv-tutup").focus();
+  }
+  function tutupInvoice() { $("invoice").classList.add("hidden"); document.body.style.overflow = ""; if (pemicuInv) pemicuInv.focus(); }
+  $("inv-tutup").onclick = tutupInvoice;
+  $("invoice").addEventListener("click", (e) => { if (e.target.id === "invoice") tutupInvoice(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("invoice").classList.contains("hidden")) tutupInvoice(); });
+  $("inv-cetak").onclick = () => window.print();
 
   function segarkanBayar() {
     const l = D.layanan.find((x) => x.id === $("b-layanan").value);

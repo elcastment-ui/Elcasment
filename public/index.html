@@ -295,7 +295,8 @@
                         <div class="p-6 flex-grow">
                             <img src="/assets/img/logo-netflix.svg" alt="Netflix" class="h-12 w-auto mb-4">
                             <h3 class="text-xl font-bold text-navy mb-1">Netflix Premium</h3>
-                            <p class="text-orange font-extrabold text-lg mb-4">Rp52.000 <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="Netflix">Rp52.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="Netflix"></p>
                             <ul class="text-sm text-slate-600 space-y-2 mb-6">
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Kualitas Ultra HD (4K)</li>
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Dipakai di HP, Laptop, TV</li>
@@ -304,7 +305,8 @@
                             </ul>
                         </div>
                         <div class="p-6 pt-0 mt-auto">
-                            <a href="/daftar?paket=Netflix" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                            <button type="button" data-detail="Netflix" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=Netflix" data-pilih="Netflix" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
                         </div>
                     </div>
 
@@ -314,7 +316,8 @@
                         <div class="p-6 flex-grow">
                             <i class="fa-brands fa-youtube text-5xl text-[#ff0000] mb-4"></i>
                             <h3 class="text-xl font-bold text-navy mb-1">YouTube Premium</h3>
-                            <p class="text-orange font-extrabold text-lg mb-4">Rp45.000 <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="YouTube">Rp45.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="YouTube"></p>
                             <ul class="text-sm text-slate-600 space-y-2 mb-6">
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tanpa iklan di semua video</li>
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Download & background play</li>
@@ -323,7 +326,8 @@
                             </ul>
                         </div>
                         <div class="p-6 pt-0 mt-auto">
-                            <a href="/daftar?paket=YouTube" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                            <button type="button" data-detail="YouTube" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=YouTube" data-pilih="YouTube" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
                         </div>
                     </div>
 
@@ -333,7 +337,8 @@
                         <div class="p-6 flex-grow">
                             <i class="fa-brands fa-spotify text-5xl text-[#1db954] mb-4"></i>
                             <h3 class="text-xl font-bold text-navy mb-1">Spotify Premium</h3>
-                            <p class="text-orange font-extrabold text-lg mb-4">Rp25.000 <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="Spotify">Rp25.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="Spotify"></p>
                             <ul class="text-sm text-slate-600 space-y-2 mb-6">
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tanpa iklan</li>
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Download lagu offline</li>
@@ -342,7 +347,8 @@
                             </ul>
                         </div>
                         <div class="p-6 pt-0 mt-auto">
-                            <a href="/daftar?paket=Spotify" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                            <button type="button" data-detail="Spotify" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=Spotify" data-pilih="Spotify" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
                         </div>
                     </div>
 
@@ -352,8 +358,8 @@
                         <div class="p-6 flex-grow">
                             <i class="fa-brands fa-apple text-5xl text-slate-900 mb-4"></i>
                             <h3 class="text-xl font-bold text-navy mb-1">Apple Music Family</h3>
-                            <p class="text-orange font-extrabold text-lg mb-1">Rp25.000 <span class="text-sm text-slate-500 font-normal">/ 3 bulan</span></p>
-                            <span class="inline-block bg-orange text-white text-xs font-bold px-2 py-1 rounded mb-3">PROMO</span>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="Apple Music">Rp20.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="Apple Music"></p>
                             <ul class="text-sm text-slate-600 space-y-2 mb-6">
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>100+ juta lagu tanpa iklan</li>
                                 <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Audio Spasial & Lossless</li>
@@ -362,7 +368,8 @@
                             </ul>
                         </div>
                         <div class="p-6 pt-0 mt-auto">
-                            <a href="/daftar?paket=Apple%20Music" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                            <button type="button" data-detail="Apple Music" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=Apple%20Music" data-pilih="Apple Music" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
                         </div>
                     </div>
                 </div>
@@ -473,7 +480,7 @@
                                 <li><strong>Netflix:</strong> Rp52.000,-</li>
                                 <li><strong>YouTube:</strong> Rp45.000,-</li>
                                 <li><strong>Spotify:</strong> Rp25.000,-</li>
-                                <li><strong>Apple Music:</strong> Rp25.000,- (Per 3 Bulan - Promo)</li>
+                                <li><strong>Apple Music:</strong> Rp20.000,-</li>
                             </ul>
                         </div>
                     </div>
@@ -785,6 +792,82 @@
                 if (span) span.textContent = s.admin ? 'Admin' : 'Akun Saya'; else el.textContent = s.admin ? 'Admin' : 'Akun Saya';
             });
         }).catch(() => {});
+    </script>
+
+    <!-- ==================== MODAL DETAIL LAYANAN ==================== -->
+    <div id="detail-layanan" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="dl-judul">
+        <div class="absolute inset-0 bg-slate-900/60" data-tutup-detail></div>
+        <div class="absolute inset-x-0 bottom-0 md:inset-0 md:m-auto md:max-w-lg md:h-fit max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl md:rounded-3xl shadow-2xl">
+            <div class="sticky top-0 bg-white flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+                <h2 id="dl-judul" class="text-xl font-extrabold text-navy"></h2>
+                <button type="button" data-tutup-detail class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Tutup"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="dl-isi" class="px-6 py-5 text-sm text-slate-700 space-y-5"></div>
+            <div class="sticky bottom-0 bg-white px-6 pb-6 pt-2"><a id="dl-daftar" href="/daftar" class="block w-full text-center bg-orange text-white py-3.5 rounded-full font-bold">Lanjut ke Pendaftaran</a></div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const UMUM = 'Mengikuti ketentuan umum Elcastment (<a href="/?tab=ketentuan" class="text-orange font-semibold underline">lihat di sini</a>)';
+        const JADWAL = ['Pembayaran paling lambat <strong>tanggal 25 setiap bulan</strong>', 'Admin akan memperpanjang langganan setiap <strong>tanggal 25–30</strong>'];
+        const DETAIL = {
+            'Netflix': { judul: 'Netflix Premium', resmi: 'Rp186.000/bulan (termasuk PPN 11%)', slot: '5 user', dasar: 'Rp186.000 ÷ 5 = <strong>Rp37.200</strong>', adminLabel: 'Biaya admin', admin: 'Rp15.000', total: 'Rp52.200/bulan → dibulatkan jadi <strong>Rp52.000/bulan</strong>',
+                fitur: ['Kualitas Ultra HD (4K)', 'Bisa dipakai di HP, Laptop, TV', 'Tonton bersamaan hingga 4 layar', 'Akun dijaga oleh admin'],
+                ketentuan: [UMUM, 'Dilarang mengganti profil lain tanpa izin.', 'Jangan ubah password atau email akun utama.'] },
+            'YouTube': { judul: 'YouTube Premium Family', resmi: 'Rp154.290/bulan (termasuk PPN 11%)', slot: '5 user', dasar: 'Rp154.290 ÷ 5 = <strong>Rp30.858</strong>', adminLabel: 'Biaya admin', admin: 'Rp15.000', total: 'Rp45.858/bulan → dibulatkan jadi <strong>Rp45.000/bulan</strong>',
+                fitur: ['Tanpa iklan di semua video', 'Bisa download dan putar di background', 'Termasuk YouTube Music Premium', 'Akun dijaga & diperpanjang otomatis oleh admin'],
+                ketentuan: [UMUM, 'Gunakan akun email yang belum pernah terdaftar di Plan Family lainnya kurang dari 1 tahun.'] },
+            'Spotify': { judul: 'Spotify Premium Family', resmi: 'Rp94.900/bulan', slot: '4 akun', dasar: 'Rp94.900 ÷ 4 = <strong>Rp23.725</strong>', adminLabel: 'Biaya admin dan pembulatan', admin: 'Rp1.275', total: '<strong>Rp25.000/bulan</strong>',
+                fitur: ['Tanpa iklan', 'Bisa download lagu', 'Playlist pribadi', 'Admin kirim undangan & urus pembayaran'],
+                ketentuan: [UMUM, 'Gunakan email yang belum pernah terdaftar di plan family lainnya kurang dari 1 tahun.'] },
+            'Apple Music': { judul: 'Apple Music Family', resmi: 'Rp99.000/bulan', slot: '6 akun', dasar: 'Rp99.000 ÷ 6 = <strong>Rp16.500</strong>', adminLabel: 'Biaya admin dan pembulatan', admin: 'Rp3.500', total: '<strong>Rp20.000/bulan</strong>',
+                fitur: ['Lebih dari 100 juta lagu, tanpa iklan dan dapat diunduh untuk didengarkan secara offline', 'Audio Spasial dan kualitas audio lossless', 'Akses eksklusif ke musisi dan daftar putar pilihan', 'Berfungsi di iOS, Android, Windows, Sonos, smart TV, dan lainnya', 'Setiap orang mendapatkan perpustakaan, rekomendasi, dan daftar putar mereka sendiri'],
+                ketentuan: [UMUM, 'Ketentuan penggunaan Apple Music mengacu pada ketentuan resmi Apple Music.'] }
+        };
+        let LIVE = {};
+        const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const teksSlot = (p) => !p ? '' : p.sisa === null || p.sisa === undefined ? '' : p.sisa === 0 ? 'Slot penuh' : 'Sisa ' + p.sisa + ' slot';
+        const modal = document.getElementById('detail-layanan');
+        let pemicu = null;
+
+        function buka(nama) {
+            const d = DETAIL[nama]; if (!d) return;
+            const live = LIVE[nama];
+            const baris = (label, isi) => '<div class="flex justify-between gap-4 py-2 border-b border-slate-100"><span class="text-slate-500">' + label + '</span><span class="text-right text-slate-800">' + isi + '</span></div>';
+            document.getElementById('dl-judul').textContent = d.judul;
+            document.getElementById('dl-isi').innerHTML =
+                '<div class="bg-navy/5 rounded-2xl p-4 flex items-center justify-between gap-3"><div><p class="text-xs text-slate-500">Harga per orang</p><p class="text-2xl font-extrabold text-navy">' + (live ? rupiah(live.harga) : '') + '<span class="text-sm font-normal text-slate-500"> / bulan</span></p></div>' +
+                '<span class="text-xs font-bold px-3 py-1.5 rounded-full ' + (live && live.sisa === 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800') + '">' + (live ? (teksSlot(live) || 'Tersedia') : 'Sedang tutup') + '</span></div>' +
+                '<section><h3 class="font-bold text-navy mb-1">Rincian Harga</h3>' + baris('Harga resmi', d.resmi) + baris('Jumlah slot', live && live.kapasitas ? live.kapasitas + ' akun' : d.slot) +
+                baris('Biaya dasar per orang', d.dasar) + baris('+ ' + d.adminLabel, d.admin) + baris('Total per orang', d.total) + '</section>' +
+                '<section><h3 class="font-bold text-navy mb-2">Fitur</h3><ul class="space-y-1.5">' + d.fitur.map((f) => '<li class="flex gap-2"><i class="fa-solid fa-check text-green-600 mt-1"></i><span>' + f + '</span></li>').join('') + '</ul></section>' +
+                '<section><h3 class="font-bold text-navy mb-2"><i class="fa-regular fa-calendar mr-1"></i> Jadwal Pembayaran</h3><ul class="list-disc pl-5 space-y-1">' + JADWAL.map((j) => '<li>' + j + '</li>').join('') + '</ul></section>' +
+                '<section><h3 class="font-bold text-navy mb-2"><i class="fa-solid fa-gear mr-1"></i> Ketentuan Pengguna</h3><ol class="list-decimal pl-5 space-y-1">' + d.ketentuan.map((k) => '<li>' + k + '</li>').join('') + '</ol></section>';
+            const tombol = document.getElementById('dl-daftar');
+            const tersedia = live && live.sisa !== 0;
+            tombol.href = tersedia ? '/daftar?paket=' + encodeURIComponent(nama) : 'https://api.whatsapp.com/send/?phone=6287792299896&text=' + encodeURIComponent('Halo Elmin, saya ingin daftar tunggu ' + nama);
+            tombol.textContent = tersedia ? 'Lanjut ke Pendaftaran' : 'Slot penuh – Hubungi Elmin';
+            modal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+            modal.querySelector('[data-tutup-detail].w-10').focus();
+        }
+        function tutup() { modal.classList.add('hidden'); document.body.style.overflow = ''; if (pemicu) pemicu.focus(); }
+        document.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', () => { pemicu = b; buka(b.dataset.detail); }));
+        modal.querySelectorAll('[data-tutup-detail]').forEach((b) => b.addEventListener('click', tutup));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) tutup(); });
+
+        // Harga & sisa slot terbaru dari sheet
+        fetch('/api/paket').then((r) => r.json()).then((j) => {
+            (j.paket || []).forEach((p) => { LIVE[p.paket] = p; });
+            Object.keys(DETAIL).forEach((nama) => {
+                const p = LIVE[nama];
+                const h = document.querySelector('[data-harga="' + nama + '"]'); if (h && p) h.textContent = rupiah(p.harga);
+                const s = document.querySelector('[data-slot="' + nama + '"]');
+                if (s) { s.textContent = p ? teksSlot(p) : 'Sedang tutup'; s.className = 'text-xs font-bold mb-4 min-h-[1rem] ' + (!p || p.sisa === 0 ? 'text-red-700' : 'text-green-700'); }
+                const a = document.querySelector('[data-pilih="' + nama + '"]');
+                if (a && (!p || p.sisa === 0)) { a.textContent = !p ? 'Sedang Tutup' : 'Slot Penuh – Hubungi Elmin'; a.href = 'https://api.whatsapp.com/send/?phone=6287792299896&text=' + encodeURIComponent('Halo Elmin, saya ingin daftar tunggu ' + nama); a.classList.replace('bg-navy', 'bg-slate-500'); }
+            });
+        }).catch(() => {});
+    })();
     </script>
 </body>
 </html>
