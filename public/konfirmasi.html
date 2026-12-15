@@ -53,6 +53,7 @@
     <div id="qris-wrap" class="mt-5 text-center">
       <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
       <img id="qris" alt="QRIS Elcastment" onerror="this.onerror=null;this.src='/assets/img/qris.png'" class="w-full max-w-[240px] h-auto mx-auto border border-slate-200 rounded-xl bg-white p-2">
+      <p id="qris-ket" class="text-sm font-semibold text-emerald-700 mt-2" hidden></p>
       <p class="text-xs text-slate-600 mt-2">a.n. <strong>ELCASTMENT DIGITAL</strong> · NMID ID1024335066766</p>
       <p class="text-xs text-slate-500 mt-2">Atau transfer sesuai Ketentuan Pengguna.</p>
     </div>
@@ -78,6 +79,7 @@
 
   function tampilTotal() {
     $("i-total").textContent = ELC.rupiah(data.harga * durasi);
+    if (data.qris) ELC.qris($("qris"), $("qris-ket"), data.qrisDinamis, data.harga * durasi, data.qris, data.kode);
     document.querySelectorAll("#durasi button").forEach((b) => {
       const aktif = Number(b.dataset.d) === durasi;
       b.setAttribute("aria-checked", aktif ? "true" : "false");
@@ -103,7 +105,7 @@
         document.querySelectorAll("#durasi button").forEach((b) => b.onclick = () => { durasi = Number(b.dataset.d); tampilTotal(); });
       } else $("durasi-wrap").hidden = true;
       tampilTotal();
-      if (data.qris) { $("qris").src = data.qris; $("qris-wrap").hidden = false; } else $("qris-wrap").hidden = true;
+      $("qris-wrap").hidden = !data.qris;
 
       let catatan = "";
       if (data.pending) catatan = "Konfirmasi sebelumnya masih menunggu verifikasi Elmin.";

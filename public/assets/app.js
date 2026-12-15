@@ -76,5 +76,16 @@
     return sesi;
   };
 
+  // QRIS: bila dinamis, gambar dibuat ulang dengan nominal terisi; bila gagal dimuat, kembali ke QRIS statis.
+  // kode = kode unik (rupiah) yang ditambahkan ke tagihan agar transfer mudah dicocokkan.
+  ELC.qris = (img, ket, dinamis, tagihan, cadangan, kode) => {
+    kode = Number(kode) || 0;
+    const nominal = tagihan + kode, pakai = dinamis && nominal >= 1000;
+    const statis = () => { if (ket) { ket.hidden = !kode; ket.textContent = kode ? "Mohon bayar tepat " + ELC.rupiah(nominal) + " (termasuk kode unik Rp" + kode + ")." : ""; } };
+    img.onerror = function () { this.onerror = null; this.src = "/assets/img/qris.png"; statis(); };
+    img.src = pakai ? "/api/qris?n=" + Math.round(nominal) : (cadangan || "/assets/img/qris.png");
+    if (pakai && ket) { ket.hidden = false; ket.textContent = "Nominal " + ELC.rupiah(nominal) + " sudah terisi otomatis saat discan" + (kode ? " (termasuk kode unik Rp" + kode + ")." : "."); }
+    else statis();
+  };
   window.ELC = ELC;
 })();

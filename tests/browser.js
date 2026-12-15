@@ -40,7 +40,7 @@ const surat = [];
 global.__ELC_MAILER = { sendMail: async (m) => { surat.push(m); } };
 
 const handlers = {};
-["paket", "daftar", "konfirmasi", "auth", "akun", "admin"].forEach((n) => { handlers[n] = require(ROOT + "/api/" + n); });
+["paket", "daftar", "konfirmasi", "auth", "akun", "admin", "qris"].forEach((n) => { handlers[n] = require(ROOT + "/api/" + n); });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webp": "image/webp", ".svg": "image/svg+xml", ".png": "image/png" };
 
 const server = http.createServer(async (req, res) => {
@@ -125,6 +125,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.waitForSelector("#info:not([hidden])");
     await page.click('#durasi button[data-d="3"]');
     ok((await page.textContent("#i-total")) === "Rp75.000", await page.textContent("#i-total"));
+    await page.waitForFunction(() => /\/api\/qris\?n=75018$/.test(document.getElementById("qris").src) && document.getElementById("qris").naturalWidth > 0);
+    ok(/Nominal Rp75\.018 sudah terisi otomatis saat discan \(termasuk kode unik Rp18\)/.test(await page.textContent("#qris-ket")), "keterangan nominal QRIS");
+    await page.locator("#qris-wrap").screenshot({ path: "/tmp/konfirmasi-qris.png" });
     await page.click("#btn-bayar");
     await page.waitForSelector("#selesai:not([hidden])");
     ok(/3 bulan/.test(await page.textContent("#selesai-teks")));
@@ -258,16 +261,16 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok((await page.textContent("#total-keluar")) === "Rp282.000", "total dihitung langsung: " + await page.textContent("#total-keluar"));
     await page.click("#simpan-keluar");
     await page.waitForFunction(() => /2 langganan tersimpan/.test(document.getElementById("info").textContent));
+    // Browser test memakai tanggal nyata, jadi angka dicek lewat rumus, bukan tanggal tertentu.
     const kp = await page.textContent('[data-panel="keuangan"]');
-    ok(/Netflix/.test(kp) && /Belum/.test(kp) && /Terpotong/.test(kp), "status auto-debet: " + kp.slice(-300));
+    ok(/Netflix/.test(kp) && /Spotify/.test(kp) && /(Terpotong|Belum)/.test(kp), "tabel auto-debet: " + kp.slice(-300));
+    const angka = (re) => { const m = re.exec(kp); return m ? (m[1] === "−" ? -1 : 1) * Number(m[2].replace(/\./g, "")) : NaN; };
+    const masuk = angka(/Pemasukan periode ini()Rp([\d.]+)/), potong = angka(/Sudah terpotong(−)Rp([\d.]+)/), saldo = angka(/Saldo saat ini(−?)Rp([\d.]+)/);
+    ok(saldo === masuk + potong, "saldo = pemasukan - terpotong: " + [masuk, potong, saldo]);
     await page.click('[data-tab="ringkasan"]');
     const r2 = await page.textContent('[data-panel="ringkasan"]');
-    // Periode 25 Nov: masuk 45.000 (verifikasi 29/11) + 52.000 (aktivasi Netflix) + 75.000 (manual EL018) = 172.000.
-    // Spotify tgl 28 (28/11) sudah lewat -> terpotong 96.000; Netflix tgl 10 -> 10/12 belum.
-    ok(/Periode 25 Nov 2026 – 24 Des 2026/.test(r2), "periode tampil");
-    ok(/Rp76\.000/.test(r2) && /3 transaksi/.test(r2), "saldo = 172.000 - 96.000: " + r2.slice(0, 300));
-    ok(/Netflix Rp186\.000<?\/?b?>? ?pada 10\/12\/2026|Netflix Rp186\.000 pada 10\/12\/2026/.test(r2), "auto-debet berikutnya");
-    ok(/−Rp110\.000/.test(r2), "laba = 172.000 - 282.000");
+    ok(/Periode \d+ \w+ \d{4} – \d+ \w+ \d{4}/.test(r2), "periode tampil");
+    ok(/Laba bersih bulan ini/.test(r2) && /biaya langganan Rp282\.000/.test(r2), "laba memakai total biaya Rp282.000");
     await page.screenshot({ path: "/tmp/admin-ringkasan.png", fullPage: true });
   });
 

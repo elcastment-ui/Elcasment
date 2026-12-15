@@ -26,6 +26,7 @@ const S = require(ROOT + "/lib/sheets");
 const D = require(ROOT + "/lib/dates");
 const { render } = require(ROOT + "/lib/render");
 const api = {
+  qris: require(ROOT + "/api/qris"),
   paket: require(ROOT + "/api/paket"), daftar: require(ROOT + "/api/daftar"), konfirmasi: require(ROOT + "/api/konfirmasi"),
   auth: require(ROOT + "/api/auth"), akun: require(ROOT + "/api/akun"), admin: require(ROOT + "/api/admin")
 };
@@ -50,7 +51,7 @@ function dunia(opsi) {
       Payment_History: [["Waktu", "Inv", "User ID", "Nama", "Paket", "Durasi", "Total"],
                         [ser(2026, 10, 27), "INV-20261027-EL0024", "EL0024", "Rizki Collega", "YouTube", 1, 45000],
                         [ser(2026, 10, 28), "INV-20261028-EL018", "EL018", "Rio", "Apple Music", 1, 25000]],
-      Settings: [["TelegramBotToken", "999:TEST"], ["TelegramChatID", 394538854], ["LogoURL", "https://logo.test/l.png"], ["QrisURL", "https://qr.test/billing.png"]]
+      Settings: [["TelegramBotToken", "999:TEST"], ["TelegramChatID", 394538854], ["LogoURL", "https://logo.test/l.png"], ["QrisURL", "https://qr.test/billing.png"], ["QrisDinamis", opsi.qrisDinamis || "Tidak"], ["KodeUnik", opsi.kodeUnik || "Tidak"]]
     },
     onb: {
       Onboarding_Master: [["User ID", "Nama", "Email", "Whatsapp", "Paket", "Status", "Link/Akun", "Tanggal Daftar", "Info Tambahan (opsional)", "Email Aktif Terkirim"],
@@ -61,7 +62,7 @@ function dunia(opsi) {
       Template_Layanan: [["Paket", "Subjek Email", "Kalimat Pembuka", "Label Detail", "Tampilkan Tombol (Ya/Tidak)", "Teks Tombol", "Label Info Tambahan", "Isi Info Tambahan", "Langkah (satu per baris)", "Catatan Penting"],
                          ["Spotify", "Undangan Spotify Premium Family - Elcastment", "Pembayaran Kakak sudah Elmin verifikasi.", "Link Undangan", "Ya", "GABUNG SPOTIFY FAMILY", "Alamat Family (isi persis seperti ini)", opsi.alamat === undefined ? "[ISI ALAMAT FAMILY SPOTIFY]" : opsi.alamat, "Klik tombol\nIsi alamat", "Link hanya berlaku sementara."],
                          ["Netflix", "Akses Netflix Kakak Sudah Aktif - Elcastment", "Berikut detail akses Netflix.", "Akun Login", "Tidak", "", "", "", "Buka Netflix", "Jangan ubah password."]],
-      Settings: [["TelegramBotToken", "999:TEST"], ["TelegramChatID", 394538854], ["LogoURL", "https://logo.test/l.png"], ["QrisURL", "https://qr.test/default.png"]]
+      Settings: [["TelegramBotToken", "999:TEST"], ["TelegramChatID", 394538854], ["LogoURL", "https://logo.test/l.png"], ["QrisURL", "https://qr.test/default.png"], ["QrisDinamis", opsi.qrisDinamis || "Tidak"], ["KodeUnik", opsi.kodeUnik || "Tidak"]]
     }
   });
   global.fetch = E.fetch;
@@ -78,7 +79,7 @@ function dunia(opsi) {
     const res = { setHeader: (k, v) => { out.headers[k.toLowerCase()] = v; }, end: (b) => { out.body = b; res.writableEnded = true; }, writableEnded: false,
                   set statusCode(v) { out.statusCode = v; }, get statusCode() { return out.statusCode; } };
     await api[nama](req, res);
-    out.json = JSON.parse(out.body || "{}");
+    try { out.json = Buffer.isBuffer(out.body) ? {} : JSON.parse(out.body || "{}"); } catch (e) { out.json = {}; }
     if (out.headers["set-cookie"]) E.cookie = out.headers["set-cookie"].split(";")[0];
     return out;
   };
@@ -768,6 +769,84 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.statusCode, 200);
     p = (await E.panggil("admin")).json.dashboard.perhatian.find((x) => x.id === "EL0024");
     ok(/\(WA\)$/.test(p.diingatkan), p.diingatkan);
+  });
+
+  await test("44 QRIS dinamis: nominal (tag 54) disisipkan, tag 01=12, CRC benar, penerima tidak berubah; dipakai di daftar/konfirmasi/pengingat; bisa dimatikan", async () => {
+    const Q = require(ROOT + "/lib/qris");
+    eq(Q.crc16("123456789"), "29B1", "CRC16-CCITT (FALSE) vektor uji standar");
+    ok(Q.valid(Q.DASAR), "payload dasar valid"); eq(Q.urai(Q.DASAR).find((x) => x.tag === "01").nilai, "11", "dasar = statis");
+    const d = Q.dinamis(Q.DASAR, 135000);
+    ok(Q.valid(d)); const t = Q.urai(d);
+    eq(t.find((x) => x.tag === "01").nilai, "12"); eq(t.find((x) => x.tag === "54").nilai, "135000");
+    eq(t.map((x) => x.tag).join(","), Q.urai(Q.DASAR).map((x) => x.tag).filter((x) => x !== "63").concat(["54", "63"]).sort().join(","), "urutan tag naik");
+    ["26", "51", "52", "53", "58", "59", "60", "61", "62"].forEach((g) => eq(t.find((x) => x.tag === g).nilai, Q.urai(Q.DASAR).find((x) => x.tag === g).nilai, "tag " + g + " sama"));
+    eq(Q.urai(Q.dinamis(d, 25000)).find((x) => x.tag === "54").nilai, "25000", "nominal lama diganti, bukan ditambah");
+    let gagal = false; try { Q.dinamis(Q.DASAR, 0); } catch (e) { gagal = true; } ok(gagal, "nominal 0 ditolak");
+    ok(!Q.valid(Q.DASAR.slice(0, -1) + (Q.DASAR.slice(-1) === "0" ? "1" : "0")), "CRC salah terdeteksi");
+    ok(Q.aktif({}), "default aktif"); ok(!Q.aktif({ QrisDinamis: "Tidak" }));
+
+    const E = dunia({ qrisDinamis: "Ya" });
+    let r = await E.panggil("qris", { query: { n: "135000" } });
+    eq(r.statusCode, 200); eq(r.headers["content-type"], "image/png");
+    ok(Buffer.isBuffer(r.body) && r.body.slice(1, 4).toString() === "PNG", "PNG");
+    require("fs").writeFileSync("/tmp/qris-135000.png", r.body);
+    eq((await E.panggil("qris", { query: { n: "5" } })).statusCode, 400);
+    r = await E.panggil("daftar", { body: { nama: "Budi", email: "budi@mail.test", wa: "081234567890", paket: ["Spotify", "Netflix"] } });
+    eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=77000", "daftar: total 2 layanan");
+    ok(E.email[E.email.length - 1].html.indexOf("https://elcastment.vercel.app/api/qris?n=77000") >= 0, "email rincian memakai QR bernominal");
+    r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
+    eq(r.json.qrisDinamis, true); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25000");
+    await E.masuk("admin@elc.test");
+    await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
+    ok(E.email[E.email.length - 1].html.indexOf("/api/qris?n=45000") >= 0, "email pengingat bernominal");
+    r = await E.panggil("admin", { body: { aksi: "pengaturan", qrisDinamis: false } });
+    eq(r.statusCode, 200, r.body);
+    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "QrisDinamis")[1], "Tidak"); eq(E.sheet("onb", "Settings").rows.find((x) => x[0] === "QrisDinamis")[1], "Tidak");
+    r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
+    eq(r.json.qrisDinamis, false); eq(r.json.qris, "https://qr.test/billing.png", "nonaktif -> QRIS statis");
+  });
+
+  await test("45 Kode unik: nominal = tagihan + angka dari ID, di QR/halaman/email/WA/admin; catatan pembayaran tetap harga tagihan; bisa dimatikan", async () => {
+    const Q = require(ROOT + "/lib/qris");
+    eq(Q.kodeUnik("EL0024"), 24); eq(Q.kodeUnik("EL018"), 18); eq(Q.kodeUnik("EL001"), 1); eq(Q.kodeUnik("EL099"), 99); eq(Q.kodeUnik("EL100"), 1); eq(Q.kodeUnik("EL0105"), 6); eq(Q.kodeUnik("ABC"), 0);
+    const E = dunia({ qrisDinamis: "Ya", kodeUnik: "Ya" });
+    let r = await E.panggil("daftar", { body: { nama: "Budi", email: "budi@mail.test", wa: "081234567890", paket: ["Spotify"] } });
+    const k = Q.kodeUnik(r.json.regId);
+    ok(k >= 1 && k <= 99); eq(r.json.kode, k); eq(r.json.harga, 25000, "harga tetap"); eq(r.json.nominal, 25000 + k);
+    eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=" + (25000 + k));
+    ok(E.telegram.slice(-1)[0].text.indexOf("💳 Cek GoPay Merchant: " + D.rupiah(25000 + k) + " (kode unik " + k + ")") >= 0, "Telegram pendaftar baru: " + E.telegram.slice(-1)[0].text);
+    const kp = await E.panggil("konfirmasi", { body: { id: r.json.regId } });
+    eq(kp.statusCode, 200, kp.body);
+    ok(E.telegram.slice(-1)[0].text.indexOf("Spotify (Rp 25.000)\n💳 Cek GoPay Merchant: " + D.rupiah(25000 + k)) >= 0, "Telegram konfirmasi pendaftar: " + E.telegram.slice(-1)[0].text);
+    let html = E.email.filter((m) => /Pendaftaran Langganan/.test(m.subject)).slice(-1)[0].html;
+    ok(/Nominal Transfer/.test(html) && html.indexOf("Rp " + (25000 + k).toLocaleString("id-ID")) >= 0 && html.indexOf("kode unik Rp" + k) >= 0, "email daftar");
+    r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
+    eq(r.json.kode, 18); eq(r.json.harga, 25000); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25018");
+    r = await E.panggil("konfirmasi", { body: { id: "EL018", durasi: 3 } });
+    eq(r.statusCode, 200, r.body);
+    const kf = E.sheet("bill", "Billing_Confirmation").rows.slice(-1)[0];
+    eq(kf[4], 25000, "konfirmasi mencatat harga per bulan, tanpa kode"); eq(Number(kf[7]), 3);
+    ok(E.telegram.slice(-1)[0].text.indexOf("Pilihan: 3 bln = Rp 75.000\n💳 Cek GoPay Merchant: Rp 75.018 (kode unik 18)") >= 0, "Telegram konfirmasi pelanggan: " + E.telegram.slice(-1)[0].text);
+    await E.masuk("rizki@mail.test");
+    const akun = (await E.panggil("akun")).json;
+    eq(akun.layanan.find((l) => l.id === "EL0024").kode, 24); eq(akun.layanan.find((l) => l.id === "EL0021").kode, 21);
+    await E.masuk("admin@elc.test");
+    let j = (await E.panggil("admin")).json;
+    const p = j.dashboard.perhatian.find((x) => x.id === "EL0024");
+    eq(p.kode, 24); ok(p.waTeks.indexOf("• Tagihan: *Rp45.000*\n• Nominal transfer: *Rp45.024* (termasuk kode unik)\n• Jatuh tempo") >= 0, p.waTeks);
+    eq(j.verifikasi.find((v) => v.id === "EL018").kode, 18); eq(j.pengaturan.kodeUnik, true);
+    await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
+    html = E.email[E.email.length - 1].html;
+    ok(html.indexOf("/api/qris?n=45024") >= 0 && /Rp 45\.024/.test(html) && /kode unik Rp24/.test(html) && /Rp 45\.000/.test(html), "email pengingat");
+    r = await E.panggil("admin", { body: { aksi: "setujui", baris: E.sheet("bill", "Billing_Confirmation").rows.length, id: "EL018", durasi: 3 } });
+    eq(r.statusCode, 200, r.body);
+    eq(E.sheet("bill", "Payment_History").rows.slice(-1)[0][6], 75000, "riwayat pembayaran = harga tagihan");
+    await E.panggil("admin", { body: { aksi: "pengaturan", kodeUnik: false } });
+    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "KodeUnik")[1], "Tidak"); eq(E.sheet("onb", "Settings").rows.find((x) => x[0] === "KodeUnik")[1], "Tidak");
+    r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
+    eq(r.json.kode, 0); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25000");
+    j = (await E.panggil("admin")).json;
+    ok(j.dashboard.perhatian[0].waTeks.indexOf("Nominal transfer") < 0, "WA tanpa baris kode");
   });
 
   await test("26 Logout menghapus cookie", async () => {

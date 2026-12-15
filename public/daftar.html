@@ -69,6 +69,7 @@
     <div id="qris-wrap" class="mt-6">
       <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
       <img id="qris" alt="QRIS Elcastment" onerror="this.onerror=null;this.src='/assets/img/qris.png'" class="w-full max-w-[240px] h-auto mx-auto border border-slate-200 rounded-xl bg-white p-2">
+      <p id="qris-ket" class="text-sm font-semibold text-emerald-700 mt-2" hidden></p>
       <p class="text-xs text-slate-600 mt-2">a.n. <strong>ELCASTMENT DIGITAL</strong> · NMID ID1024335066766</p>
     </div>
 
@@ -133,7 +134,7 @@
       document.getElementById("hasil-email").textContent = r.emailTerkirim
         ? "Rincian pembayaran juga sudah dikirim ke " + f.email.value.trim() + "."
         : "Email rincian belum berhasil terkirim, tapi data Kakak sudah tersimpan. Elmin akan menghubungi lewat WhatsApp.";
-      if (r.qris) document.getElementById("qris").src = r.qris; else document.getElementById("qris-wrap").hidden = true;
+      if (r.qris) ELC.qris(document.getElementById("qris"), document.getElementById("qris-ket"), /\/api\/qris\?n=/.test(r.qris), r.harga, r.qris, r.kode); else document.getElementById("qris-wrap").hidden = true;
       document.getElementById("ke-konfirmasi").href = "/konfirmasi?id=" + encodeURIComponent(r.regId);
       document.getElementById("salin").onclick = () => navigator.clipboard && navigator.clipboard.writeText(r.regId);
       window.scrollTo({ top: 0 });

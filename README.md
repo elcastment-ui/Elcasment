@@ -29,6 +29,24 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V1.9: Kode unik + QRIS bernominal di email GAS
+- **Kode unik** (Rp1–99) ditambahkan ke nominal transfer, diambil dari angka User ID (EL0024 → +Rp24 → transfer Rp45.024). Pendaftar baru memakai angka dari Registration ID. Rumusnya sama di web (`lib/qris.js` → `kodeUnik`) dan GAS (`kodeUnik_`).
+- Kode unik ikut di QR dinamis, halaman Daftar/Konfirmasi/Akun, email rincian pendaftaran, email pengingat, pesan WA (baris "Nominal transfer"), dan di Admin: kartu verifikasi ("cek mutasi Rp…"), pendaftar, dan Perlu perhatian.
+- Notifikasi Telegram (pendaftar baru, konfirmasi pendaftar, konfirmasi pelanggan) memuat baris "💳 Cek GoPay Merchant: Rp… (kode unik …)", jadi tinggal dicocokkan dengan notifikasi GoPay Merchant.
+- Yang dicatat di Billing_Confirmation, Payment_History, invoice dan keuangan tetap **harga tagihan** (tanpa kode unik).
+- Admin → Pengaturan → "Kode unik" untuk menyalakan atau mematikannya. Status disimpan di `Settings` → `KodeUnik` (Ya/Tidak, default Ya) di kedua spreadsheet.
+- **GAS V3.1** (paket terpisah): `kirimEmailTagihan_` memakai `/api/qris?n=<tagihan+kode>` bila `QrisDinamis` aktif, dan menampilkan baris "Nominal Transfer". Opsional: `SiteURL` di Settings bila domain berganti.
+
+## Revisi V1.8: QRIS dinamis (nominal otomatis)
+- `/api/qris?n=<nominal>` membuat gambar PNG QRIS Elcastment dengan nominal sudah terisi. Hanya tag 01 (11→12) dan tag 54 (nominal) yang diubah, lalu CRC dihitung ulang. Penerima dana (NMID, nama merchant) tidak berubah.
+- Dipakai otomatis di: hasil Daftar + email rincian (total semua layanan), halaman Konfirmasi dan Akun → Bayar (ikut berubah saat durasi dipilih), serta email pengingat dari Admin.
+- Kalau gambar gagal dimuat, halaman otomatis kembali ke QRIS statis `/assets/img/qris.png`.
+- Admin → Lainnya → Pengaturan → "QRIS dinamis": tombol aktif/nonaktif. Status disimpan di `Settings` → `QrisDinamis` (Ya/Tidak) di kedua spreadsheet. Default aktif.
+- Kalau QRIS merchant berganti, isi teks QR yang baru di Environment Variable Vercel `QRIS_PAYLOAD`. Kalau kosong, dipakai QRIS Elcastment saat ini.
+- Email tagihan dari GAS belum ikut. Bisa menyusul dengan mengganti gambar QRIS di template GAS menjadi `https://elcastment.vercel.app/api/qris?n=<nominal>`.
+- Verifikasi pembayaran tetap manual seperti sebelumnya.
+- Dependensi baru: `qrcode` (dipasang otomatis oleh Vercel saat build).
+
 ## Revisi V1.6
 - **Favicon** tampil di semua halaman (`/favicon.ico`, `/favicon-32.png`, `/favicon-192.png`, `/apple-touch-icon.png`).
 - **Ringkasan keuangan per periode tagihan** (tanggal 25 s/d 24 bulan berikutnya, batas bayar tanggal 5):

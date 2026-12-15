@@ -54,6 +54,7 @@
         <div id="b-qris-wrap" class="text-center mt-5">
           <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
           <img id="b-qris" alt="QRIS Elcastment" onerror="this.onerror=null;this.src='/assets/img/qris.png'" class="w-full max-w-[240px] h-auto mx-auto border border-slate-200 rounded-xl bg-white p-2">
+      <p id="b-qris-ket" class="text-sm font-semibold text-emerald-700 mt-2" hidden></p>
       <p class="text-xs text-slate-600 mt-2">a.n. <strong>ELCASTMENT DIGITAL</strong> · NMID ID1024335066766</p>
         </div>
         <p id="b-pesan" hidden class="mt-4"></p>
@@ -168,7 +169,7 @@
     $("b-durasi").innerHTML = D.durasi.map((d) => '<button type="button" role="radio" data-d="' + d + '">' + d + " bln</button>").join("");
     document.querySelectorAll("#b-durasi button").forEach((b) => b.onclick = () => { durasi = Number(b.dataset.d); segarkanBayar(); });
     $("b-kirim").disabled = !bisaBayar.length;
-    if (D.qris) $("b-qris").src = D.qris; else $("b-qris-wrap").hidden = true;
+    if (!D.qris) $("b-qris-wrap").hidden = true;
     segarkanBayar();
 
     renderKonfirmasi();
@@ -218,6 +219,7 @@
   function segarkanBayar() {
     const l = D.layanan.find((x) => x.id === $("b-layanan").value);
     $("b-total").textContent = l ? ELC.rupiah(l.harga * durasi) : "-";
+    if (D.qris) ELC.qris($("b-qris"), $("b-qris-ket"), D.qrisDinamis, l ? l.harga * durasi : 0, D.qris, l ? l.kode : 0);
     document.querySelectorAll("#b-durasi button").forEach((b) => {
       const aktif = Number(b.dataset.d) === durasi;
       b.setAttribute("aria-checked", aktif ? "true" : "false");
