@@ -29,6 +29,11 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.2: Email tagihan mengikuti Midtrans
+- Email pengingat (web), email rincian pendaftaran (web), dan email tagihan bulanan (GAS V3.2) menampilkan tombol **BAYAR SEKARANG** ke halaman Konfirmasi bila Midtrans aktif.
+- QRIS manual, kode unik, dan tombol "Konfirmasi sudah bayar" hanya tampil bila QRIS manual masih diaktifkan. Saat Midtrans aktif, nominal kode unik dipindah ke kotak QRIS supaya tidak tertukar dengan nominal Midtrans.
+- `GET /api/paket?bayar=1` → `{ bayar: { midtrans, biayaVA, qrisManual } }` dipakai GAS untuk menyesuaikan isi email.
+
 ## Revisi V2.1: Layanan baru tampil otomatis di Beranda
 - Layanan yang ditambahkan lewat Admin → Lainnya → Layanan & Harga sekarang otomatis mendapat kartu di Beranda (harga, sisa slot, fitur, Lihat Detail, Pilih Paket). Layanan yang ditutup tidak tampil. Netflix, YouTube, Spotify, dan Apple Music tetap memakai kartu bawaan.
 - Kolom baru di Paket_Pricing (judul kolom diisi otomatis): F Logo | G Fitur (per baris) | H Warna | I Harga Resmi | J Nama Tampilan.

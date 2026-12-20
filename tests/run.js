@@ -999,6 +999,33 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.statusCode, 200, r.body); eq(E.sheet("onb", "Paket_Pricing").rows[1][2], "https://qr.test/netflix");
   });
 
+  await test("49 Email saat Midtrans aktif: tombol BAYAR SEKARANG; QRIS manual ikut pengaturan; /api/paket?bayar=1 untuk GAS", async () => {
+    process.env.MIDTRANS_SERVER_KEY = KUNCI_MT;
+    const E = dunia({ qrisDinamis: "Ya", kodeUnik: "Ya" });
+    let r = await E.panggil("paket", { query: { bayar: "1" } });
+    eq(JSON.stringify(r.json), JSON.stringify({ bayar: { midtrans: true, biayaVA: 4440, qrisManual: true } }));
+    await E.masuk("admin@elc.test");
+    await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
+    let html = E.email[E.email.length - 1].html;
+    ok(/BAYAR SEKARANG/.test(html) && html.indexOf('href="https://elcastment.vercel.app/konfirmasi?id=EL0024"') >= 0, "tombol bayar");
+    ok(/ATAU BAYAR MANUAL VIA QRIS/.test(html) && /api\/qris\?n=45024/.test(html) && /kode unik Rp24/.test(html), "QRIS manual tetap ada sebagai cadangan");
+    await E.panggil("admin", { body: { aksi: "pengaturan", qrisManual: false } });
+    eq((await E.panggil("paket", { query: { bayar: "1" } })).json.bayar.qrisManual, false);
+    await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
+    html = E.email[E.email.length - 1].html;
+    ok(/BAYAR SEKARANG/.test(html) && !/QRIS Elcastment/.test(html) && !/kode unik/.test(html) && !/KONFIRMASI SUDAH BAYAR/.test(html), "hanya Midtrans");
+    E.cookie = "";
+    r = await E.panggil("daftar", { body: { nama: "Budi", email: "budi@mail.test", wa: "081234567890", paket: ["Spotify"] } });
+    html = E.email.filter((m) => /Pendaftaran Langganan/.test(m.subject)).slice(-1)[0].html;
+    ok(/BAYAR SEKARANG/.test(html) && html.indexOf("konfirmasi?id=" + r.json.regId) >= 0 && !/QRIS Elcastment/.test(html) && html.indexOf(r.json.regId) >= 0, "email daftar: tombol bayar, Registration ID tetap tampil");
+    delete process.env.MIDTRANS_SERVER_KEY;
+    const E2 = dunia();
+    await E2.masuk("admin@elc.test");
+    await E2.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
+    html = E2.email[E2.email.length - 1].html;
+    ok(!/BAYAR SEKARANG/.test(html) && /QRIS PEMBAYARAN/.test(html) && /KONFIRMASI SUDAH BAYAR/.test(html), "tanpa Midtrans: seperti sebelumnya");
+  });
+
   await test("26 Logout menghapus cookie", async () => {
     const E = dunia();
     await E.masuk("rio@mail.test");
