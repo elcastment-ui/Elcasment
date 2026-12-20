@@ -30,7 +30,7 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
 ## Revisi V2.5: Kredit pengembang
-- Footer semua halaman: "© <tahun berjalan> Elcastment · Elmirats Broadcast & Entertainment. All rights reserved." dan "Dikembangkan oleh Elmirats Technology & Innovations Center (Eltic)". Kredit ini tidak dimasukkan ke email pelanggan.
+- Footer semua halaman: "© <tahun berjalan> Elcastment · Elmirats Broadcast & Entertainment. All rights reserved." dan "Dikembangkan oleh Elmirats Technology & Innovation Center (Eltic)". Kredit ini tidak dimasukkan ke email pelanggan.
 - Footer Beranda: alamat Kantor Operasional (Jl. Mampang Prapatan XVI, Tegal Parang, Mampang Prapatan, Jakarta Selatan 12790) di bawah Kantor Pusat.
 
 ## Revisi V2.4: Link bayar lama dicek dulu ke Midtrans
