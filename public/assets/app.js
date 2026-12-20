@@ -128,5 +128,8 @@
     if (st) return ["err", "Pembayaran belum berhasil (" + st + "). Silakan coba lagi."];
     return ["info", "Jika pembayaran sudah selesai, status akan diperbarui otomatis dalam beberapa menit."];
   };
+  // Tahun copyright selalu tahun berjalan.
+  const pasangTahun = () => document.querySelectorAll("[data-tahun]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasangTahun); else pasangTahun();
   window.ELC = ELC;
 })();

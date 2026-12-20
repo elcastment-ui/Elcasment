@@ -29,6 +29,10 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.5: Kredit pengembang
+- Footer semua halaman: "© <tahun berjalan> Elcastment · Elmirats Broadcast & Entertainment. All rights reserved." dan "Dikembangkan oleh Elmirats Technology & Innovations Center (Eltic)". Kredit ini tidak dimasukkan ke email pelanggan.
+- Footer Beranda: alamat Kantor Operasional (Jl. Mampang Prapatan XVI, Tegal Parang, Mampang Prapatan, Jakarta Selatan 12790) di bawah Kantor Pusat.
+
 ## Revisi V2.4: Link bayar lama dicek dulu ke Midtrans
 - Kalau pelanggan menekan Bayar lagi dalam 12 jam, web menanyakan status order sebelumnya ke Midtrans sebelum memakai ulang link-nya:
   - **Sudah lunas** (notifikasinya terlewat): langsung diproses (Paid Until, e-receipt, Telegram), lalu pelanggan mendapat pesan "sudah lunas". Link yang sudah dibayar tidak dibuka lagi.
