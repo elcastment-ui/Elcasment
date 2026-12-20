@@ -109,6 +109,7 @@
       ELC.sibuk(btn, true, "Membuka pembayaran...");
       try {
         const r = await ELC.api("/api/bayar", { id: typeof o.id === "function" ? o.id() : o.id, durasi: o.durasi(), metode: btn.dataset.m });
+        if (r.sudahLunas) { ELC.pesan(wadah.querySelector("[data-pesan]"), r.pesan, "ok"); ELC.sibuk(btn, false); return; }
         location.href = r.redirect_url;
       } catch (e) {
         ELC.pesan(wadah.querySelector("[data-pesan]"), e.message);

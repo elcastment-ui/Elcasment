@@ -1026,6 +1026,69 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     ok(!/BAYAR SEKARANG/.test(html) && /QRIS PEMBAYARAN/.test(html) && /KONFIRMASI SUDAH BAYAR/.test(html), "tanpa Midtrans: seperti sebelumnya");
   });
 
+  await test("50 Midtrans Signature Secret Key (sejak 28 Okt 2026): notifikasi bertanda tangan kunci ini diterima; rotasi; Server Key tetap untuk akun lama; tombol Cek status", async () => {
+    process.env.MIDTRANS_SERVER_KEY = KUNCI_MT;
+    process.env.MIDTRANS_SIGNATURE_KEY = "sig-baru-123456789";
+    const E = dunia();
+    let r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    const oid = r.json.orderId;
+    eq((await E.panggil("midtrans", { body: notif({ order_id: oid, gross_amount: "25000.00", kunci: "kunci-salah-xxxx" }), tanpaHeader: true })).statusCode, 403);
+    r = await E.panggil("midtrans", { body: notif({ order_id: oid, gross_amount: "25000.00", kunci: "sig-baru-123456789" }), tanpaHeader: true });
+    eq(r.statusCode, 200, r.body); eq(r.json.pesan, "Lunas"); eq(E.sheet("bill", "Midtrans_Order").rows[1][10], "LUNAS");
+    process.env.MIDTRANS_SIGNATURE_KEY = "sig-baru-123456789, sig-lama-987654321";
+    r = await E.panggil("bayar", { body: { id: "EL0024", durasi: 1, metode: "qris" } });
+    r = await E.panggil("midtrans", { body: notif({ order_id: r.json.orderId, gross_amount: "45000.00", kunci: "sig-lama-987654321" }), tanpaHeader: true });
+    eq(r.json.pesan, "Lunas", "kunci lama saat rotasi tetap diterima");
+    r = await E.panggil("bayar", { body: { id: "EL019", durasi: 1, metode: "qris" } });
+    r = await E.panggil("midtrans", { body: notif({ order_id: r.json.orderId, gross_amount: "25000.00" }), tanpaHeader: true });
+    eq(r.json.pesan, "Lunas", "akun lama: Server Key tetap diterima");
+    // Cek status (notifikasi terlewat)
+    r = await E.panggil("bayar", { body: { id: "EL0021", durasi: 3, metode: "qris" } });
+    const oid2 = r.json.orderId;
+    await E.masuk("admin@elc.test");
+    let pg = (await E.panggil("admin")).json.pengaturan.midtrans;
+    eq(pg.signature, true);
+    r = await E.panggil("admin", { body: { aksi: "cek_midtrans", orderId: oid2 } });
+    eq(r.statusCode, 200, r.body); ok(/belum dibayar/.test(r.json.pesan), r.json.pesan);
+    eq(E.midtransCek[0].url, "https://api.sandbox.midtrans.com/v2/" + oid2 + "/status"); eq(E.midtransCek[0].auth, "Basic " + Buffer.from(KUNCI_MT + ":").toString("base64"));
+    E.statusMidtrans = { [oid2]: { order_id: oid2, status_code: "200", transaction_status: "settlement", gross_amount: "75000.00", payment_type: "gopay", transaction_id: "trx-cek" } };
+    const histAwal = E.sheet("bill", "Payment_History").rows.length;
+    r = await E.panggil("admin", { body: { aksi: "cek_midtrans", orderId: oid2 } });
+    eq(r.statusCode, 200, r.body); ok(/settlement\. Lunas/.test(r.json.pesan), r.json.pesan);
+    eq(E.sheet("bill", "Payment_History").rows.length, histAwal + 1); ok(/E-Receipt/.test(E.email[E.email.length - 1].subject));
+    r = await E.panggil("admin", { body: { aksi: "cek_midtrans", orderId: oid2 } });
+    eq(E.sheet("bill", "Payment_History").rows.length, histAwal + 1, "cek ulang tidak dobel");
+    eq((await E.panggil("admin", { body: { aksi: "cek_midtrans", orderId: "x/../y" } })).statusCode, 400);
+    delete process.env.MIDTRANS_SIGNATURE_KEY;
+    pg = (await E.panggil("admin")).json.pengaturan.midtrans;
+    eq(pg.signature, false, "peringatan tampil bila belum diisi");
+    delete process.env.MIDTRANS_SERVER_KEY;
+  });
+
+  await test("51 Tekan Bayar lagi saat link lama sudah dibayar (notifikasi terlewat): diproses & tidak membuka link lunas; kedaluwarsa -> order baru", async () => {
+    process.env.MIDTRANS_SERVER_KEY = KUNCI_MT;
+    const E = dunia();
+    let r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    const oid = r.json.orderId;
+    eq(E.midtrans.length, 1);
+    r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    eq(r.json.orderId, oid, "belum dibayar -> link lama dipakai"); eq(E.midtrans.length, 1);
+    E.statusMidtrans = { [oid]: { order_id: oid, status_code: "200", transaction_status: "settlement", gross_amount: "25000.00", payment_type: "gopay", transaction_id: "trx-x" } };
+    const hist = E.sheet("bill", "Payment_History").rows.length;
+    r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    eq(r.statusCode, 200, r.body); eq(r.json.sudahLunas, true); ok(!r.json.redirect_url, "tidak membuka link yang sudah dibayar");
+    eq(E.midtrans.length, 1, "tidak membuat order baru"); eq(E.sheet("bill", "Payment_History").rows.length, hist + 1);
+    eq(E.sheet("bill", "Midtrans_Order").rows[1][10], "LUNAS"); ok(/E-Receipt/.test(E.email[E.email.length - 1].subject));
+    r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    ok(r.json.redirect_url && r.json.orderId !== oid, "setelah lunas, bayar lagi = order baru (perpanjang bulan berikutnya)"); eq(E.midtrans.length, 2);
+    const oid2 = r.json.orderId;
+    E.statusMidtrans[oid2] = { order_id: oid2, status_code: "407", transaction_status: "expire", gross_amount: "25000.00", payment_type: "qris" };
+    r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    ok(r.json.orderId !== oid2, "kedaluwarsa -> order baru"); eq(E.midtrans.length, 3);
+    eq(E.sheet("bill", "Midtrans_Order").rows[2][10], "KEDALUWARSA");
+    delete process.env.MIDTRANS_SERVER_KEY;
+  });
+
   await test("26 Logout menghapus cookie", async () => {
     const E = dunia();
     await E.masuk("rio@mail.test");

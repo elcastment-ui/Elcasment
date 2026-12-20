@@ -32,6 +32,12 @@ function buatEmulator(awal) {
     E.panggilan.push(method + " " + url);
     if (url.startsWith("https://oauth2.googleapis.com/token")) return res(200, { access_token: "tok-uji", expires_in: 3600 });
     if (url.startsWith("https://api.telegram.org/")) { E.telegram.push(body); return res(200, { ok: true }); }
+    const mStat = /^https:\/\/api\.(sandbox\.)?midtrans\.com\/v2\/([^/]+)\/status$/.exec(url);
+    if (mStat) {
+      E.midtransCek = (E.midtransCek || []).concat([{ url, auth: (opts.headers || {}).authorization }]);
+      const j = (E.statusMidtrans || {})[decodeURIComponent(mStat[2])] || { status_code: "404", status_message: "Transaction doesn't exist." };
+      return Object.assign(res(200, j), { text: async () => JSON.stringify(j) });
+    }
     if (/^https:\/\/app\.(sandbox\.)?midtrans\.com\/snap\/v1\/transactions$/.test(url)) {
       E.midtrans = E.midtrans || [];
       E.midtrans.push({ url, auth: (opts.headers || {}).authorization, body });

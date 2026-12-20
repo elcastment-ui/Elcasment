@@ -29,6 +29,17 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.4: Link bayar lama dicek dulu ke Midtrans
+- Kalau pelanggan menekan Bayar lagi dalam 12 jam, web menanyakan status order sebelumnya ke Midtrans sebelum memakai ulang link-nya:
+  - **Sudah lunas** (notifikasinya terlewat): langsung diproses (Paid Until, e-receipt, Telegram), lalu pelanggan mendapat pesan "sudah lunas". Link yang sudah dibayar tidak dibuka lagi.
+  - **Belum dibayar / menunggu**: link lama dipakai ulang.
+  - **Kedaluwarsa / batal**, atau Midtrans tidak bisa dihubungi: dibuat order baru.
+
+## Revisi V2.3: Signature Secret Key Midtrans + tombol Cek status
+- Sejak 28 Okt 2026 Midtrans menandatangani notifikasi dengan **Signature Secret Key** (Settings → Access Keys), terpisah dari Server Key. Isi di Vercel sebagai `MIDTRANS_SIGNATURE_KEY`. Saat rotasi kunci boleh dua kunci dipisah koma. Server Key tetap diterima untuk akun lama.
+- Admin → Pengaturan → Midtrans menampilkan peringatan merah bila Signature Secret Key belum diisi.
+- Tombol **Cek** di "10 order terakhir" untuk order DIBUAT/MENUNGGU: menanyakan status langsung ke Midtrans (`GET /v2/{order_id}/status`). Kalau sudah lunas, order diproses seperti notifikasi biasa. Berguna untuk notifikasi yang terlewat. Order yang sudah lunas tidak diproses dua kali.
+
 ## Revisi V2.2: Email tagihan mengikuti Midtrans
 - Email pengingat (web), email rincian pendaftaran (web), dan email tagihan bulanan (GAS V3.2) menampilkan tombol **BAYAR SEKARANG** ke halaman Konfirmasi bila Midtrans aktif.
 - QRIS manual, kode unik, dan tombol "Konfirmasi sudah bayar" hanya tampil bila QRIS manual masih diaktifkan. Saat Midtrans aktif, nominal kode unik dipindah ke kotak QRIS supaya tidak tertukar dengan nominal Midtrans.

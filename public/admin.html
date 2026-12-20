@@ -551,6 +551,8 @@
       (!m.siap
         ? '<p class="text-sm text-slate-600 mt-1">Belum tersambung. Isi Environment Variable <b>MIDTRANS_SERVER_KEY</b> di Vercel (dan <b>MIDTRANS_PRODUCTION</b> = true untuk transaksi nyata), lalu Redeploy.</p>'
         : '<p class="mt-2 text-sm">Kunci: <b class="text-emerald-700">terpasang</b> · Mode: <b class="' + (m.produksi ? "text-emerald-700" : "text-amber-700") + '">' + (m.produksi ? "Production (transaksi nyata)" : "Sandbox (uji coba)") + "</b></p>" +
+          (m.signature ? '<p class="mt-1 text-sm">Signature Secret Key: <b class="text-emerald-700">terpasang</b></p>'
+            : '<p class="mt-2 text-sm bg-red-50 border border-red-200 text-red-800 rounded-lg px-3 py-2"><b>Signature Secret Key belum diisi.</b> Sejak 28 Okt 2026 Midtrans menandatangani notifikasi dengan kunci ini, jadi tanpa kunci ini pembayaran tidak terverifikasi otomatis. Ambil di dashboard Midtrans → Settings → Access Keys → <b>Signature Secret Key</b>, isi sebagai <b>MIDTRANS_SIGNATURE_KEY</b> di Vercel, lalu Redeploy.</p>') +
           '<p class="mt-1 text-sm">Tombol di halaman pelanggan: <b class="' + (m.aktif ? "text-emerald-700" : "text-slate-600") + '">' + (m.aktif ? "Tampil" : "Disembunyikan") + "</b> · QRIS manual: <b>" + (m.qrisManual ? "Tampil (cadangan)" : "Disembunyikan") + "</b></p>") +
       '<p class="text-xs text-slate-500 mt-3">Payment Notification URL (isi di dashboard Midtrans → Settings):</p>' +
       '<div class="flex gap-2 mt-1"><code class="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 break-all">' + E(m.notifUrl) + '</code><button id="mt-salin" type="button" class="text-xs font-bold text-navy px-2">Salin</button></div>' +
@@ -560,7 +562,9 @@
       '<div class="mt-3">' + lbl("mt-biaya", "Biaya layanan Transfer Bank / VA (dibebankan ke pelanggan)") +
       '<div class="flex gap-2"><input id="mt-biaya" inputmode="numeric" class="' + inp + '" value="' + E(m.biayaVA) + '"><button id="mt-biaya-simpan" class="bg-navy text-white font-bold px-4 rounded-xl">Simpan</button></div>' +
       '<p class="text-xs text-slate-500 mt-1">Default Rp4.440 (Rp4.000 + PPN 11%). QRIS/e-wallet tanpa biaya ke pelanggan.</p></div>' +
-      (m.order.length ? '<h3 class="font-bold text-navy text-sm mt-4 mb-1">10 order terakhir</h3>' + m.order.map((o) => '<p class="flex justify-between gap-2 border-t border-slate-100 py-1.5 text-xs"><span>' + E(o.waktu + " · " + o.user + " · " + (o.metode === "va" ? "VA" : "QRIS")) + '</span><span class="whitespace-nowrap">' + E(ELC.rupiah(o.total)) + ' · <span class="' + (warnaSt[o.status] || "") + '">' + E(o.status) + "</span></span></p>").join("") : "") +
+      (m.order.length ? '<h3 class="font-bold text-navy text-sm mt-4 mb-1">10 order terakhir</h3>' + m.order.map((o) => '<p class="flex justify-between items-center gap-2 border-t border-slate-100 py-1.5 text-xs"><span>' + E(o.waktu + " · " + o.user + " · " + (o.metode === "va" ? "VA" : "QRIS")) + '</span><span class="whitespace-nowrap">' + E(ELC.rupiah(o.total)) + ' · <span class="' + (warnaSt[o.status] || "") + '">' + E(o.status) + "</span>" +
+        (/^(DIBUAT|MENUNGGU)$/.test(o.status) ? ' <button type="button" data-cek-mt="' + E(o.id) + '" class="ml-1 font-bold text-navy underline">Cek</button>' : "") + "</span></p>").join("") +
+        '<p class="text-xs text-slate-500 mt-1">"Cek" menanyakan status langsung ke Midtrans. Bila sudah lunas, diproses seperti biasa (Paid Until, e-receipt, Telegram).</p>' : "") +
       "</div>";
   }
 
@@ -601,6 +605,7 @@
     if ($("mt-aktif")) $("mt-aktif").onclick = () => aksi($("mt-aktif"), { aksi: "pengaturan", midtrans: !p.midtrans.aktif }, p.midtrans.aktif ? "Sembunyikan tombol bayar otomatis Midtrans?" : "Tampilkan tombol bayar otomatis Midtrans?");
     if ($("mt-manual")) $("mt-manual").onclick = () => aksi($("mt-manual"), { aksi: "pengaturan", qrisManual: !p.midtrans.qrisManual }, p.midtrans.qrisManual ? "Sembunyikan QRIS manual & tombol Saya Sudah Bayar (hanya Midtrans)?" : "Tampilkan lagi QRIS manual sebagai cadangan?");
     if ($("mt-biaya-simpan")) $("mt-biaya-simpan").onclick = () => aksi($("mt-biaya-simpan"), { aksi: "pengaturan", biayaVA: Number($("mt-biaya").value.replace(/\D/g, "")) || 0 });
+    document.querySelectorAll("[data-cek-mt]").forEach((b) => b.onclick = () => aksi(b, { aksi: "cek_midtrans", orderId: b.dataset.cekMt }));
     if ($("mt-salin")) $("mt-salin").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(p.midtrans.notifUrl); $("mt-salin").textContent = "Tersalin"; };
     $("kode-unik").onclick = () => aksi($("kode-unik"), { aksi: "pengaturan", kodeUnik: !p.kodeUnik }, p.kodeUnik ? "Matikan kode unik? Nominal transfer akan sama persis dengan tagihan." : "Aktifkan kode unik?");
     $("qris-dinamis").onclick = () => aksi($("qris-dinamis"), { aksi: "pengaturan", qrisDinamis: !p.qrisDinamis }, p.qrisDinamis ? "Kembali ke QRIS statis (pelanggan mengetik nominal sendiri)?" : "Aktifkan QRIS dengan nominal otomatis?");
