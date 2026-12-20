@@ -296,9 +296,9 @@
                     <p class="text-slate-600 max-w-2xl mx-auto">Pilih grup patungan sesuai kebutuhan hiburan kamu secara legal dan terkelola.</p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div id="grid-layanan" class="flex flex-wrap justify-center gap-6">
                     <!-- Netflix -->
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
                         <div class="h-2 bg-[#e50914]"></div>
                         <div class="p-6 flex-grow">
                             <img src="/assets/img/logo-netflix.svg" alt="Netflix" class="h-12 w-auto mb-4">
@@ -319,7 +319,7 @@
                     </div>
 
                     <!-- YouTube -->
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
                         <div class="h-2 bg-[#ff0000]"></div>
                         <div class="p-6 flex-grow">
                             <i class="fa-brands fa-youtube text-5xl text-[#ff0000] mb-4"></i>
@@ -340,7 +340,7 @@
                     </div>
 
                     <!-- Spotify -->
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
                         <div class="h-2 bg-[#1db954]"></div>
                         <div class="p-6 flex-grow">
                             <i class="fa-brands fa-spotify text-5xl text-[#1db954] mb-4"></i>
@@ -361,7 +361,7 @@
                     </div>
 
                     <!-- Apple Music -->
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col">
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
                         <div class="h-2 bg-slate-900"></div>
                         <div class="p-6 flex-grow">
                             <i class="fa-brands fa-apple text-5xl text-slate-900 mb-4"></i>
@@ -867,13 +867,41 @@
             modal.querySelector('[data-tutup-detail].w-10').focus();
         }
         function tutup() { modal.classList.add('hidden'); document.body.style.overflow = ''; if (pemicu) pemicu.focus(); }
-        document.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', () => { pemicu = b; buka(b.dataset.detail); }));
+        const pasangDetail = (akar) => akar.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', () => { pemicu = b; buka(b.dataset.detail); }));
+        pasangDetail(document);
         modal.querySelectorAll('[data-tutup-detail]').forEach((b) => b.addEventListener('click', tutup));
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) tutup(); });
 
+        // Layanan baru dari Admin -> Layanan & Harga: kartu dibuat otomatis (logo, fitur, warna dari sheet Paket_Pricing).
+        const esc = (t) => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const inisial = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+        function kartuBaru(p) {
+            const warna = p.warna || '#08385B';
+            const fitur = (p.fitur && p.fitur.length ? p.fitur : ['Akun dijaga admin', 'Perpanjangan diurus admin']).slice(0, 4);
+            const logo = p.logo
+                ? '<img src="' + esc(p.logo) + '" alt="' + esc(p.paket) + '" class="h-12 w-auto max-w-[160px] object-contain mb-4" loading="lazy">'
+                : '<span class="w-12 h-12 rounded-xl text-white font-extrabold text-lg flex items-center justify-center mb-4" style="background:' + warna + '">' + esc(inisial(p.paket)) + '</span>';
+            const el = document.createElement('div');
+            el.className = 'kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]';
+            el.innerHTML = '<div class="h-2" style="background:' + warna + '"></div><div class="p-6 flex-grow">' + logo +
+                '<h3 class="text-xl font-bold text-navy mb-1">' + esc(p.judul || p.paket) + '</h3>' +
+                '<p class="text-orange font-extrabold text-lg mb-1"><span data-harga="' + esc(p.paket) + '"></span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>' +
+                '<p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="' + esc(p.paket) + '"></p>' +
+                '<ul class="text-sm text-slate-600 space-y-2 mb-6">' + fitur.map((f) => '<li><i class="fa-solid fa-check text-green-500 mr-2"></i>' + esc(f) + '</li>').join('') + '</ul></div>' +
+                '<div class="p-6 pt-0 mt-auto"><button type="button" data-detail="' + esc(p.paket) + '" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>' +
+                '<a href="/daftar?paket=' + encodeURIComponent(p.paket) + '" data-pilih="' + esc(p.paket) + '" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a></div>';
+            const k = p.kapasitas, perOrang = p.resmi && k ? p.resmi / k : 0;
+            DETAIL[p.paket] = { judul: esc(p.judul || p.paket), resmi: p.resmi ? rupiah(p.resmi) + '/bulan' : '-', slot: k ? k + ' akun' : '-',
+                dasar: perOrang ? rupiah(p.resmi) + ' ÷ ' + k + ' = <strong>' + rupiah(perOrang) + '</strong>' : '-', adminLabel: 'Biaya admin dan pembulatan',
+                admin: perOrang ? rupiah(Math.max(0, p.harga - perOrang)) : '-', total: '<strong>' + rupiah(p.harga) + '/bulan</strong>',
+                fitur: (p.fitur && p.fitur.length ? p.fitur : fitur).map(esc), ketentuan: [UMUM] };
+            document.getElementById('grid-layanan').appendChild(el);
+            pasangDetail(el);
+        }
+
         // Harga & sisa slot terbaru dari sheet
         fetch('/api/paket').then((r) => r.json()).then((j) => {
-            (j.paket || []).forEach((p) => { LIVE[p.paket] = p; });
+            (j.paket || []).forEach((p) => { LIVE[p.paket] = p; if (!DETAIL[p.paket]) kartuBaru(p); });
             Object.keys(DETAIL).forEach((nama) => {
                 const p = LIVE[nama];
                 const h = document.querySelector('[data-harga="' + nama + '"]'); if (h && p) h.textContent = rupiah(p.harga);

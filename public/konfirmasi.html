@@ -30,6 +30,7 @@
     <p id="pesan-cari" hidden class="mt-3"></p>
   </section>
 
+  <p id="kembali-bayar" hidden class="mb-4"></p>
   <section id="info" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
     <div class="flex items-start justify-between gap-3">
       <div>
@@ -50,6 +51,9 @@
       <span class="font-bold">Total</span><span id="i-total" class="text-2xl font-extrabold text-navy"></span>
     </div>
 
+    <div id="otomatis" class="mt-5" hidden></div>
+    <div id="manual-wrap">
+    <p id="label-manual" hidden class="text-center text-xs text-slate-500 mt-6 mb-1">— atau bayar manual —</p>
     <div id="qris-wrap" class="mt-5 text-center">
       <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
       <img id="qris" alt="QRIS Elcastment" onerror="this.onerror=null;this.src='/assets/img/qris.png'" class="w-full max-w-[240px] h-auto mx-auto border border-slate-200 rounded-xl bg-white p-2">
@@ -61,6 +65,7 @@
     <p id="pesan" hidden class="mt-4"></p>
     <button id="btn-bayar" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-5 hover:bg-[#05263f]">Saya Sudah Bayar</button>
     <p class="text-xs text-slate-500 text-center mt-3">Tekan setelah pembayaran selesai. Elmin memverifikasi maks. 1x24 jam.</p>
+    </div>
   </section>
 
   <section id="selesai" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 text-center">
@@ -75,10 +80,11 @@
 (function () {
   ELC.header("konfirmasi");
   const $ = (id) => document.getElementById(id);
-  let data = null, durasi = 1;
+  let data = null, durasi = 1, segarOtomatis = () => {};
 
   function tampilTotal() {
     $("i-total").textContent = ELC.rupiah(data.harga * durasi);
+    segarOtomatis();
     if (data.qris) ELC.qris($("qris"), $("qris-ket"), data.qrisDinamis, data.harga * durasi, data.qris, data.kode);
     document.querySelectorAll("#durasi button").forEach((b) => {
       const aktif = Number(b.dataset.d) === durasi;
@@ -104,6 +110,11 @@
         $("durasi").innerHTML = data.durasi.map((d) => '<button type="button" role="radio" data-d="' + d + '">' + d + " bln</button>").join("");
         document.querySelectorAll("#durasi button").forEach((b) => b.onclick = () => { durasi = Number(b.dataset.d); tampilTotal(); });
       } else $("durasi-wrap").hidden = true;
+      const bayar = data.bayar || { midtrans: false, qrisManual: true };
+      const bisaBayar = data.tipe === "pelanggan" ? data.status !== "Inactive" : data.status === "Pending";
+      segarOtomatis = ELC.bayarOtomatis($("otomatis"), { id: data.id, durasi: () => durasi, tagihan: () => data.harga * durasi, bayar: bisaBayar ? bayar : {}, pendaftar: data.tipe !== "pelanggan" });
+      $("manual-wrap").hidden = bayar.midtrans && !bayar.qrisManual;
+      $("label-manual").hidden = !(bayar.midtrans && bisaBayar);
       tampilTotal();
       $("qris-wrap").hidden = !data.qris;
 
@@ -116,7 +127,7 @@
       $("btn-bayar").disabled = data.status === "Approved" || data.status === "Inactive";
       $("btn-bayar").classList.toggle("opacity-50", $("btn-bayar").disabled);
       $("info").hidden = false;
-      history.replaceState(null, "", "/konfirmasi?id=" + encodeURIComponent(data.id));
+      if (!kembali) history.replaceState(null, "", "/konfirmasi?id=" + encodeURIComponent(data.id));
     } catch (e) {
       ELC.pesan($("pesan-cari"), e.message);
     } finally { ELC.sibuk($("btn-cari"), false); }
@@ -141,6 +152,8 @@
     } finally { ELC.sibuk($("btn-bayar"), false); }
   });
 
+  const kembali = ELC.pesanKembaliBayar();
+  if (kembali) ELC.pesan($("kembali-bayar"), kembali[1], kembali[0]);
   const awal = ELC.qs("id");
   if (awal) { $("id").value = awal; cari(awal); }
 })();

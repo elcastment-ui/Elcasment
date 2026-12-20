@@ -29,6 +29,30 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.1: Layanan baru tampil otomatis di Beranda
+- Layanan yang ditambahkan lewat Admin → Lainnya → Layanan & Harga sekarang otomatis mendapat kartu di Beranda (harga, sisa slot, fitur, Lihat Detail, Pilih Paket). Layanan yang ditutup tidak tampil. Netflix, YouTube, Spotify, dan Apple Music tetap memakai kartu bawaan.
+- Kolom baru di Paket_Pricing (judul kolom diisi otomatis): F Logo | G Fitur (per baris) | H Warna | I Harga Resmi | J Nama Tampilan.
+- **Logo**: unggah PNG/JPG/WebP dari HP di form layanan. Gambar otomatis diperkecil (maks. 160 px, < 40.000 karakter) lalu disimpan langsung di sel F, jadi tidak perlu hosting gambar. Bisa juga diisi link https publik. Link Google Drive dan SVG ditolak. Kalau tanpa logo, kartu menampilkan inisial layanan dengan warna aksen.
+- **Rincian (Lihat Detail)** dihitung dari Harga Resmi ÷ slot: biaya dasar per orang dan biaya admin.
+
+## Revisi V2.0: Pembayaran otomatis Midtrans
+- Tombol **Bayar Otomatis** di Konfirmasi, Akun → Bayar, dan hasil Daftar:
+  - **QRIS / GoPay / ShopeePay**: nominal = tagihan, tanpa biaya tambahan ke pelanggan.
+  - **Transfer Bank (VA)**: nominal = tagihan + biaya VA (default Rp4.440, bisa diubah di Admin → Pengaturan).
+- `POST /api/bayar` membuat transaksi Snap dan mencatatnya di sheet **Midtrans_Order** (dibuat otomatis). Kolomnya: Order ID, Waktu, Tipe, ID, Nama, Durasi, Tagihan, Biaya, Total, Metode, Status, Diproses, Keterangan, Link Bayar. Tombol yang ditekan ulang dalam 12 jam memakai link yang sama.
+- `POST /api/midtrans` menerima notifikasi pembayaran. Alurnya:
+  - Setiap notifikasi diperiksa `signature_key` (SHA512 dengan Server Key). Kalau salah, ditolak 403.
+  - Nominal harus sama dengan order. Kalau beda, status jadi PERLU_CEK dan admin dikabari lewat Telegram.
+  - Notifikasi ulang tidak memproses dua kali.
+  - **Pelanggan:** Paid Until diperpanjang, Suspend → Active, Payment_History dicatat sebesar tagihan (tanpa biaya VA), e-receipt dikirim, konfirmasi manual yang menunggu ditandai Verified, dan Telegram "VERIFIED (web, Midtrans otomatis)".
+  - **Pendaftar:** status jadi Payment Confirmed dan admin dikabari lewat Telegram "💰 LUNAS via Midtrans". Admin tetap mengisi link/akun lalu mengaktifkan dari Admin → Pendaftar.
+- Admin → Pengaturan → Midtrans: status kunci, mode Sandbox/Production, Notification URL (tombol Salin), tampil/sembunyikan Midtrans, tampil/sembunyikan QRIS manual, biaya VA, dan 10 order terakhir. Pengaturan disimpan di `Settings`: `Midtrans`, `QrisManual`, `BiayaVA`.
+- Environment Variables Vercel:
+  - `MIDTRANS_SERVER_KEY` (wajib)
+  - `MIDTRANS_PRODUCTION` (`true` untuk transaksi nyata)
+  - Kalau `MIDTRANS_SERVER_KEY` kosong, tombol Midtrans tidak tampil dan semuanya berjalan seperti sebelumnya.
+- Dashboard Midtrans → Settings → Payment Notification URL: `https://elcastment.vercel.app/api/midtrans`.
+
 ## Revisi V1.9: Kode unik + QRIS bernominal di email GAS
 - **Kode unik** (Rp1–99) ditambahkan ke nominal transfer, diambil dari angka User ID (EL0024 → +Rp24 → transfer Rp45.024). Pendaftar baru memakai angka dari Registration ID. Rumusnya sama di web (`lib/qris.js` → `kodeUnik`) dan GAS (`kodeUnik_`).
 - Kode unik ikut di QR dinamis, halaman Daftar/Konfirmasi/Akun, email rincian pendaftaran, email pengingat, pesan WA (baris "Nominal transfer"), dan di Admin: kartu verifikasi ("cek mutasi Rp…"), pendaftar, dan Perlu perhatian.

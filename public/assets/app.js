@@ -87,5 +87,45 @@
     if (pakai && ket) { ket.hidden = false; ket.textContent = "Nominal " + ELC.rupiah(nominal) + " sudah terisi otomatis saat discan" + (kode ? " (termasuk kode unik Rp" + kode + ")." : "."); }
     else statis();
   };
+  // Tombol pembayaran otomatis Midtrans. o = { id, durasi(): number, tagihan(): number, bayar: {midtrans, biayaVA}, pendaftar }
+  ELC.bayarOtomatis = (wadah, o) => {
+    if (!wadah) return () => {};
+    wadah.hidden = !(o.bayar && o.bayar.midtrans);
+    if (wadah.hidden) return () => {};
+    const b = o.bayar.biayaVA || 0;
+    wadah.innerHTML = '<p class="text-xs font-bold tracking-widest text-orange mb-2">BAYAR OTOMATIS · LANGSUNG TERVERIFIKASI</p>' +
+      '<button type="button" data-m="qris" class="w-full bg-orange text-white font-bold py-3.5 rounded-xl"><i class="fa-solid fa-qrcode mr-1"></i> QRIS / GoPay / ShopeePay · <span data-t="qris"></span></button>' +
+      '<button type="button" data-m="va" class="w-full border-2 border-navy text-navy font-bold py-3 rounded-xl mt-2"><i class="fa-solid fa-building-columns mr-1"></i> Transfer Bank (VA) · <span data-t="va"></span></button>' +
+      '<p class="text-xs text-slate-500 mt-2">' + (b ? "Transfer bank dikenakan biaya layanan " + ELC.rupiah(b) + ". QRIS/e-wallet tanpa biaya tambahan. " : "") +
+      (o.pendaftar ? "Setelah berhasil, pembayaran langsung tercatat dan Elmin segera mengirim akses ke email Kakak." : "Setelah berhasil, masa aktif langsung diperpanjang dan e-receipt otomatis terkirim ke email.") + "</p>" +
+      '<p data-pesan hidden class="mt-2"></p>';
+    const segar = () => {
+      const t = o.tagihan();
+      wadah.querySelector('[data-t="qris"]').textContent = ELC.rupiah(t);
+      wadah.querySelector('[data-t="va"]').textContent = ELC.rupiah(t + b);
+    };
+    wadah.querySelectorAll("[data-m]").forEach((btn) => btn.onclick = async () => {
+      ELC.pesan(wadah.querySelector("[data-pesan]"), "");
+      ELC.sibuk(btn, true, "Membuka pembayaran...");
+      try {
+        const r = await ELC.api("/api/bayar", { id: typeof o.id === "function" ? o.id() : o.id, durasi: o.durasi(), metode: btn.dataset.m });
+        location.href = r.redirect_url;
+      } catch (e) {
+        ELC.pesan(wadah.querySelector("[data-pesan]"), e.message);
+        ELC.sibuk(btn, false);
+      }
+    });
+    segar();
+    return segar;
+  };
+  // Pesan setelah kembali dari halaman Midtrans (?bayar=selesai&transaction_status=...).
+  ELC.pesanKembaliBayar = () => {
+    if (ELC.qs("bayar") !== "selesai") return null;
+    const st = ELC.qs("transaction_status") || "";
+    if (/^(settlement|capture)$/.test(st)) return ["ok", "Pembayaran berhasil! Status diperbarui otomatis dan e-receipt dikirim ke email Kakak dalam beberapa menit."];
+    if (st === "pending") return ["info", "Pembayaran belum selesai. Selesaikan sesuai instruksi (misalnya transfer ke nomor VA). Status otomatis diperbarui setelah dibayar."];
+    if (st) return ["err", "Pembayaran belum berhasil (" + st + "). Silakan coba lagi."];
+    return ["info", "Jika pembayaran sudah selesai, status akan diperbarui otomatis dalam beberapa menit."];
+  };
   window.ELC = ELC;
 })();

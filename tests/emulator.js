@@ -32,6 +32,13 @@ function buatEmulator(awal) {
     E.panggilan.push(method + " " + url);
     if (url.startsWith("https://oauth2.googleapis.com/token")) return res(200, { access_token: "tok-uji", expires_in: 3600 });
     if (url.startsWith("https://api.telegram.org/")) { E.telegram.push(body); return res(200, { ok: true }); }
+    if (/^https:\/\/app\.(sandbox\.)?midtrans\.com\/snap\/v1\/transactions$/.test(url)) {
+      E.midtrans = E.midtrans || [];
+      E.midtrans.push({ url, auth: (opts.headers || {}).authorization, body });
+      if (E.midtransGagal) return Object.assign(res(401, { error_messages: ["Access denied"] }), { text: async () => JSON.stringify({ error_messages: ["Access denied"] }) });
+      const j = { token: "snap-" + E.midtrans.length, redirect_url: "https://app.sandbox.midtrans.com/snap/v4/redirection/snap-" + E.midtrans.length };
+      return Object.assign(res(201, j), { text: async () => JSON.stringify(j) });
+    }
     if (!url.startsWith("https://sheets.googleapis.com/v4/spreadsheets/")) throw new Error("URL tidak dikenal: " + url);
     if ((opts.headers || {}).authorization !== "Bearer tok-uji") return res(401, { error: { message: "unauth" } });
     if (E.gagal && E.gagal.test(method + " " + url)) return res(E.gagalStatus || 403, { error: { message: "The caller does not have permission" } });

@@ -28,7 +28,15 @@ const { render } = require(ROOT + "/lib/render");
 const api = {
   qris: require(ROOT + "/api/qris"),
   paket: require(ROOT + "/api/paket"), daftar: require(ROOT + "/api/daftar"), konfirmasi: require(ROOT + "/api/konfirmasi"),
-  auth: require(ROOT + "/api/auth"), akun: require(ROOT + "/api/akun"), admin: require(ROOT + "/api/admin")
+  auth: require(ROOT + "/api/auth"), akun: require(ROOT + "/api/akun"), admin: require(ROOT + "/api/admin"),
+  bayar: require(ROOT + "/api/bayar"), midtrans: require(ROOT + "/api/midtrans")
+};
+const KUNCI_MT = "SB-Mid-server-UJICOBA-123456";
+const notif = (o) => {
+  const n = Object.assign({ status_code: "200", transaction_status: "settlement", payment_type: "qris", transaction_id: "trx-1", fraud_status: "accept" }, o);
+  n.signature_key = require("crypto").createHash("sha512").update(n.order_id + n.status_code + n.gross_amount + (o.kunci || KUNCI_MT)).digest("hex");
+  delete n.kunci;
+  return n;
 };
 
 // ---------- data awal (struktur sama dengan spreadsheet asli)
@@ -847,6 +855,148 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.json.kode, 0); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25000");
     j = (await E.panggil("admin")).json;
     ok(j.dashboard.perhatian[0].waTeks.indexOf("Nominal transfer") < 0, "WA tanpa baris kode");
+  });
+
+  await test("46 Midtrans: buat pembayaran QRIS (tanpa biaya) & VA (+biaya), link dipakai ulang, pendaftar, mati bila tanpa kunci/disembunyikan", async () => {
+    delete process.env.MIDTRANS_SERVER_KEY; delete process.env.MIDTRANS_PRODUCTION;
+    let E = dunia();
+    let r = await E.panggil("konfirmasi", { query: { id: "EL0024" } });
+    eq(r.json.bayar.midtrans, false, "tanpa kunci -> tidak tampil"); eq(r.json.bayar.qrisManual, true);
+    eq((await E.panggil("bayar", { body: { id: "EL0024", durasi: 1, metode: "qris" } })).statusCode, 400);
+    process.env.MIDTRANS_SERVER_KEY = KUNCI_MT;
+    E = dunia();
+    r = await E.panggil("konfirmasi", { query: { id: "EL0024" } });
+    eq(JSON.stringify(r.json.bayar), JSON.stringify({ midtrans: true, biayaVA: 4440, qrisManual: true }));
+    await E.masuk("rizki@mail.test");
+    eq(JSON.stringify((await E.panggil("akun")).json.bayar), JSON.stringify({ midtrans: true, biayaVA: 4440, qrisManual: true }), "akun -> bayar");
+    const cookieRizki = E.cookie;
+    E.cookie = "";
+    r = await E.panggil("bayar", { body: { id: "el0024", durasi: 3, metode: "qris" } });
+    eq(r.statusCode, 200, r.body); ok(/^https:\/\/app\.sandbox\.midtrans\.com\/snap\/v4\/redirection\//.test(r.json.redirect_url)); eq(r.json.total, 135000);
+    let m = E.midtrans[0];
+    eq(m.url, "https://app.sandbox.midtrans.com/snap/v1/transactions"); eq(m.auth, "Basic " + Buffer.from(KUNCI_MT + ":").toString("base64"));
+    eq(m.body.transaction_details.gross_amount, 135000); ok(/^EL0024-3B-QRIS-\d{14}[0-9A-F]{4}$/.test(m.body.transaction_details.order_id), m.body.transaction_details.order_id);
+    eq(m.body.enabled_payments.join(","), "other_qris,gopay,shopeepay"); eq(m.body.item_details.length, 1);
+    eq(m.body.customer_details.email, "rizki@mail.test"); eq(m.body.callbacks.finish, "https://elcastment.vercel.app/konfirmasi?id=EL0024&bayar=selesai");
+    let o = E.sheet("bill", "Midtrans_Order").rows;
+    eq(o[0][0], "Order ID"); eq(o[1].slice(2, 11).join("|"), "pelanggan|EL0024|Rizki Collega|3|135000|0|135000|qris|DIBUAT");
+    r = await E.panggil("bayar", { body: { id: "EL0024", durasi: 3, metode: "qris" } });
+    eq(E.midtrans.length, 1, "tekan ulang -> link lama dipakai"); eq(r.json.orderId, o[1][0]);
+    r = await E.panggil("bayar", { body: { id: "EL0024", durasi: 3, metode: "va" } });
+    m = E.midtrans[1];
+    eq(r.json.total, 139440); eq(m.body.transaction_details.gross_amount, 139440);
+    eq(m.body.item_details.reduce((a, x) => a + x.price * x.quantity, 0), 139440, "item = gross"); ok(m.body.enabled_payments.indexOf("bca_va") >= 0 && m.body.enabled_payments.indexOf("other_qris") < 0);
+    r = await E.panggil("bayar", { body: { id: "ELREG-20261128090000", metode: "qris" } });
+    eq(r.statusCode, 200, r.body); eq(E.midtrans[2].body.transaction_details.gross_amount, 52000); ok(/^ELREG-20261128090000-1B-QRIS-/.test(r.json.orderId) && r.json.orderId.length <= 50);
+    eq(E.sheet("bill", "Midtrans_Order").rows[3][2], "pendaftar");
+    eq((await E.panggil("bayar", { body: { id: "ELREG-20261110181640", metode: "qris" } })).statusCode, 409, "sudah Payment Confirmed");
+    eq((await E.panggil("bayar", { body: { id: "EL020", metode: "qris" } })).statusCode, 400, "Inactive");
+    eq((await E.panggil("bayar", { body: { id: "TIDAKADA", metode: "qris" } })).statusCode, 404);
+    eq((await E.panggil("bayar", { body: { id: "EL018", metode: "qris" }, tanpaHeader: true })).statusCode, 403, "tetap butuh header halaman");
+    E.midtransGagal = true;
+    r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    eq(r.statusCode, 502); ok(!/SB-Mid/.test(r.body), "kunci tidak bocor");
+    E.midtransGagal = false;
+    await E.masuk("admin@elc.test");
+    r = await E.panggil("admin", { body: { aksi: "pengaturan", midtrans: false, biayaVA: "5.000" } });
+    eq(r.statusCode, 200, r.body);
+    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "Midtrans")[1], "Tidak"); eq(E.sheet("onb", "Settings").rows.find((x) => x[0] === "BiayaVA")[1], 5000);
+    eq((await E.panggil("konfirmasi", { query: { id: "EL018" } })).json.bayar.midtrans, false);
+    const cookieAdmin = E.cookie;
+    E.cookie = cookieRizki;
+    eq((await E.panggil("akun")).json.bayar.midtrans, false, "akun ikut pengaturan");
+    E.cookie = cookieAdmin;
+    eq((await E.panggil("bayar", { body: { id: "EL018", metode: "qris" } })).statusCode, 400);
+    await E.panggil("admin", { body: { aksi: "pengaturan", midtrans: true, qrisManual: false } });
+    r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
+    eq(JSON.stringify(r.json.bayar), JSON.stringify({ midtrans: true, biayaVA: 5000, qrisManual: false }));
+    const pg = (await E.panggil("admin")).json.pengaturan.midtrans;
+    eq(pg.siap, true); eq(pg.produksi, false); eq(pg.notifUrl, "https://elcastment.vercel.app/api/midtrans"); eq(pg.order.length, 3);
+    process.env.MIDTRANS_PRODUCTION = "true";
+    await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    eq(E.midtrans.slice(-1)[0].url, "https://app.midtrans.com/snap/v1/transactions", "production");
+    delete process.env.MIDTRANS_PRODUCTION;
+  });
+
+  await test("47 Midtrans webhook: signature wajib, lunas -> Paid Until diperpanjang + riwayat (tanpa biaya VA) + e-receipt; ganda tidak dobel; nominal beda; pendaftar", async () => {
+    process.env.MIDTRANS_SERVER_KEY = KUNCI_MT;
+    const E = dunia();
+    let r = await E.panggil("bayar", { body: { id: "EL0024", durasi: 3, metode: "va" } });
+    const oid = r.json.orderId;
+    const histAwal = E.sheet("bill", "Payment_History").rows.length;
+    // signature salah / kunci lain
+    r = await E.panggil("midtrans", { body: notif({ order_id: oid, gross_amount: "139440.00", kunci: "kunci-lain-xxxxxxxx" }), tanpaHeader: true });
+    eq(r.statusCode, 403); eq(E.sheet("bill", "Payment_History").rows.length, histAwal);
+    r = await E.panggil("midtrans", { body: Object.assign(notif({ order_id: oid, gross_amount: "139440.00" }), { transaction_status: "settlement", gross_amount: "1000.00" }), tanpaHeader: true });
+    eq(r.statusCode, 403, "isi diubah setelah ditandatangani");
+    // pending dulu
+    r = await E.panggil("midtrans", { body: notif({ order_id: oid, gross_amount: "139440.00", transaction_status: "pending", payment_type: "bank_transfer" }), tanpaHeader: true });
+    eq(r.statusCode, 200); eq(E.sheet("bill", "Midtrans_Order").rows[1][10], "MENUNGGU");
+    const nEmail = E.email.length;
+    r = await E.panggil("midtrans", { body: notif({ order_id: oid, gross_amount: "139440.00", payment_type: "bank_transfer" }), tanpaHeader: true });
+    eq(r.statusCode, 200, r.body); eq(r.json.pesan, "Lunas");
+    const h = E.sheet("bill", "Payment_History").rows;
+    eq(h.length, histAwal + 1); eq(h[h.length - 1][2], "EL0024"); eq(h[h.length - 1][5], 3); eq(h[h.length - 1][6], 135000, "tanpa biaya VA");
+    eq(D.tampil(D.parseTanggal(E.sel("bill", "Billing_Master", 2, 7))), "25/02/2027", "25/11 + 3 bulan");
+    eq(E.email.length, nEmail + 1); ok(/E-Receipt/.test(E.email[E.email.length - 1].subject));
+    eq(E.sel("bill", "Billing_Confirmation", 2, 7), "Verified", "konfirmasi manual yang menunggu ikut selesai");
+    const ord = E.sheet("bill", "Midtrans_Order").rows[1];
+    eq(ord[10], "LUNAS"); ok(/bank_transfer · trx-1 · INV-/.test(ord[12]), ord[12]);
+    ok(E.telegram.some((t) => /VERIFIED \(web, Midtrans otomatis\)/.test(t.text)));
+    ok(E.sheet("bill", "Web_Log").rows.some((x) => x[0] && x[1] === "Midtrans" && /Lunas EL0024/.test(x[3])));
+    // notifikasi ulang (Midtrans retry) -> tidak dobel
+    r = await E.panggil("midtrans", { body: notif({ order_id: oid, gross_amount: "139440.00" }), tanpaHeader: true });
+    eq(r.statusCode, 200); eq(E.sheet("bill", "Payment_History").rows.length, histAwal + 1); eq(D.tampil(D.parseTanggal(E.sel("bill", "Billing_Master", 2, 7))), "25/02/2027");
+    // order tak dikenal
+    eq((await E.panggil("midtrans", { body: notif({ order_id: "LAIN-1", gross_amount: "1000.00" }), tanpaHeader: true })).statusCode, 200);
+    // nominal tidak cocok (Suspend EL019)
+    r = await E.panggil("bayar", { body: { id: "EL019", durasi: 1, metode: "qris" } });
+    const oid2 = r.json.orderId;
+    r = await E.panggil("midtrans", { body: notif({ order_id: oid2, gross_amount: "1000.00" }), tanpaHeader: true });
+    eq(r.statusCode, 200); eq(E.sheet("bill", "Midtrans_Order").rows[2][10], "PERLU_CEK"); ok(E.telegram.some((t) => /nominal tidak cocok/.test(t.text)));
+    eq(E.sel("bill", "Billing_Master", 4, 8), "Suspend", "tidak diproses");
+    // Suspend yang lunas -> Active
+    r = await E.panggil("bayar", { body: { id: "EL019", durasi: 1, metode: "va" } });
+    const rr = await E.panggil("midtrans", { body: notif({ order_id: r.json.orderId, gross_amount: "29440.00" }), tanpaHeader: true }); eq(rr.json.pesan, "Lunas", rr.body);
+    eq(E.sel("bill", "Billing_Master", 4, 8), "Active", "Suspend -> Active setelah lunas");
+    // pendaftar
+    r = await E.panggil("bayar", { body: { id: "ELREG-20261128090000", metode: "qris" } });
+    r = await E.panggil("midtrans", { body: notif({ order_id: r.json.orderId, gross_amount: "52000.00" }), tanpaHeader: true });
+    eq(r.json.pesan, "Lunas"); eq(E.sel("onb", "Onboarding_Master", 3, 6), "Payment Confirmed");
+    ok(E.telegram.slice(-1)[0].text.indexOf("💰 LUNAS via Midtrans (pendaftar)\nID: ELREG-20261128090000\nNama: Sari\nPaket: Netflix\nTotal: Rp 52.000") === 0, E.telegram.slice(-1)[0].text);
+    // kedaluwarsa
+    r = await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
+    await E.panggil("midtrans", { body: notif({ order_id: r.json.orderId, gross_amount: "25000.00", transaction_status: "expire" }), tanpaHeader: true });
+    eq(E.sheet("bill", "Midtrans_Order").rows.slice(-1)[0][10], "KEDALUWARSA");
+    delete process.env.MIDTRANS_SERVER_KEY;
+  });
+
+  await test("48 Tambah layanan: logo (gambar kecil/https), fitur, warna, harga resmi tersimpan & tampil di /api/paket; link Drive ditolak", async () => {
+    const E = dunia();
+    await E.masuk("admin@elc.test");
+    const png = "data:image/png;base64," + require("fs").readFileSync(ROOT + "/public/favicon-32.png").toString("base64");
+    let r = await E.panggil("admin", { body: { aksi: "layanan", baris: 0, paket: "Canva Pro", harga: "25.000", slot: "5", qris: "", judul: "Canva Pro Team", resmi: "125.000",
+      logo: png, warna: "#00C4CC", fitur: "Desain premium\nBackground remover\n\nBrand kit", template: { subjek: "Undangan Canva", labelDetail: "Link", tombol: true, teksTombol: "GABUNG" } } });
+    eq(r.statusCode, 200, r.body);
+    const h = E.sheet("onb", "Paket_Pricing").rows;
+    eq(h[0].slice(3, 10).join("|"), "Status|Slot|Logo|Fitur|Warna|Harga Resmi|Nama Tampilan", "judul kolom baru");
+    const row = h[h.length - 1];
+    eq(row[0], "Canva Pro"); eq(row[1], 25000); eq(row[4], 5); eq(row[5], png); eq(row[6], "Desain premium\nBackground remover\nBrand kit"); eq(row[7], "#00C4CC"); eq(row[8], 125000); eq(row[9], "Canva Pro Team");
+    r = await E.panggil("paket");
+    const c = r.json.paket.find((p) => p.paket === "Canva Pro");
+    eq(c.logo, png); eq(c.judul, "Canva Pro Team"); eq(c.warna, "#00C4CC"); eq(c.resmi, 125000); eq(c.fitur.length, 3); eq(c.kapasitas, 5); eq(c.sisa, 5);
+    eq(r.json.paket.find((p) => p.paket === "Netflix").logo, "", "layanan lama tanpa kolom baru tetap jalan");
+    const base = { aksi: "layanan", baris: h.length, paket: "Canva Pro", harga: "25000", slot: "5", template: {} };
+    eq((await E.panggil("admin", { body: Object.assign({}, base, { logo: "https://drive.google.com/file/d/abc/view" }) })).statusCode, 400, "Drive ditolak");
+    eq((await E.panggil("admin", { body: Object.assign({}, base, { logo: "data:image/svg+xml;base64,PHN2Zz4=" }) })).statusCode, 400, "SVG ditolak (bisa berisi skrip)");
+    eq((await E.panggil("admin", { body: Object.assign({}, base, { logo: "data:image/png;base64," + "A".repeat(50000) }) })).statusCode, 400, "terlalu besar");
+    eq((await E.panggil("admin", { body: Object.assign({}, base, { warna: "red;x" }) })).statusCode, 400);
+    r = await E.panggil("admin", { body: Object.assign({}, base, { logo: "https://cdn.test/canva.png", fitur: "" }) });
+    eq(r.statusCode, 200, r.body);
+    eq(E.sheet("onb", "Paket_Pricing").rows[h.length - 1][5], "https://cdn.test/canva.png");
+    // Netflix (baris pendek) bisa diedit tanpa merusak kolom lain
+    r = await E.panggil("admin", { body: { aksi: "layanan", baris: 2, paket: "Netflix", harga: "52000", slot: "5", qris: "https://qr.test/netflix", template: {} } });
+    eq(r.statusCode, 200, r.body); eq(E.sheet("onb", "Paket_Pricing").rows[1][2], "https://qr.test/netflix");
   });
 
   await test("26 Logout menghapus cookie", async () => {

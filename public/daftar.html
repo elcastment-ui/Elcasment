@@ -66,6 +66,9 @@
       <div class="flex justify-between gap-3 border-t border-dashed border-slate-300 pt-2"><span class="font-bold">Total bayar</span><span id="hasil-harga" class="font-extrabold text-navy text-base"></span></div>
     </div>
 
+    <div id="otomatis" class="mt-6 text-left" hidden></div>
+    <div id="manual-wrap">
+    <p id="label-manual" hidden class="text-xs text-slate-500 mt-6 mb-1">— atau bayar manual —</p>
     <div id="qris-wrap" class="mt-6">
       <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
       <img id="qris" alt="QRIS Elcastment" onerror="this.onerror=null;this.src='/assets/img/qris.png'" class="w-full max-w-[240px] h-auto mx-auto border border-slate-200 rounded-xl bg-white p-2">
@@ -79,6 +82,7 @@
       <li>Elmin memverifikasi lalu mengirim detail akses ke email Kakak.</li>
     </ol>
     <a id="ke-konfirmasi" href="/konfirmasi" class="block w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-6 hover:bg-[#05263f] transition">Saya Sudah Bayar</a>
+    </div>
     <p class="text-xs text-slate-500 mt-3">Simpan Registration ID ini. Email mungkin masuk ke folder spam.</p>
   </section>
 </main>
@@ -136,6 +140,10 @@
         : "Email rincian belum berhasil terkirim, tapi data Kakak sudah tersimpan. Elmin akan menghubungi lewat WhatsApp.";
       if (r.qris) ELC.qris(document.getElementById("qris"), document.getElementById("qris-ket"), /\/api\/qris\?n=/.test(r.qris), r.harga, r.qris, r.kode); else document.getElementById("qris-wrap").hidden = true;
       document.getElementById("ke-konfirmasi").href = "/konfirmasi?id=" + encodeURIComponent(r.regId);
+      const bayar = r.bayar || { midtrans: false, qrisManual: true };
+      ELC.bayarOtomatis(document.getElementById("otomatis"), { id: r.regId, durasi: () => 1, tagihan: () => r.harga, bayar, pendaftar: true });
+      document.getElementById("manual-wrap").hidden = bayar.midtrans && !bayar.qrisManual;
+      document.getElementById("label-manual").hidden = !bayar.midtrans;
       document.getElementById("salin").onclick = () => navigator.clipboard && navigator.clipboard.writeText(r.regId);
       window.scrollTo({ top: 0 });
     } catch (e) {

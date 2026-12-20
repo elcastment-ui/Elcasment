@@ -397,6 +397,7 @@
            (l.slot === null ? " · tanpa batas" : " dari " + l.slot + " · <strong>sisa " + l.sisa + "</strong>") + ". Sisa dihitung otomatis.</p>" : "") +
       '<label class="col-span-2 flex items-center gap-2"><input type="checkbox" id="l' + k + '-tutup" class="w-4 h-4"' + (l && l.tutup ? " checked" : "") + "> Tutup pendaftaran layanan ini</label>" +
       f("-qris", "Link QRIS khusus (opsional)", '<input id="l' + k + '-qris" class="' + inp + '" placeholder="kosong = QRIS utama" value="' + E(l ? l.qris : "") + '">', ' class="col-span-2"') +
+      tampilanLayanan(l, k, f) +
       '<p class="col-span-2 text-xs font-bold text-slate-600 mt-2">Isi email akses (dikirim saat pendaftar diaktifkan)</p>' +
       f("-subjek", "Subjek email", '<input id="l' + k + '-subjek" class="' + inp + '" value="' + E(t.subjek) + '">', ' class="col-span-2"') +
       f("-pembuka", "Kalimat pembuka", '<textarea id="l' + k + '-pembuka" rows="2" class="' + inp + '">' + E(t.pembuka) + "</textarea>", ' class="col-span-2"') +
@@ -411,6 +412,49 @@
       '<button data-simpan-layanan="' + k + '" class="col-span-2 bg-navy text-white font-bold py-2.5 rounded-xl mt-1">' + (l ? "Simpan" : "Tambah Layanan") + "</button></div>";
   }
 
+  // Tampilan kartu di halaman depan untuk layanan baru (4 layanan bawaan punya kartu tetap).
+  const BAWAAN = ["netflix", "youtube", "spotify", "apple music"];
+  function tampilanLayanan(l, k, f) {
+    const bawaan = l && BAWAAN.indexOf(l.paket.toLowerCase()) >= 0;
+    const logo = (l && l.logo) || "";
+    return '<p class="col-span-2 text-xs font-bold text-slate-600 mt-2">Tampilan di halaman depan</p>' +
+      (bawaan ? '<p class="col-span-2 text-xs text-slate-500 -mt-1">' + E(l.paket) + " memakai kartu bawaan; isian di bawah hanya dipakai untuk layanan baru.</p>" : "") +
+      f("-judul", "Nama tampilan (opsional)", '<input id="l' + k + '-judul" class="' + inp + '" placeholder="mis. Canva Pro Team" value="' + E(l ? l.judul : "") + '">') +
+      f("-resmi", "Harga resmi/bulan (untuk rincian)", '<input id="l' + k + '-resmi" inputmode="numeric" class="' + inp + '" placeholder="mis. 125000" value="' + E(l && l.resmi ? l.resmi : "") + '">') +
+      '<div class="col-span-2 flex items-center gap-3"><span id="l' + k + '-pratinjau" class="w-14 h-14 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden">' +
+        (logo ? '<img src="' + E(logo) + '" alt="" class="max-w-full max-h-full object-contain">' : '<i class="fa-regular fa-image text-slate-300 text-xl"></i>') + "</span>" +
+        '<div class="flex-1 min-w-0"><label class="block text-xs text-slate-600 mb-1" for="l' + k + '-file">Logo (PNG/JPG, otomatis diperkecil)</label>' +
+        '<input id="l' + k + '-file" type="file" accept="image/png,image/jpeg,image/webp" data-logo-file="' + k + '" class="block w-full text-xs">' +
+        '<input id="l' + k + '-logo" type="hidden" value="' + E(logo) + '">' +
+        '<button type="button" data-logo-hapus="' + k + '" class="text-xs text-red-700 font-semibold mt-1"' + (logo ? "" : " hidden") + ">Hapus logo</button></div>" +
+        '<label class="text-xs text-slate-600 text-center" for="l' + k + '-warna">Warna<input id="l' + k + '-warna" type="color" class="block w-12 h-10 mt-1 rounded" value="' + E((l && l.warna) || "#08385B") + '"></label></div>' +
+      f("-fitur", "Fitur (satu per baris, maks. 4 tampil di kartu)", '<textarea id="l' + k + '-fitur" rows="4" class="' + inp + '" placeholder="Desain premium tanpa batas&#10;Background remover&#10;Brand kit">' + E(l && l.fitur ? l.fitur.join("\n") : "") + "</textarea>", ' class="col-span-2"');
+  }
+  // Perkecil gambar di HP sebelum disimpan (maks. 160 px) supaya muat di satu sel spreadsheet.
+  function perkecilLogo(file) {
+    return new Promise((ok, gagal) => {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return gagal(new Error("Pilih gambar PNG, JPG, atau WebP."));
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let ukuran = 160, hasil = "";
+        for (let i = 0; i < 4; i++) {
+          const r = Math.min(1, ukuran / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.width * r)); c.height = Math.max(1, Math.round(img.height * r));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          hasil = c.toDataURL("image/webp", 0.85);
+          if (!/^data:image\/webp/.test(hasil)) hasil = c.toDataURL("image/png");
+          if (hasil.length <= 40000) return ok(hasil);
+          ukuran = Math.round(ukuran * 0.7);
+        }
+        gagal(new Error("Gambar terlalu rumit untuk diperkecil. Coba logo yang lebih sederhana."));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); gagal(new Error("Gambar tidak bisa dibaca.")); };
+      img.src = url;
+    });
+  }
+
   function renderLayanan() {
     const el = document.querySelector('[data-panel="layanan"]');
     el.innerHTML = kembali + D.layanan.map((l, k) =>
@@ -419,10 +463,26 @@
       (l.tutup ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Tutup</span>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-800">Buka</span>') +
       '</summary><div class="px-4 pb-4">' + formLayanan(l, k) + "</div></details>").join("") +
       '<details class="bg-white rounded-2xl border-2 border-dashed border-slate-300"><summary class="cursor-pointer p-4 font-bold text-navy"><i class="fa-solid fa-plus mr-1"></i> Tambah layanan baru</summary><div class="px-4 pb-4">' + formLayanan(null, "baru") + "</div></details>";
+    el.querySelectorAll("[data-logo-file]").forEach((inpF) => inpF.onchange = async () => {
+      const k = inpF.dataset.logoFile, berkas = inpF.files && inpF.files[0];
+      if (!berkas) return;
+      try {
+        const data = await perkecilLogo(berkas);
+        $("l" + k + "-logo").value = data;
+        $("l" + k + "-pratinjau").innerHTML = '<img src="' + data + '" alt="" class="max-w-full max-h-full object-contain">';
+        el.querySelector('[data-logo-hapus="' + k + '"]').hidden = false;
+      } catch (e) { ELC.pesan($("galat"), e.message); inpF.value = ""; }
+    });
+    el.querySelectorAll("[data-logo-hapus]").forEach((b) => b.onclick = () => {
+      const k = b.dataset.logoHapus;
+      $("l" + k + "-logo").value = ""; $("l" + k + "-file").value = ""; b.hidden = true;
+      $("l" + k + "-pratinjau").innerHTML = '<i class="fa-regular fa-image text-slate-300 text-xl"></i>';
+    });
     el.querySelectorAll("[data-simpan-layanan]").forEach((b) => b.onclick = () => {
       const k = b.dataset.simpanLayanan, l = k === "baru" ? null : D.layanan[Number(k)];
       const v = (id) => $("l" + k + id).value.trim(), c = (id) => $("l" + k + id) && $("l" + k + id).checked;
       const body = { aksi: "layanan", baris: l ? l.baris : 0, paket: l ? l.paket : v("-paket"), harga: v("-harga"), slot: v("-slot"), tutup: c("-tutup"), qris: v("-qris"), terapkan: c("-terapkan"),
+        judul: v("-judul"), resmi: v("-resmi"), logo: v("-logo"), warna: v("-warna"), fitur: v("-fitur"),
         template: { subjek: v("-subjek"), pembuka: v("-pembuka"), labelDetail: v("-label"), teksTombol: v("-teks"), tombol: c("-tombol"), infoLabel: v("-ilabel"), infoIsi: v("-iisi"), langkah: v("-langkah"), catatan: v("-catatan") } };
       aksi(b, body, (l ? "Simpan perubahan " + l.paket : "Tambah layanan " + body.paket) + " (" + ELC.rupiah(String(body.harga).replace(/\D/g, "")) + "/bln)?" + (body.terapkan ? "\nHarga pelanggan aktif ikut diubah." : ""));
     });
@@ -483,6 +543,27 @@
     $("simpan-owner").onclick = () => aksi($("simpan-owner"), { aksi: "keuangan", ownerUserId: $("owner-id").value.trim() });
   }
 
+  // ======================================================== Midtrans (di Pengaturan)
+  function kartuMidtrans(m) {
+    if (!m) return "";
+    const warnaSt = { LUNAS: "text-emerald-700", MENUNGGU: "text-sky-700", DIBUAT: "text-slate-500", PERLU_CEK: "text-red-700 font-bold", KEDALUWARSA: "text-slate-400", BATAL: "text-slate-400", MEMPROSES: "text-amber-700" };
+    return '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Pembayaran otomatis (Midtrans)</h2>' +
+      (!m.siap
+        ? '<p class="text-sm text-slate-600 mt-1">Belum tersambung. Isi Environment Variable <b>MIDTRANS_SERVER_KEY</b> di Vercel (dan <b>MIDTRANS_PRODUCTION</b> = true untuk transaksi nyata), lalu Redeploy.</p>'
+        : '<p class="mt-2 text-sm">Kunci: <b class="text-emerald-700">terpasang</b> · Mode: <b class="' + (m.produksi ? "text-emerald-700" : "text-amber-700") + '">' + (m.produksi ? "Production (transaksi nyata)" : "Sandbox (uji coba)") + "</b></p>" +
+          '<p class="mt-1 text-sm">Tombol di halaman pelanggan: <b class="' + (m.aktif ? "text-emerald-700" : "text-slate-600") + '">' + (m.aktif ? "Tampil" : "Disembunyikan") + "</b> · QRIS manual: <b>" + (m.qrisManual ? "Tampil (cadangan)" : "Disembunyikan") + "</b></p>") +
+      '<p class="text-xs text-slate-500 mt-3">Payment Notification URL (isi di dashboard Midtrans → Settings):</p>' +
+      '<div class="flex gap-2 mt-1"><code class="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 break-all">' + E(m.notifUrl) + '</code><button id="mt-salin" type="button" class="text-xs font-bold text-navy px-2">Salin</button></div>' +
+      (m.siap ? '<div class="grid grid-cols-2 gap-2 mt-3">' +
+        '<button id="mt-aktif" class="font-bold py-2.5 rounded-xl text-sm ' + (m.aktif ? "border-2 border-slate-300 text-slate-700" : "bg-navy text-white") + '">' + (m.aktif ? "Sembunyikan Midtrans" : "Tampilkan Midtrans") + "</button>" +
+        '<button id="mt-manual" class="font-bold py-2.5 rounded-xl text-sm border-2 border-slate-300 text-slate-700">' + (m.qrisManual ? "Sembunyikan QRIS manual" : "Tampilkan QRIS manual") + "</button></div>" : "") +
+      '<div class="mt-3">' + lbl("mt-biaya", "Biaya layanan Transfer Bank / VA (dibebankan ke pelanggan)") +
+      '<div class="flex gap-2"><input id="mt-biaya" inputmode="numeric" class="' + inp + '" value="' + E(m.biayaVA) + '"><button id="mt-biaya-simpan" class="bg-navy text-white font-bold px-4 rounded-xl">Simpan</button></div>' +
+      '<p class="text-xs text-slate-500 mt-1">Default Rp4.440 (Rp4.000 + PPN 11%). QRIS/e-wallet tanpa biaya ke pelanggan.</p></div>' +
+      (m.order.length ? '<h3 class="font-bold text-navy text-sm mt-4 mb-1">10 order terakhir</h3>' + m.order.map((o) => '<p class="flex justify-between gap-2 border-t border-slate-100 py-1.5 text-xs"><span>' + E(o.waktu + " · " + o.user + " · " + (o.metode === "va" ? "VA" : "QRIS")) + '</span><span class="whitespace-nowrap">' + E(ELC.rupiah(o.total)) + ' · <span class="' + (warnaSt[o.status] || "") + '">' + E(o.status) + "</span></span></p>").join("") : "") +
+      "</div>";
+  }
+
   // ======================================================== Pengaturan
   function renderPengaturan() {
     const p = D.pengaturan;
@@ -508,6 +589,7 @@
       '<p class="text-sm text-slate-600 mt-1">Nominal transfer ditambah angka dari User ID (EL0024 → +Rp24, jadi Rp45.024) supaya pembayaran mudah dicocokkan di mutasi. Untuk pendaftar baru, angkanya dari Registration ID. Yang dicatat di riwayat & invoice tetap harga tagihan.</p>' +
       '<p class="mt-3 text-sm">Status: <b class="' + (p.kodeUnik ? "text-emerald-700" : "text-slate-600") + '">' + (p.kodeUnik ? "Aktif" : "Nonaktif") + "</b></p>" +
       '<button id="kode-unik" class="w-full font-bold py-2.5 rounded-xl mt-3 ' + (p.kodeUnik ? "border-2 border-slate-300 text-slate-700" : "bg-navy text-white") + '">' + (p.kodeUnik ? "Nonaktifkan kode unik" : "Aktifkan kode unik") + "</button></div>" +
+      kartuMidtrans(p.midtrans) +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4 text-sm"><h2 class="font-bold text-navy mb-2">Admin</h2><ul class="list-disc pl-5 text-slate-700">' +
       p.adminEmails.map((a) => "<li>" + E(a) + "</li>").join("") + '</ul><p class="text-xs text-slate-500 mt-2">Untuk menambah atau menghapus admin, ubah <code>ADMIN_EMAILS</code> di Vercel → Settings → Environment Variables, lalu Redeploy.</p></div>';
     $("qris-default").onclick = () => { $("qris-url").value = location.origin + "/assets/img/qris.png"; $("qris-pratinjau").src = $("qris-url").value; };
@@ -516,6 +598,10 @@
       const m = (el.querySelector('input[name="mode"]:checked') || {}).value;
       aksi($("simpan-mode"), { aksi: "pengaturan", autoSuspendMode: m }, m === "LIVE" ? "Aktifkan suspend otomatis? Pelanggan yang lewat tanggal 5 akan benar-benar disuspend dan menerima email." : "Kembalikan ke mode uji coba?");
     };
+    if ($("mt-aktif")) $("mt-aktif").onclick = () => aksi($("mt-aktif"), { aksi: "pengaturan", midtrans: !p.midtrans.aktif }, p.midtrans.aktif ? "Sembunyikan tombol bayar otomatis Midtrans?" : "Tampilkan tombol bayar otomatis Midtrans?");
+    if ($("mt-manual")) $("mt-manual").onclick = () => aksi($("mt-manual"), { aksi: "pengaturan", qrisManual: !p.midtrans.qrisManual }, p.midtrans.qrisManual ? "Sembunyikan QRIS manual & tombol Saya Sudah Bayar (hanya Midtrans)?" : "Tampilkan lagi QRIS manual sebagai cadangan?");
+    if ($("mt-biaya-simpan")) $("mt-biaya-simpan").onclick = () => aksi($("mt-biaya-simpan"), { aksi: "pengaturan", biayaVA: Number($("mt-biaya").value.replace(/\D/g, "")) || 0 });
+    if ($("mt-salin")) $("mt-salin").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(p.midtrans.notifUrl); $("mt-salin").textContent = "Tersalin"; };
     $("kode-unik").onclick = () => aksi($("kode-unik"), { aksi: "pengaturan", kodeUnik: !p.kodeUnik }, p.kodeUnik ? "Matikan kode unik? Nominal transfer akan sama persis dengan tagihan." : "Aktifkan kode unik?");
     $("qris-dinamis").onclick = () => aksi($("qris-dinamis"), { aksi: "pengaturan", qrisDinamis: !p.qrisDinamis }, p.qrisDinamis ? "Kembali ke QRIS statis (pelanggan mengetik nominal sendiri)?" : "Aktifkan QRIS dengan nominal otomatis?");
     $("simpan-qris").onclick = () => aksi($("simpan-qris"), { aksi: "pengaturan", qrisUrl: $("qris-url").value.trim() }, "Simpan link QRIS ini untuk web dan email?");

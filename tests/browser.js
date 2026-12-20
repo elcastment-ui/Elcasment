@@ -40,7 +40,7 @@ const surat = [];
 global.__ELC_MAILER = { sendMail: async (m) => { surat.push(m); } };
 
 const handlers = {};
-["paket", "daftar", "konfirmasi", "auth", "akun", "admin", "qris"].forEach((n) => { handlers[n] = require(ROOT + "/api/" + n); });
+["paket", "daftar", "konfirmasi", "auth", "akun", "admin", "qris", "bayar", "midtrans"].forEach((n) => { handlers[n] = require(ROOT + "/api/" + n); });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webp": "image/webp", ".svg": "image/svg+xml", ".png": "image/png" };
 
 const server = http.createServer(async (req, res) => {
@@ -272,6 +272,53 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(/Periode \d+ \w+ \d{4} – \d+ \w+ \d{4}/.test(r2), "periode tampil");
     ok(/Laba bersih bulan ini/.test(r2) && /biaya langganan Rp282\.000/.test(r2), "laba memakai total biaya Rp282.000");
     await page.screenshot({ path: "/tmp/admin-ringkasan.png", fullPage: true });
+  });
+
+  await langkah("Midtrans: tombol QRIS & VA (+biaya) di Konfirmasi, ikut durasi, membuka halaman bayar; pesan setelah kembali", async () => {
+    process.env.MIDTRANS_SERVER_KEY = "SB-Mid-server-UJICOBA-123456";
+    await page.route("https://app.sandbox.midtrans.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Snap palsu</h1>" }));
+    await page.goto(B + "/konfirmasi?id=EL018");
+    await page.waitForSelector('#otomatis [data-m="qris"]');
+    ok(!(await page.isHidden("#otomatis")) && !(await page.isHidden("#label-manual")), "tombol otomatis + label manual tampil");
+    await page.click('#durasi button[data-d="3"]');
+    const t = await page.textContent("#otomatis");
+    ok(/QRIS \/ GoPay \/ ShopeePay · Rp75\.000/.test(t) && /Transfer Bank \(VA\) · Rp79\.440/.test(t) && /biaya layanan Rp4\.440/.test(t), t);
+    await page.screenshot({ path: "/tmp/konfirmasi-midtrans.png", fullPage: true });
+    await Promise.all([page.waitForURL(/app\.sandbox\.midtrans\.com/), page.click('#otomatis [data-m="va"]')]);
+    const o = E.sheet("bill", "Midtrans_Order").rows.slice(-1)[0];
+    ok(o[3] === "EL018" && o[5] === 3 && o[8] === 79440 && o[9] === "va", JSON.stringify(o));
+    await page.goto(B + "/konfirmasi?id=EL018&bayar=selesai&order_id=x&status_code=200&transaction_status=settlement");
+    await page.waitForSelector("#kembali-bayar:not([hidden])");
+    ok(/Pembayaran berhasil/.test(await page.textContent("#kembali-bayar")));
+    delete process.env.MIDTRANS_SERVER_KEY;
+  });
+
+  await langkah("Layanan baru: unggah logo di Admin, kartu otomatis muncul di Beranda dengan logo, harga, slot, fitur & rincian", async () => {
+    await page.goto(B + "/admin?tab=layanan");
+    await page.waitForSelector("text=Tambah layanan baru");
+    await page.click("text=Tambah layanan baru");
+    await page.fill("#lbaru-paket", "Canva Pro"); await page.fill("#lbaru-harga", "25000"); await page.fill("#lbaru-slot", "5");
+    await page.fill("#lbaru-judul", "Canva Pro Team"); await page.fill("#lbaru-resmi", "125000");
+    await page.fill("#lbaru-fitur", "Desain premium\nBackground remover\nBrand kit");
+    await page.setInputFiles("#lbaru-file", ROOT + "/public/assets/img/logo-elcastment.png");
+    await page.waitForFunction(() => /^data:image\/(webp|png);base64,/.test(document.getElementById("lbaru-logo").value));
+    const panjang = await page.evaluate(() => document.getElementById("lbaru-logo").value.length);
+    ok(panjang > 100 && panjang <= 40000, "logo diperkecil: " + panjang + " karakter");
+    await page.click('[data-simpan-layanan="baru"]');
+    await page.waitForFunction(() => /Canva Pro/.test(document.getElementById("info").textContent) || /Canva Pro/.test(document.querySelector('[data-panel="layanan"]').textContent));
+    const row = E.sheet("onb", "Paket_Pricing").rows.find((x) => x[0] === "Canva Pro");
+    ok(row && /^data:image\//.test(row[5]) && row[8] === 125000, "tersimpan di Paket_Pricing");
+    await page.goto(B + "/");
+    await page.waitForSelector('[data-pilih="Canva Pro"]');
+    const kartu = page.locator(".kartu-layanan", { hasText: "Canva Pro Team" });
+    ok(/Rp25\.000/.test(await kartu.textContent()) && /Sisa 5 slot/.test(await kartu.textContent()) && /Background remover/.test(await kartu.textContent()), await kartu.textContent());
+    ok(/^data:image\//.test(await kartu.locator("img").getAttribute("src")), "logo tampil");
+    ok((await kartu.locator("img").evaluate((i) => i.naturalWidth)) > 0, "gambar logo termuat");
+    await kartu.locator("[data-detail]").click();
+    const d = await page.textContent("#dl-isi");
+    ok(/Rp125\.000 ÷ 5 = Rp25\.000/.test(d) && /Background remover/.test(d), d.slice(0, 300));
+    await page.locator("#grid-layanan").screenshot({ path: "/tmp/beranda-layanan.png" });
+    await page.keyboard.press("Escape");
   });
 
   await langkah("Favicon terpasang di semua halaman", async () => {
