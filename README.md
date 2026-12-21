@@ -29,6 +29,18 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.7: Waiting list (mirip Seakun)
+- Layanan yang **penuh**: tombol di Beranda menjadi **Gabung Waiting List** (`/daftar?tunggu=1&paket=X`), dan kartu menampilkan "Slot penuh · 3/5 di waiting list".
+- Daftar antre **gratis**: baris Onboarding_Master berstatus `Waiting List`, lalu pendaftar menerima email `Email_Waiting_List` (urutan antrean, belum perlu bayar). Satu email hanya bisa antre sekali per layanan. Kalau ternyata masih ada slot, pendaftaran berjalan biasa.
+- **Telegram** setiap ada yang antre: "🕒 Waiting list Netflix: 3/5 orang". Saat kuota terpenuhi: "🎉 Waiting list Netflix sudah 5/5 orang! Silakan buat akun baru, lalu tekan Buka Grup Baru".
+- **Kuota grup** = kolom K `Kuota Grup` di Paket_Pricing (bisa diatur di Layanan & Harga). Kalau kosong, dipakai jumlah Slot.
+- **Admin → Pendaftar → Waiting list**:
+  - **Buka Grup Baru**: kapasitas slot bertambah sebesar kuota, orang-orang pertama sebanyak kuota menjadi `Pending` dengan penanda `[ANTREAN]` di kolom I, lalu masing-masing menerima email tagihan (QRIS + kode unik).
+  - **Tawarkan ke antrean pertama**: aktif bila ada slot kosong di grup lama.
+- Slot untuk pendaftar dari antrean ikut **dipesan** (dihitung terisi) sampai dibayar atau dibatalkan, jadi tidak bisa direbut pendaftar baru.
+- **Telegram "🔔 Ada slot kosong"** bila ada slot kosong saat ada yang antre (setelah status pelanggan jadi Inactive, pendaftar dibatalkan, atau slot layanan diubah).
+- Halaman Bayar Tagihan untuk ID yang masih antre menampilkan urutan antrean, tanpa QR.
+
 ## Revisi V2.6: Tanpa tombol konfirmasi (kode unik + cek manual admin)
 - Tombol "Saya Sudah Bayar" / "KONFIRMASI SUDAH BAYAR" dihapus dari halaman Bayar Tagihan (/konfirmasi), Akun → Bayar, hasil Daftar, dan semua email (web & GAS). Penggantinya catatan "Tidak perlu konfirmasi, Elmin memverifikasi maks. 1x24 jam".
 - Teks kode unik: "Sudah termasuk kode unik RpX agar pembayaran Kakak mudah dicocokkan dan Kakak tidak perlu konfirmasi manual lagi."
@@ -37,7 +49,7 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 - Midtrans tetap ada dan bisa dinyalakan/dimatikan di Admin → Pengaturan. `/api/konfirmasi` (POST) tetap ada untuk data lama.
 
 ## Revisi V2.5: Kredit pengembang
-- Footer semua halaman: "© <tahun berjalan> Elcastment · Elmirats Broadcast & Entertainment. All rights reserved." dan "Dikembangkan oleh Elmirats Technology & Innovation Center (Eltic)". Kredit ini tidak dimasukkan ke email pelanggan.
+- Footer semua halaman: "© <tahun berjalan> Elmirats Broadcast & Entertainment. All rights reserved." dan "Dikembangkan oleh Elmirats Technology & Innovation Center (Eltic)". Kredit ini tidak dimasukkan ke email pelanggan.
 - Footer Beranda: alamat Kantor Operasional (Jl. Mampang Prapatan XVI, Tegal Parang, Mampang Prapatan, Jakarta Selatan 12790) di bawah Kantor Pusat.
 
 ## Revisi V2.4: Link bayar lama dicek dulu ke Midtrans

@@ -324,6 +324,33 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.keyboard.press("Escape");
   });
 
+  await langkah("Waiting list: Beranda 'Gabung Waiting List' -> form antre -> urutan; Admin -> panel Waiting list -> Buka Grup Baru", async () => {
+    const harga = E.sheet("onb", "Paket_Pricing").rows;
+    const iY = harga.findIndex((r) => r[0] === "YouTube");
+    harga[iY][3] = "Buka"; harga[iY][4] = 50;
+    const sisa = (await (await page.request.get(B + "/api/paket")).json()).paket.find((p) => p.paket === "YouTube").sisa;
+    harga[iY][4] = 50 - sisa; harga[iY][10] = 1; // penuh, kuota 1
+    await page.goto(B + "/?tab=layanan");
+    const a = page.locator('[data-pilih="YouTube"]');
+    await page.waitForFunction(() => /Waiting List/.test((document.querySelector('[data-pilih="YouTube"]') || {}).textContent || ""));
+    ok((await a.getAttribute("href")) === "/daftar?tunggu=1&paket=YouTube", await a.getAttribute("href"));
+    await a.click();
+    await page.waitForSelector("#antre-info:not([hidden])");
+    ok(/Gabung Waiting List YouTube/.test(await page.textContent("#judul")) && (await page.isHidden("#pilih-paket")), "mode antre");
+    await page.fill("#nama", "Eka Antre"); await page.fill("#email", "eka@mail.test"); await page.fill("#wa", "085555555555");
+    await page.check("#setuju"); await page.click("#kirim");
+    await page.waitForSelector("#hasil-antre:not([hidden])");
+    ok((await page.textContent("#antre-urutan")).trim() === "1 / 1", await page.textContent("#antre-urutan"));
+    await page.screenshot({ path: "/tmp/waiting-list.png", fullPage: true });
+    await page.goto(B + "/admin?tab=pendaftar");
+    await page.waitForSelector('[data-buka-grup="YouTube"]');
+    ok(/1 \/ 1 orang/.test(await page.textContent('[data-panel="pendaftar"]')), "panel waiting list");
+    await page.click('[data-buka-grup="YouTube"]');
+    await page.waitForFunction(() => /Grup baru YouTube dibuka/.test(document.getElementById("info").textContent));
+    ok(E.sheet("onb", "Paket_Pricing").rows[iY][4] === 50 - sisa + 1, "kapasitas bertambah");
+    ok(E.sheet("onb", "Onboarding_Master").rows.find((x) => x[1] === "Eka Antre")[5] === "Pending", "Eka ditawari slot");
+  });
+
   await langkah("Favicon terpasang di semua halaman", async () => {
     for (const h of ["/", "/daftar", "/konfirmasi", "/masuk", "/akun", "/admin"]) {
       const t = await (await page.request.get(B + h)).text();

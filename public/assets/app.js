@@ -43,9 +43,10 @@
   ELC.badge = (status) => {
     const map = { Active: "bg-green-100 text-green-800", Suspend: "bg-amber-100 text-amber-900", Inactive: "bg-slate-200 text-slate-700",
                   Pending: "bg-slate-100 text-slate-700", "Payment Confirmed": "bg-sky-100 text-sky-900", Verified: "bg-green-100 text-green-800",
-                  Rejected: "bg-red-100 text-red-700", Approved: "bg-green-100 text-green-800", Batal: "bg-slate-200 text-slate-700" };
+                  Rejected: "bg-red-100 text-red-700", Approved: "bg-green-100 text-green-800", Batal: "bg-slate-200 text-slate-700",
+                  "Waiting List": "bg-orange/10 text-orange" };
     const label = { Active: "Aktif", Suspend: "Ditangguhkan", Inactive: "Berhenti", Pending: "Menunggu", "Payment Confirmed": "Sudah konfirmasi",
-                    Verified: "Diverifikasi", Rejected: "Ditolak", Approved: "Aktif", Batal: "Batal" };
+                    Verified: "Diverifikasi", Rejected: "Ditolak", Approved: "Aktif", Batal: "Batal", "Waiting List": "Waiting list" };
     return '<span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full ' + (map[status] || "bg-slate-100 text-slate-700") + '">' + ELC.esc(label[status] || status || "-") + "</span>";
   };
 

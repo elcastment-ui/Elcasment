@@ -47,12 +47,12 @@
       <div id="durasi" class="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Durasi pembayaran"></div>
     </div>
 
-    <div class="flex justify-between items-center border-t border-dashed border-slate-300 mt-5 pt-4">
+    <div data-bayar-area class="flex justify-between items-center border-t border-dashed border-slate-300 mt-5 pt-4">
       <span class="font-bold">Total</span><span id="i-total" class="text-2xl font-extrabold text-navy"></span>
     </div>
 
     <div id="otomatis" class="mt-5" hidden></div>
-    <div id="manual-wrap">
+    <div id="manual-wrap" data-bayar-area>
     <p id="label-manual" hidden class="text-center text-xs text-slate-500 mt-6 mb-1">— atau bayar manual —</p>
     <div id="qris-wrap" class="mt-5 text-center">
       <p class="text-xs font-bold tracking-widest text-orange mb-2">SCAN QRIS UNTUK MEMBAYAR</p>
@@ -126,6 +126,10 @@
       else if (data.tipe === "pelanggan" && data.jatuhTempo) catatan = "Tagihan sudah jatuh tempo. Mohon segera dibayar agar layanan tidak ditangguhkan.";
       else if (data.status === "Approved") catatan = "Layanan sudah aktif.";
       else if (data.status === "Payment Confirmed") catatan = "Pembayaran Kakak sudah diterima dan sedang diproses.";
+      else if (data.status === "Waiting List") catatan = "Kakak masih di waiting list " + data.paket + " (urutan ke-" + data.urutan + "). Belum perlu membayar, tagihan dikirim ke email saat grup baru dibuka.";
+      const antre = data.status === "Waiting List";
+      // manual-wrap juga diatur pengaturan Midtrans di atas, jadi hanya dipaksa sembunyi saat antre.
+      document.querySelectorAll("#info [data-bayar-area]").forEach((x) => { if (antre) x.hidden = true; else if (x.id !== "manual-wrap") x.hidden = false; });
       ELC.pesan($("i-tempo"), catatan, data.tipe === "pelanggan" && data.jatuhTempo && !data.pending ? "err" : "info");
       $("info").hidden = false;
       if (!kembali) history.replaceState(null, "", "/konfirmasi?id=" + encodeURIComponent(data.id));

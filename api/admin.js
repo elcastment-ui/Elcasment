@@ -21,7 +21,9 @@ const AKSI = {
   pengingat_wa: ["Pengingat: WA", (d) => data.adminCatatPengingatWa(d)],
   keuangan: ["Keuangan", (d) => data.adminKeuangan(d)],
   cek_midtrans: ["Cek status Midtrans", (d) => data.adminCekMidtrans(d)],
-  cari_nominal: ["Cari nominal", (d) => data.adminCariNominal(d)]
+  cari_nominal: ["Cari nominal", (d) => data.adminCariNominal(d)],
+  buka_grup: ["Buka grup baru", (d) => data.adminBukaGrup(d)],
+  tawarkan_antre: ["Tawarkan slot ke antrean", (d) => data.adminTawarkanAntre(d)]
 };
 
 module.exports = handler(["GET", "POST"], async (req) => {

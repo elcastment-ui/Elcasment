@@ -163,7 +163,9 @@
     D.pendaftaran.forEach((r) => {
       html += '<article class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5"><div class="flex items-start justify-between gap-3"><div>' +
         '<h2 class="text-lg font-extrabold text-navy">' + ELC.esc(r.paket) + '</h2><p class="text-xs text-slate-500">Pendaftaran ' + ELC.esc(r.id) + "</p></div>" + ELC.badge(r.status) + "</div>" +
-        (r.status === "Pending"
+        (r.status === "Waiting List"
+          ? '<p class="text-sm text-slate-600 mt-3">Kakak di waiting list. Belum perlu membayar, tagihan dikirim ke email saat grup baru dibuka.</p>'
+          : r.status === "Pending"
           ? '<p class="text-sm text-slate-600 mt-3">Selesaikan pembayaran sesuai nominal (termasuk kode unik). Tidak perlu konfirmasi, Elmin segera memverifikasi dan mengirim akses.</p><a href="/konfirmasi?id=' + encodeURIComponent(r.id) + '" class="block text-center mt-4 bg-navy text-white font-bold py-3 rounded-xl">Lihat Tagihan &amp; QRIS</a>'
           : '<p class="text-sm text-slate-600 mt-3">Pembayaran sudah dikonfirmasi. Elmin sedang menyiapkan akses Kakak.</p>') + "</article>";
     });

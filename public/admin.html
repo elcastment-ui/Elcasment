@@ -315,10 +315,34 @@
   }
 
   // ======================================================== Pendaftar
+  // Waiting list per layanan (di atas daftar pendaftar)
+  function kartuAntrean() {
+    if (!D.antrean || !D.antrean.length) return "";
+    return '<div class="bg-white rounded-2xl border-2 border-orange/40 p-4"><h2 class="font-bold text-navy"><i class="fa-regular fa-clock mr-1 text-orange"></i> Waiting list</h2>' +
+      D.antrean.map((a) => {
+        const siap = a.kuota && a.antre >= a.kuota;
+        return '<div class="border-t border-slate-100 mt-3 pt-3"><div class="flex justify-between items-center gap-2"><p class="font-bold text-navy">' + E(a.paket) + '</p>' +
+          '<span class="text-sm font-extrabold ' + (siap ? "text-emerald-700" : "text-slate-600") + '">' + a.antre + (a.kuota ? " / " + a.kuota : "") + " orang</span></div>" +
+          '<p class="text-xs text-slate-500 mt-0.5">' + (siap ? "Kuota terpenuhi. Buat akun " + E(a.paket) + " baru, lalu buka grupnya." : "Grup baru dibuka saat antrean mencapai " + (a.kuota || "kuota") + " orang.") +
+          (a.sisa > 0 ? " · Ada " + a.sisa + " slot kosong di grup lama." : "") + "</p>" +
+          '<div class="grid grid-cols-2 gap-2 mt-2">' +
+          '<button data-buka-grup="' + E(a.paket) + '" data-n="' + Math.min(a.antre, a.kuota || a.antre) + '" class="font-bold py-2.5 rounded-xl text-sm ' + (siap ? "bg-navy text-white" : "border-2 border-slate-300 text-slate-700") + '">Buka Grup Baru</button>' +
+          '<button data-tawarkan="' + E(a.paket) + '" class="font-bold py-2.5 rounded-xl text-sm border-2 border-navy text-navy disabled:opacity-40"' + (a.sisa > 0 ? "" : " disabled") + ">Tawarkan ke antrean pertama</button></div></div>";
+      }).join("") + "</div>";
+  }
+  document.addEventListener("click", (ev) => {
+    const bg = ev.target.closest("[data-buka-grup]");
+    if (bg) { const a = D.antrean.find((x) => x.paket === bg.dataset.bukaGrup);
+      aksi(bg, { aksi: "buka_grup", paket: a.paket }, "Buka grup " + a.paket + " baru untuk " + bg.dataset.n + " orang pertama di waiting list?" +
+        (a.kuota && a.antre < a.kuota ? "\n(Antrean belum mencapai kuota " + a.kuota + ".)" : "") + "\n\nPastikan akun " + a.paket + " baru sudah dibuat. Kapasitas slot bertambah " + (a.kuota || bg.dataset.n) + " dan email tagihan dikirim ke mereka."); return; }
+    const bt = ev.target.closest("[data-tawarkan]");
+    if (bt) aksi(bt, { aksi: "tawarkan_antre", paket: bt.dataset.tawarkan, jumlah: 1 }, "Tawarkan slot kosong " + bt.dataset.tawarkan + " ke orang pertama di waiting list? Email tagihan akan dikirim.");
+  });
+
   function renderPendaftar() {
     const el = document.querySelector('[data-panel="pendaftar"]');
-    if (!D.pendaftar.length) { el.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-slate-500">Tidak ada pendaftar baru.</div>'; return; }
-    el.innerHTML = D.pendaftar.map((r, i) => {
+    if (!D.pendaftar.length) { el.innerHTML = kartuAntrean() + '<div class="bg-white rounded-2xl p-6 text-center text-slate-500">Tidak ada pendaftar baru.</div>'; return; }
+    el.innerHTML = kartuAntrean() + D.pendaftar.map((r, i) => {
       const t = r.template;
       const wa = r.wa ? '<a class="text-green-700 font-semibold" target="_blank" rel="noopener" href="https://wa.me/62' + E(String(r.wa).replace(/^0/, "")) + '"><i class="fa-brands fa-whatsapp"></i> ' + E(r.wa) + "</a>" : "";
       return '<article class="bg-white rounded-2xl border border-slate-100 p-4">' +
@@ -428,6 +452,7 @@
       (l ? "" : f("-paket", "Nama layanan", '<input id="l' + k + '-paket" class="' + inp + '" placeholder="mis. Canva Pro">', ' class="col-span-2"')) +
       f("-harga", "Harga / bulan (Rp)", '<input id="l' + k + '-harga" inputmode="numeric" class="' + inp + '" value="' + E(l ? l.harga : "") + '">') +
       f("-slot", "Slot (jumlah anggota maks., kosong = tanpa batas)", '<input id="l' + k + '-slot" inputmode="numeric" class="' + inp + '" value="' + E(l && l.slot !== null ? l.slot : "") + '">') +
+      f("-kuota", "Kuota grup baru (waiting list)", '<input id="l' + k + '-kuota" inputmode="numeric" class="' + inp + '" placeholder="mis. 5 (anggota per akun)" value="' + E(l && l.kuota ? l.kuota : "") + '">') +
       (l ? '<p class="col-span-2 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2">Terisi ' + l.terisi + " (aktif/ditangguhkan)" + (l.menunggu ? " + " + l.menunggu + " pendaftar sudah bayar" : "") +
            (l.slot === null ? " · tanpa batas" : " dari " + l.slot + " · <strong>sisa " + l.sisa + "</strong>") + ". Sisa dihitung otomatis.</p>" : "") +
       '<label class="col-span-2 flex items-center gap-2"><input type="checkbox" id="l' + k + '-tutup" class="w-4 h-4"' + (l && l.tutup ? " checked" : "") + "> Tutup pendaftaran layanan ini</label>" +
@@ -517,7 +542,7 @@
       const k = b.dataset.simpanLayanan, l = k === "baru" ? null : D.layanan[Number(k)];
       const v = (id) => $("l" + k + id).value.trim(), c = (id) => $("l" + k + id) && $("l" + k + id).checked;
       const body = { aksi: "layanan", baris: l ? l.baris : 0, paket: l ? l.paket : v("-paket"), harga: v("-harga"), slot: v("-slot"), tutup: c("-tutup"), qris: v("-qris"), terapkan: c("-terapkan"),
-        judul: v("-judul"), resmi: v("-resmi"), logo: v("-logo"), warna: v("-warna"), fitur: v("-fitur"),
+        judul: v("-judul"), resmi: v("-resmi"), logo: v("-logo"), warna: v("-warna"), fitur: v("-fitur"), kuota: v("-kuota"),
         template: { subjek: v("-subjek"), pembuka: v("-pembuka"), labelDetail: v("-label"), teksTombol: v("-teks"), tombol: c("-tombol"), infoLabel: v("-ilabel"), infoIsi: v("-iisi"), langkah: v("-langkah"), catatan: v("-catatan") } };
       aksi(b, body, (l ? "Simpan perubahan " + l.paket : "Tambah layanan " + body.paket) + " (" + ELC.rupiah(String(body.harga).replace(/\D/g, "")) + "/bln)?" + (body.terapkan ? "\nHarga pelanggan aktif ikut diubah." : ""));
     });

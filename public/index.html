@@ -847,7 +847,8 @@
         };
         let LIVE = {};
         const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        const teksSlot = (p) => !p ? '' : p.sisa === null || p.sisa === undefined ? '' : p.sisa === 0 ? 'Slot penuh' : 'Sisa ' + p.sisa + ' slot';
+        const teksSlot = (p) => !p ? '' : p.sisa === null || p.sisa === undefined ? '' : p.sisa === 0 ? 'Slot penuh' + (p.antre ? ' · ' + p.antre + (p.kuota ? '/' + p.kuota : '') + ' di waiting list' : '') : 'Sisa ' + p.sisa + ' slot';
+        const linkAntre = (nama) => '/daftar?tunggu=1&paket=' + encodeURIComponent(nama);
         const modal = document.getElementById('detail-layanan');
         let pemicu = null;
 
@@ -866,8 +867,8 @@
                 '<section><h3 class="font-bold text-navy mb-2"><i class="fa-solid fa-gear mr-1"></i> Ketentuan Pengguna</h3><ol class="list-decimal pl-5 space-y-1">' + d.ketentuan.map((k) => '<li>' + k + '</li>').join('') + '</ol></section>';
             const tombol = document.getElementById('dl-daftar');
             const tersedia = live && live.sisa !== 0;
-            tombol.href = tersedia ? '/daftar?paket=' + encodeURIComponent(nama) : 'https://api.whatsapp.com/send/?phone=6287792299896&text=' + encodeURIComponent('Halo Elmin, saya ingin daftar tunggu ' + nama);
-            tombol.textContent = tersedia ? 'Lanjut ke Pendaftaran' : 'Slot penuh – Hubungi Elmin';
+            tombol.href = tersedia ? '/daftar?paket=' + encodeURIComponent(nama) : linkAntre(nama);
+            tombol.textContent = tersedia ? 'Lanjut ke Pendaftaran' : 'Gabung Waiting List';
             modal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
             modal.querySelector('[data-tutup-detail].w-10').focus();
         }
@@ -913,7 +914,8 @@
                 const s = document.querySelector('[data-slot="' + nama + '"]');
                 if (s) { s.textContent = p ? teksSlot(p) : 'Sedang tutup'; s.className = 'text-xs font-bold mb-4 min-h-[1rem] ' + (!p || p.sisa === 0 ? 'text-red-700' : 'text-green-700'); }
                 const a = document.querySelector('[data-pilih="' + nama + '"]');
-                if (a && (!p || p.sisa === 0)) { a.textContent = !p ? 'Sedang Tutup' : 'Slot Penuh – Hubungi Elmin'; a.href = 'https://api.whatsapp.com/send/?phone=6287792299896&text=' + encodeURIComponent('Halo Elmin, saya ingin daftar tunggu ' + nama); a.classList.replace('bg-navy', 'bg-slate-500'); }
+                if (a && !p) { a.textContent = 'Sedang Tutup'; a.href = 'https://api.whatsapp.com/send/?phone=6287792299896&text=' + encodeURIComponent('Halo Elmin, saya ingin bertanya tentang ' + nama); a.classList.replace('bg-navy', 'bg-slate-500'); }
+                else if (a && p.sisa === 0) { a.innerHTML = '<i class="fa-regular fa-clock mr-1"></i> Gabung Waiting List'; a.href = linkAntre(nama); a.classList.replace('bg-navy', 'bg-orange'); }
             });
         }).catch(() => {});
     })();

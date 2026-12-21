@@ -21,8 +21,8 @@
 
 <main class="max-w-lg mx-auto px-4 py-8">
   <section id="form-wrap" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
-    <h1 class="text-2xl font-extrabold text-navy">Daftar Langganan</h1>
-    <p class="text-slate-600 text-sm mt-1 mb-6">Isi data di bawah. Detail pembayaran akan dikirim ke email Kakak.</p>
+    <h1 id="judul" class="text-2xl font-extrabold text-navy">Daftar Langganan</h1>
+    <p id="subjudul" class="text-slate-600 text-sm mt-1 mb-6">Isi data di bawah. Detail pembayaran akan dikirim ke email Kakak.</p>
 
     <form id="form" class="space-y-4" novalidate>
       <div>
@@ -38,13 +38,14 @@
         <label for="wa" class="block text-sm font-semibold text-slate-700 mb-1">Nomor WhatsApp</label>
         <input id="wa" name="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="081234567890" required class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-navy outline-none">
       </div>
-      <fieldset>
+      <div id="antre-info" hidden class="bg-orange/10 border border-orange/30 rounded-xl p-4 text-sm text-slate-700"></div>
+      <fieldset id="pilih-paket">
         <legend class="block text-sm font-semibold text-slate-700 mb-2">Pilih layanan <span class="font-normal text-slate-500">(boleh lebih dari satu)</span></legend>
         <div id="paket" class="grid grid-cols-2 gap-3">
           <p class="col-span-2 text-sm text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat daftar layanan...</p>
         </div>
       </fieldset>
-      <div class="flex justify-between items-center bg-slate-50 rounded-xl px-4 py-3"><span class="text-sm text-slate-600">Total per bulan</span><span id="total" class="text-lg font-extrabold text-navy">Rp0</span></div>
+      <div id="baris-total" class="flex justify-between items-center bg-slate-50 rounded-xl px-4 py-3"><span class="text-sm text-slate-600">Total per bulan</span><span id="total" class="text-lg font-extrabold text-navy">Rp0</span></div>
       <label class="flex items-start gap-3 text-sm text-slate-700">
         <input id="setuju" type="checkbox" class="mt-1 w-5 h-5 accent-[#08385B]">
         <span>Saya sudah membaca dan menyetujui <a href="/?tab=ketentuan" target="_blank" class="text-navy font-bold underline">Ketentuan Pengguna</a> Elcastment.</span>
@@ -52,6 +53,16 @@
       <p id="pesan" hidden></p>
       <button id="kirim" type="submit" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl hover:bg-[#05263f] transition">Daftar Sekarang</button>
     </form>
+  </section>
+
+  <section id="hasil-antre" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 text-center">
+    <div class="w-14 h-14 mx-auto rounded-full bg-orange/10 text-orange flex items-center justify-center text-2xl mb-3"><i class="fa-regular fa-clock"></i></div>
+    <h1 class="text-2xl font-extrabold text-navy">Kakak masuk waiting list!</h1>
+    <p class="text-slate-600 text-sm mt-2" id="antre-paket"></p>
+    <div class="bg-slate-50 rounded-xl p-4 mt-5"><p class="text-xs font-bold tracking-widest text-orange">URUTAN ANTREAN</p><p id="antre-urutan" class="text-4xl font-extrabold text-navy mt-1"></p></div>
+    <p class="text-sm text-slate-700 mt-5"><strong>Belum perlu membayar sekarang.</strong> Begitu grup baru siap atau ada slot kosong, Elmin mengirim email tagihan berisi QRIS ke email Kakak.</p>
+    <p class="text-xs text-slate-500 mt-4">Registration ID: <strong id="antre-id"></strong>. Email mungkin masuk ke folder spam.</p>
+    <a href="/" class="block w-full border-2 border-navy text-navy font-bold py-3 rounded-xl mt-6">Kembali ke Beranda</a>
   </section>
 
   <section id="hasil" hidden class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 text-center">
@@ -96,7 +107,7 @@
   const wadah = document.getElementById("paket");
   const pesan = document.getElementById("pesan");
   const dipilih = ELC.qs("paket").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
-  let PAKET = [];
+  let PAKET = [], ANTRE = null; // ANTRE = paket yang sedang diantre (mode waiting list)
   const hitungTotal = () => {
     const t = PAKET.filter((p) => (document.querySelector('input[name="paket"][value="' + CSS.escape(p.paket) + '"]') || {}).checked).reduce((a, p) => a + p.harga, 0);
     document.getElementById("total").textContent = ELC.rupiah(t);
@@ -112,7 +123,24 @@
       '<span class="absolute top-3 right-3 w-4 h-4 rounded border-2 border-slate-300 peer-checked-tanda"></span>' +
       '<span class="block font-bold text-navy">' + ELC.esc(p.paket) + '</span><span class="block text-sm text-slate-600">' + ELC.esc(ELC.rupiah(p.harga)) + ' / bulan</span>' +
       (p.penuh ? '<span class="block text-xs font-bold text-red-700 mt-1">Slot penuh</span>' : p.sisa ? '<span class="block text-xs font-bold text-green-700 mt-1">Sisa ' + p.sisa + ' slot</span>' : "") +
-      '</span></label>').join("");
+      '</span>' + (p.penuh ? '<a href="/daftar?tunggu=1&amp;paket=' + encodeURIComponent(p.paket) + '" class="block text-xs font-bold text-orange underline mt-1">Gabung waiting list</a>' : "") + '</label>').join("");
+    // Mode waiting list: ?tunggu=1&paket=X dan X memang penuh.
+    const target = ELC.qs("tunggu") === "1" && dipilih.length === 1 ? j.paket.find((p) => p.paket.toLowerCase() === dipilih[0]) : null;
+    if (target && target.penuh) {
+      ANTRE = target;
+      document.title = "Waiting List " + target.paket + " | Elcastment";
+      document.getElementById("judul").textContent = "Gabung Waiting List " + target.paket;
+      document.getElementById("subjudul").textContent = "Slot " + target.paket + " sedang penuh. Daftar gratis untuk antre, tagihan baru dikirim saat grup baru dibuka.";
+      const info = document.getElementById("antre-info");
+      info.innerHTML = "<strong>" + ELC.esc(target.paket) + "</strong> · " + ELC.esc(ELC.rupiah(target.harga)) + " / bulan<br>" +
+        (target.antre ? target.antre + (target.kuota ? " dari " + target.kuota : "") + " orang sudah menunggu. Kakak akan di urutan ke-" + (target.antre + 1) + "."
+                      : "Kakak akan menjadi orang pertama di antrean.") +
+        (target.kuota ? " Grup baru dibuka setelah antrean mencapai " + target.kuota + " orang." : "");
+      info.hidden = false;
+      document.getElementById("pilih-paket").hidden = true;
+      document.getElementById("baris-total").hidden = true;
+      document.getElementById("kirim").textContent = "Gabung Waiting List";
+    }
     wadah.querySelectorAll('input[name="paket"]').forEach((c) => c.addEventListener("change", hitungTotal));
     hitungTotal();
     if (!j.paket.length) wadah.innerHTML = '<p class="col-span-2 text-sm text-slate-600">Belum ada layanan yang dibuka. Silakan hubungi Elmin.</p>';
@@ -124,15 +152,23 @@
     ev.preventDefault();
     ELC.pesan(pesan, "");
     const f = ev.target;
-    const paket = Array.from(f.querySelectorAll('input[name="paket"]:checked')).map((c) => c.value);
+    const paket = ANTRE ? [ANTRE.paket] : Array.from(f.querySelectorAll('input[name="paket"]:checked')).map((c) => c.value);
     if (!f.nama.value.trim() || !f.email.value.trim() || !f.wa.value.trim()) return ELC.pesan(pesan, "Mohon lengkapi nama, email, dan nomor WhatsApp.");
     if (!paket.length) return ELC.pesan(pesan, "Pilih minimal satu layanan.");
     if (!document.getElementById("setuju").checked) return ELC.pesan(pesan, "Mohon setujui Ketentuan Pengguna terlebih dahulu.");
     const btn = document.getElementById("kirim");
     ELC.sibuk(btn, true, "Mengirim...");
     try {
-      const r = await ELC.api("/api/daftar", { nama: f.nama.value, email: f.email.value, wa: f.wa.value, paket });
+      const r = await ELC.api("/api/daftar", { nama: f.nama.value, email: f.email.value, wa: f.wa.value, paket, tunggu: !!ANTRE });
       document.getElementById("form-wrap").hidden = true;
+      if (r.antre) {
+        document.getElementById("hasil-antre").hidden = false;
+        document.getElementById("antre-paket").textContent = r.paket + " · " + ELC.rupiah(r.harga) + " / bulan" + (r.emailTerkirim ? ". Konfirmasi sudah dikirim ke " + f.email.value.trim() + "." : "");
+        document.getElementById("antre-urutan").textContent = r.urutan + (r.kuota ? " / " + r.kuota : "");
+        document.getElementById("antre-id").textContent = r.regId;
+        window.scrollTo({ top: 0 });
+        return;
+      }
       document.getElementById("hasil").hidden = false;
       document.getElementById("hasil-id").textContent = r.regId;
       document.getElementById("hasil-rincian").innerHTML = r.rincian.map((x) =>

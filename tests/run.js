@@ -1114,6 +1114,72 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     ok(r.json.hasil.some((x) => x.id === "EL0024" && x.durasi === 1), "kode unik mati: cocok dengan harga saja");
   });
 
+  await test("53 Waiting list: penuh -> antre gratis, Telegram n/kuota & 🎉; Buka Grup Baru (slot +kuota, tagihan, slot dipesan); slot kosong -> 🔔 & tawarkan", async () => {
+    const E = dunia({ kodeUnik: "Ya" });
+    const harga = E.sheet("onb", "Paket_Pricing").rows;
+    const iAM = harga.findIndex((r) => r[0] === "Apple Music");
+    harga[iAM][4] = 50;
+    const s0 = (await E.panggil("paket")).json.paket.find((p) => p.paket === "Apple Music");
+    const terpakai = 50 - s0.sisa;
+    harga[iAM][4] = terpakai; harga[iAM][10] = 2; // penuh, kuota grup 2
+    let pk = (await E.panggil("paket")).json.paket.find((p) => p.paket === "Apple Music");
+    eq(pk.sisa, 0); eq(pk.penuh, true); eq(pk.kuota, 2); eq(pk.antre, 0);
+    let r = await E.panggil("daftar", { body: { nama: "Ani", email: "ani@mail.test", wa: "081111111111", paket: ["Apple Music"] } });
+    eq(r.statusCode, 400); ok(/waiting list/i.test(r.json.error), r.json.error);
+    r = await E.panggil("daftar", { body: { nama: "Ani", email: "ani@mail.test", wa: "081111111111", paket: ["Apple Music"], tunggu: true } });
+    eq(r.statusCode, 200, r.body); eq(r.json.antre, true); eq(r.json.urutan, 1); eq(r.json.kuota, 2);
+    const idAni = r.json.regId;
+    let baris = E.sheet("onb", "Onboarding_Master").rows.find((x) => x[0] === idAni);
+    eq(baris[5], "Waiting List"); eq(baris[4], "Apple Music");
+    ok(/Waiting List Apple Music/.test(E.email[E.email.length - 1].subject)); ok(/Belum perlu membayar|belum perlu membayar/.test(E.email[E.email.length - 1].html));
+    ok(/^🕒 Waiting list Apple Music: 1\/2 orang/.test(E.telegram.slice(-1)[0].text), E.telegram.slice(-1)[0].text);
+    eq((await E.panggil("daftar", { body: { nama: "Ani", email: "ani@mail.test", wa: "081111111111", paket: ["Apple Music"], tunggu: true } })).statusCode, 409, "email sama tidak dobel");
+    r = await E.panggil("daftar", { body: { nama: "Bayu", email: "bayu@mail.test", wa: "082222222222", paket: ["Apple Music"], tunggu: true } });
+    eq(r.json.urutan, 2);
+    ok(/^🎉 Waiting list Apple Music sudah 2\/2 orang!/.test(E.telegram.slice(-1)[0].text), E.telegram.slice(-1)[0].text);
+    r = await E.panggil("daftar", { body: { nama: "Citra", email: "citra@mail.test", wa: "083333333333", paket: ["Apple Music"], tunggu: true } });
+    eq(r.json.urutan, 3); const idCitra = r.json.regId;
+    pk = (await E.panggil("paket")).json.paket.find((p) => p.paket === "Apple Music");
+    eq(pk.antre, 3); eq(pk.sisa, 0, "antrean tidak memakan slot");
+    r = await E.panggil("konfirmasi", { query: { id: idAni } });
+    eq(r.json.status, "Waiting List"); eq(r.json.urutan, 1); eq(r.json.qris, "", "belum ada QR untuk yang antre");
+    // tunggu=1 tapi ternyata ada slot -> daftar biasa
+    r = await E.panggil("daftar", { body: { nama: "Dodi", email: "dodi@mail.test", wa: "084444444444", paket: ["Spotify"], tunggu: true } });
+    ok(!r.json.antre && r.json.qris, "slot tersedia -> pendaftaran biasa");
+
+    await E.masuk("admin@elc.test");
+    let j = (await E.panggil("admin")).json;
+    eq(JSON.stringify(j.antrean.find((a) => a.paket === "Apple Music")), JSON.stringify({ paket: "Apple Music", antre: 3, kuota: 2, sisa: 0, kapasitas: terpakai }));
+    ok(j.pendaftar.some((x) => x.id === idAni && x.status === "Waiting List"));
+    eq((await E.panggil("admin", { body: { aksi: "tawarkan_antre", paket: "Apple Music" } })).statusCode, 400, "belum ada slot kosong");
+    const nEmail = E.email.length;
+    r = await E.panggil("admin", { body: { aksi: "buka_grup", paket: "Apple Music" } });
+    eq(r.statusCode, 200, r.body); ok(/2 orang dikirimi tagihan/.test(r.json.pesan) && /Masih 1 orang di waiting list/.test(r.json.pesan), r.json.pesan);
+    eq(E.sheet("onb", "Paket_Pricing").rows[iAM][4], terpakai + 2, "kapasitas +kuota");
+    const om = E.sheet("onb", "Onboarding_Master").rows;
+    const ani = om.find((x) => x[0] === idAni);
+    eq(ani[5], "Pending"); ok(/^\[ANTREAN\] grup baru /.test(ani[8]), ani[8]);
+    eq(om.find((x) => x[0] === idCitra)[5], "Waiting List", "urutan ke-3 tetap antre");
+    eq(E.email.length, nEmail + 2); ok(E.email.slice(-2).every((m) => /Slot Apple Music siap/.test(m.subject) && /QRIS/.test(m.html)));
+    ok(/^✅ Grup baru Apple Music dibuka \(2 orang\)/.test(E.telegram.slice(-1)[0].text));
+    pk = (await E.panggil("paket")).json.paket.find((p) => p.paket === "Apple Music");
+    eq(pk.sisa, 0, "slot grup baru dipesan untuk yang ditawari"); eq(pk.antre, 1);
+    eq((await E.panggil("konfirmasi", { query: { id: idAni } })).json.status, "Pending");
+    // slot kosong: EL018 (Apple Music) berhenti -> Telegram 🔔, lalu tawarkan ke Citra
+    const nTg = E.telegram.length;
+    r = await E.panggil("admin", { body: { aksi: "status", baris: 3, id: "EL018", status: "Inactive" } });
+    eq(r.statusCode, 200, r.body);
+    ok(E.telegram.slice(nTg).some((t) => /^🔔 Ada 1 slot kosong di Apple Music, sementara 1 orang di waiting list/.test(t.text)), JSON.stringify(E.telegram.slice(nTg).map((t) => t.text)));
+    r = await E.panggil("admin", { body: { aksi: "tawarkan_antre", paket: "Apple Music" } });
+    eq(r.statusCode, 200, r.body); ok(/Citra/.test(r.json.pesan));
+    eq(E.sheet("onb", "Onboarding_Master").rows.find((x) => x[0] === idCitra)[5], "Pending");
+    eq((await E.panggil("admin", { body: { aksi: "buka_grup", paket: "Apple Music" } })).statusCode, 400, "antrean kosong");
+    // kuota bisa diatur dari form layanan
+    r = await E.panggil("admin", { body: { aksi: "layanan", baris: iAM + 1, paket: "Apple Music", harga: "25000", slot: String(terpakai + 2), kuota: "6", template: {} } });
+    eq(r.statusCode, 200, r.body); eq(E.sheet("onb", "Paket_Pricing").rows[iAM][10], 6);
+    eq((await E.panggil("admin", { body: { aksi: "layanan", baris: iAM + 1, paket: "Apple Music", harga: "25000", kuota: "x", template: {} } })).statusCode, 400);
+  });
+
   await test("26 Logout menghapus cookie", async () => {
     const E = dunia();
     await E.masuk("rio@mail.test");
