@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Konfirmasi Pembayaran | Elcastment</title>
+<title>Bayar Tagihan | Elcastment</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -20,7 +20,7 @@
 
 <main class="max-w-lg mx-auto px-4 py-8 space-y-4">
   <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-    <h1 class="text-2xl font-extrabold text-navy">Konfirmasi Pembayaran</h1>
+    <h1 class="text-2xl font-extrabold text-navy">Bayar Tagihan</h1>
     <p class="text-slate-600 text-sm mt-1 mb-4">Masukkan <strong>User ID</strong> (contoh EL0024) atau <strong>Registration ID</strong> dari email.</p>
     <form id="cari" class="flex gap-2">
       <label for="id" class="sr-only">User ID atau Registration ID</label>
@@ -63,8 +63,7 @@
     </div>
 
     <p id="pesan" hidden class="mt-4"></p>
-    <button id="btn-bayar" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-5 hover:bg-[#05263f]">Saya Sudah Bayar</button>
-    <p class="text-xs text-slate-500 text-center mt-3">Tekan setelah pembayaran selesai. Elmin memverifikasi maks. 1x24 jam.</p>
+    <p class="text-sm text-slate-600 text-center mt-4 bg-slate-50 rounded-xl px-3 py-3"><i class="fa-regular fa-circle-check text-emerald-600 mr-1"></i>Tidak perlu konfirmasi. Setelah membayar, Elmin memverifikasi pembayaran Kakak (maks. 1x24 jam) dan e-receipt dikirim ke email.</p>
     </div>
   </section>
 
@@ -125,11 +124,9 @@
       let catatan = "";
       if (data.pending) catatan = "Konfirmasi sebelumnya masih menunggu verifikasi Elmin.";
       else if (data.tipe === "pelanggan" && data.jatuhTempo) catatan = "Tagihan sudah jatuh tempo. Mohon segera dibayar agar layanan tidak ditangguhkan.";
-      else if (data.status === "Approved") catatan = "Layanan sudah aktif. Tidak perlu konfirmasi lagi.";
-      else if (data.status === "Payment Confirmed") catatan = "Konfirmasi Kakak sudah diterima dan sedang diproses.";
+      else if (data.status === "Approved") catatan = "Layanan sudah aktif.";
+      else if (data.status === "Payment Confirmed") catatan = "Pembayaran Kakak sudah diterima dan sedang diproses.";
       ELC.pesan($("i-tempo"), catatan, data.tipe === "pelanggan" && data.jatuhTempo && !data.pending ? "err" : "info");
-      $("btn-bayar").disabled = data.status === "Approved" || data.status === "Inactive";
-      $("btn-bayar").classList.toggle("opacity-50", $("btn-bayar").disabled);
       $("info").hidden = false;
       if (!kembali) history.replaceState(null, "", "/konfirmasi?id=" + encodeURIComponent(data.id));
     } catch (e) {
@@ -138,23 +135,6 @@
   }
 
   $("cari").addEventListener("submit", (ev) => { ev.preventDefault(); cari($("id").value.trim()); });
-
-  $("btn-bayar").addEventListener("click", async () => {
-    ELC.pesan($("pesan"), "");
-    const teks = data.tipe === "pelanggan"
-      ? "Konfirmasi pembayaran " + durasi + " bulan sebesar " + ELC.rupiah(data.harga * durasi) + " untuk " + data.id + "?"
-      : "Konfirmasi pembayaran " + ELC.rupiah(data.harga) + " untuk pendaftaran " + data.id + "?";
-    if (!confirm(teks)) return;
-    ELC.sibuk($("btn-bayar"), true, "Mengirim...");
-    try {
-      const r = await ELC.api("/api/konfirmasi", { id: data.id, durasi });
-      $("info").hidden = true;
-      $("selesai-teks").textContent = r.pesan;
-      $("selesai").hidden = false;
-    } catch (e) {
-      ELC.pesan($("pesan"), e.message);
-    } finally { ELC.sibuk($("btn-bayar"), false); }
-  });
 
   const kembali = ELC.pesanKembaliBayar();
   if (kembali) ELC.pesan($("kembali-bayar"), kembali[1], kembali[0]);

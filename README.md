@@ -29,6 +29,13 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.6: Tanpa tombol konfirmasi (kode unik + cek manual admin)
+- Tombol "Saya Sudah Bayar" / "KONFIRMASI SUDAH BAYAR" dihapus dari halaman Bayar Tagihan (/konfirmasi), Akun → Bayar, hasil Daftar, dan semua email (web & GAS). Penggantinya catatan "Tidak perlu konfirmasi, Elmin memverifikasi maks. 1x24 jam".
+- Teks kode unik: "Sudah termasuk kode unik RpX agar pembayaran Kakak mudah dicocokkan dan Kakak tidak perlu konfirmasi manual lagi."
+- Pesan WA pengingat tidak lagi meminta konfirmasi ("Jika Kakak sudah bayar, abaikan pesan ini ya Kak, Elmin segera memverifikasinya.").
+- Admin → Verifikasi → **Cocokkan pembayaran**: ketik nominal dari GoPay Merchant (mis. 135024) untuk melihat pelanggan dan durasinya (EL0024, 3 bulan), lalu satu tombol verifikasi + e-receipt. Pendaftar dikenali dari total + kode Registration ID.
+- Midtrans tetap ada dan bisa dinyalakan/dimatikan di Admin → Pengaturan. `/api/konfirmasi` (POST) tetap ada untuk data lama.
+
 ## Revisi V2.5: Kredit pengembang
 - Footer semua halaman: "© <tahun berjalan> Elcastment · Elmirats Broadcast & Entertainment. All rights reserved." dan "Dikembangkan oleh Elmirats Technology & Innovation Center (Eltic)". Kredit ini tidak dimasukkan ke email pelanggan.
 - Footer Beranda: alamat Kantor Operasional (Jl. Mampang Prapatan XVI, Tegal Parang, Mampang Prapatan, Jakarta Selatan 12790) di bawah Kantor Pusat.

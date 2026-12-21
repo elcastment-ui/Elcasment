@@ -247,7 +247,38 @@
   }
 
   // ======================================================== Verifikasi
+  // Cocokkan nominal dari notifikasi GoPay Merchant -> pelanggan & durasi (kode unik).
   function renderVerifikasi() {
+    renderVerifikasiInti();
+    const el = document.querySelector('[data-panel="verifikasi"]');
+    el.insertAdjacentHTML("afterbegin", '<form id="cari-nominal" class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Cocokkan pembayaran</h2>' +
+      '<p class="text-sm text-slate-600 mt-1 mb-3">Ketik nominal yang masuk di GoPay Merchant. Dari kode unik, sistem menunjukkan siapa yang membayar dan untuk berapa bulan.</p>' +
+      '<div class="flex gap-2"><input id="cn-nominal" inputmode="numeric" placeholder="mis. 45024" class="' + inp + '" aria-label="Nominal diterima"><button class="bg-navy text-white font-bold px-4 rounded-xl">Cari</button></div>' +
+      '<div id="cn-hasil" class="mt-3 space-y-2"></div></form>');
+    $("cari-nominal").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const wadah = $("cn-hasil"), tombol = $("cari-nominal").querySelector("button");
+      ELC.sibuk(tombol, true, "...");
+      try {
+        const r = await ELC.api("/api/admin", { aksi: "cari_nominal", nominal: $("cn-nominal").value });
+        CARI = r.hasil;
+        wadah.innerHTML = r.hasil.length ? r.hasil.map((h, i) => '<div class="border border-slate-200 rounded-xl p-3 text-sm">' +
+          (h.tipe === "pelanggan"
+            ? '<p><b>' + E(h.id) + "</b> · " + E(h.nama) + " · " + E(h.paket) + '</p><p class="text-slate-600 mt-0.5">' + h.durasi + " bln × " + E(ELC.rupiah(h.harga)) + " + kode " + h.kode + " · Paid Until " + E(h.paidUntil) + " → <b>" + E(h.sampai) + "</b>" + (h.status === "Suspend" ? " · status Suspend akan diaktifkan" : "") + "</p>" +
+              '<button type="button" data-cn="' + i + '" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl mt-2">Verifikasi ' + h.durasi + " bulan &amp; kirim e-receipt</button>"
+            : '<p><b>Pendaftar ' + E(h.id) + "</b> · " + E(h.nama) + " · " + E(h.paket) + '</p><p class="text-slate-600 mt-0.5">' + E(ELC.rupiah(h.total)) + " + kode " + h.kode + '. Isi link/akun lalu aktifkan di tab Pendaftar.</p><button type="button" data-tab-ke="pendaftar" class="w-full border-2 border-navy text-navy font-bold py-2.5 rounded-xl mt-2">Buka Pendaftar</button>') +
+          "</div>").join("") : '<p class="text-sm text-slate-600">' + E(r.pesan) + "</p>";
+        wadah.querySelectorAll("[data-cn]").forEach((b) => b.onclick = () => {
+          const h = CARI[b.dataset.cn];
+          aksi(b, { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: h.durasi, catatan: "Cocok nominal " + r.nominal, aktifkan: h.status === "Suspend" },
+            "Verifikasi " + h.id + " (" + h.nama + ") " + h.durasi + " bulan?\nPaid Until baru: " + h.sampai + "\nE-receipt dikirim ke pelanggan.");
+        });
+      } catch (e) { wadah.innerHTML = ""; ELC.pesan($("galat"), e.message); }
+      finally { ELC.sibuk(tombol, false); }
+    };
+  }
+  let CARI = [];
+  function renderVerifikasiInti() {
     const el = document.querySelector('[data-panel="verifikasi"]');
     const lama = D.verifikasiLama.length ? '<details class="bg-white rounded-2xl border border-slate-100 p-4 text-sm"><summary class="cursor-pointer font-semibold text-slate-600">' + D.verifikasiLama.length +
       ' konfirmasi lama disembunyikan (sudah lunas)</summary><ul class="mt-2 space-y-1.5 text-slate-600">' + D.verifikasiLama.map((v) => "<li>" + E(v.id + " · " + v.nama + " · " + v.waktu + " — " + v.alasan) + "</li>").join("") +
@@ -594,7 +625,7 @@
       '<div class="flex items-center gap-3 mt-3"><img src="/api/qris?n=25000" alt="Contoh QRIS dinamis Rp25.000" class="w-28 h-28 border border-slate-200 rounded-xl"><p class="text-xs text-slate-500">Contoh: QR untuk Rp25.000. Coba scan dengan aplikasi bank/e-wallet (tidak perlu dibayar) untuk memastikan nominal muncul.</p></div>' +
       '<button id="qris-dinamis" class="w-full font-bold py-2.5 rounded-xl mt-3 ' + (p.qrisDinamis ? "border-2 border-slate-300 text-slate-700" : "bg-navy text-white") + '">' + (p.qrisDinamis ? "Nonaktifkan, pakai QRIS statis" : "Aktifkan QRIS dinamis") + "</button></div>" +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><h2 class="font-bold text-navy">Kode unik</h2>' +
-      '<p class="text-sm text-slate-600 mt-1">Nominal transfer ditambah angka dari User ID (EL0024 → +Rp24, jadi Rp45.024) supaya pembayaran mudah dicocokkan di mutasi. Untuk pendaftar baru, angkanya dari Registration ID. Yang dicatat di riwayat & invoice tetap harga tagihan.</p>' +
+      '<p class="text-sm text-slate-600 mt-1">Nominal transfer ditambah angka dari User ID (EL0024 → +Rp24, jadi Rp45.024) supaya pembayaran mudah dicocokkan di mutasi. Untuk pendaftar baru, angkanya dari Registration ID. Yang dicatat di riwayat & invoice tetap harga tagihan. <b>Karena pelanggan tidak lagi menekan konfirmasi, sebaiknya tetap aktif</b>, lalu cocokkan pembayaran di tab Verifikasi → Cocokkan pembayaran.</p>' +
       '<p class="mt-3 text-sm">Status: <b class="' + (p.kodeUnik ? "text-emerald-700" : "text-slate-600") + '">' + (p.kodeUnik ? "Aktif" : "Nonaktif") + "</b></p>" +
       '<button id="kode-unik" class="w-full font-bold py-2.5 rounded-xl mt-3 ' + (p.kodeUnik ? "border-2 border-slate-300 text-slate-700" : "bg-navy text-white") + '">' + (p.kodeUnik ? "Nonaktifkan kode unik" : "Aktifkan kode unik") + "</button></div>" +
       kartuMidtrans(p.midtrans) +

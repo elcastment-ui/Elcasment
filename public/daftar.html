@@ -77,11 +77,10 @@
     </div>
 
     <ol class="text-left text-sm text-slate-700 mt-6 space-y-2 list-decimal pl-5">
-      <li>Bayar sesuai total di atas lewat QRIS.</li>
-      <li>Tekan <strong>Saya Sudah Bayar</strong> di bawah (atau tombol di email).</li>
-      <li>Elmin memverifikasi lalu mengirim detail akses ke email Kakak.</li>
+      <li>Bayar <strong>tepat</strong> sesuai nominal di atas lewat QRIS (sudah termasuk kode unik).</li>
+      <li>Tidak perlu konfirmasi. Elmin mencocokkan pembayaran Kakak dari kode unik.</li>
+      <li>Setelah diverifikasi (maks. 1x24 jam), detail akses dikirim ke email Kakak.</li>
     </ol>
-    <a id="ke-konfirmasi" href="/konfirmasi" class="block w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-6 hover:bg-[#05263f] transition">Saya Sudah Bayar</a>
     </div>
     <p class="text-xs text-slate-500 mt-3">Simpan Registration ID ini. Email mungkin masuk ke folder spam.</p>
   </section>
@@ -143,7 +142,6 @@
         ? "Rincian pembayaran juga sudah dikirim ke " + f.email.value.trim() + "."
         : "Email rincian belum berhasil terkirim, tapi data Kakak sudah tersimpan. Elmin akan menghubungi lewat WhatsApp.";
       if (r.qris) ELC.qris(document.getElementById("qris"), document.getElementById("qris-ket"), /\/api\/qris\?n=/.test(r.qris), r.harga, r.qris, r.kode); else document.getElementById("qris-wrap").hidden = true;
-      document.getElementById("ke-konfirmasi").href = "/konfirmasi?id=" + encodeURIComponent(r.regId);
       const bayar = r.bayar || { midtrans: false, qrisManual: true };
       ELC.bayarOtomatis(document.getElementById("otomatis"), { id: r.regId, durasi: () => 1, tagihan: () => r.harga, bayar, pendaftar: true });
       document.getElementById("manual-wrap").hidden = bayar.midtrans && !bayar.qrisManual;

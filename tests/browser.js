@@ -115,22 +115,25 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.waitForSelector("#hasil:not([hidden])");
     const id = await page.textContent("#hasil-id");
     ok(/^ELREG-/.test(id), id);
-    ok((await page.getAttribute("#ke-konfirmasi", "href")) === "/konfirmasi?id=" + id);
+    ok((await page.locator("#ke-konfirmasi").count()) === 0, "tidak ada tombol Saya Sudah Bayar");
+    ok(/Tidak perlu konfirmasi/.test(await page.textContent("#hasil")), "langkah tanpa konfirmasi");
     ok(/Spotify/.test(await page.textContent("#hasil-rincian")) && /Apple Music/.test(await page.textContent("#hasil-rincian")) && (await page.textContent("#hasil-harga")) === "Rp45.000");
     ok(surat.some((s) => s.to === "budi@mail.test"), "email tagihan");
   });
 
-  await langkah("Konfirmasi pelanggan: pilih 3 bulan -> total Rp75.000 -> terkirim", async () => {
+  await langkah("Bayar Tagihan pelanggan: pilih 3 bulan -> total Rp75.000, QR + kode unik, tanpa tombol konfirmasi", async () => {
     await page.goto(B + "/konfirmasi?id=el018");
     await page.waitForSelector("#info:not([hidden])");
     await page.click('#durasi button[data-d="3"]');
     ok((await page.textContent("#i-total")) === "Rp75.000", await page.textContent("#i-total"));
     await page.waitForFunction(() => /\/api\/qris\?n=75018$/.test(document.getElementById("qris").src) && document.getElementById("qris").naturalWidth > 0);
-    ok(/Nominal Rp75\.018 sudah terisi otomatis saat discan \(termasuk kode unik Rp18\)/.test(await page.textContent("#qris-ket")), "keterangan nominal QRIS");
-    await page.locator("#qris-wrap").screenshot({ path: "/tmp/konfirmasi-qris.png" });
-    await page.click("#btn-bayar");
-    await page.waitForSelector("#selesai:not([hidden])");
-    ok(/3 bulan/.test(await page.textContent("#selesai-teks")));
+    ok(/Nominal Rp75\.018 sudah terisi otomatis saat discan \(termasuk kode unik Rp18\), jadi Kakak tidak perlu konfirmasi manual lagi/.test(await page.textContent("#qris-ket")), "keterangan nominal QRIS");
+    ok((await page.locator("#btn-bayar").count()) === 0 && /Tidak perlu konfirmasi/.test(await page.textContent("#info")), "tanpa tombol konfirmasi");
+    ok((await page.textContent("h1")) === "Bayar Tagihan");
+    await page.locator("#info").screenshot({ path: "/tmp/bayar-tagihan.png" });
+    // Langkah admin berikutnya memakai konfirmasi lama yang masih bisa ada di sheet: buat lewat API (endpoint tetap ada untuk data lama).
+    const r = await page.evaluate(() => fetch("/api/konfirmasi", { method: "POST", headers: { "content-type": "application/json", "x-elcastment": "1" }, body: JSON.stringify({ id: "EL018", durasi: 3 }) }).then((x) => x.json()));
+    ok(r.ok, JSON.stringify(r));
   });
 
   await langkah("Masuk (OTP) sebagai pelanggan -> /akun: kartu layanan, riwayat, keluar", async () => {

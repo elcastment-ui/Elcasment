@@ -69,7 +69,7 @@
       link("/", "Beranda", "beranda") +
       (sesi.masuk ? link("/akun", "Akun Saya", "akun") + (sesi.admin ? link("/admin", "Admin", "admin") : "") +
                     '<button type="button" data-elc-keluar class="ml-1 px-3 py-2 rounded-lg text-red-700 hover:bg-red-50 flex items-center gap-1.5 whitespace-nowrap" aria-label="Keluar dari akun ' + ELC.esc(sesi.email) + '"><i class="fa-solid fa-right-from-bracket"></i><span>Keluar</span></button>'
-                  : link("/konfirmasi", "Konfirmasi Bayar", "konfirmasi") + link("/masuk", "Masuk", "masuk")) +
+                  : link("/konfirmasi", "Bayar Tagihan", "konfirmasi") + link("/masuk", "Masuk", "masuk")) +
       "</nav></div></header>";
     const keluar = el.querySelector("[data-elc-keluar]");
     if (keluar) keluar.onclick = ELC.keluar;
@@ -81,10 +81,10 @@
   ELC.qris = (img, ket, dinamis, tagihan, cadangan, kode) => {
     kode = Number(kode) || 0;
     const nominal = tagihan + kode, pakai = dinamis && nominal >= 1000;
-    const statis = () => { if (ket) { ket.hidden = !kode; ket.textContent = kode ? "Mohon bayar tepat " + ELC.rupiah(nominal) + " (termasuk kode unik Rp" + kode + ")." : ""; } };
+    const statis = () => { if (ket) { ket.hidden = !kode; ket.textContent = kode ? "Mohon bayar tepat " + ELC.rupiah(nominal) + " (termasuk kode unik Rp" + kode + ") agar pembayaran Kakak mudah dicocokkan dan Kakak tidak perlu konfirmasi manual lagi." : ""; } };
     img.onerror = function () { this.onerror = null; this.src = "/assets/img/qris.png"; statis(); };
     img.src = pakai ? "/api/qris?n=" + Math.round(nominal) : (cadangan || "/assets/img/qris.png");
-    if (pakai && ket) { ket.hidden = false; ket.textContent = "Nominal " + ELC.rupiah(nominal) + " sudah terisi otomatis saat discan" + (kode ? " (termasuk kode unik Rp" + kode + ")." : "."); }
+    if (pakai && ket) { ket.hidden = false; ket.textContent = "Nominal " + ELC.rupiah(nominal) + " sudah terisi otomatis saat discan" + (kode ? " (termasuk kode unik Rp" + kode + "), jadi Kakak tidak perlu konfirmasi manual lagi." : "."); }
     else statis();
   };
   // Tombol pembayaran otomatis Midtrans. o = { id, durasi(): number, tagihan(): number, bayar: {midtrans, biayaVA}, pendaftar }

@@ -18,7 +18,7 @@
           <tr style="border-top: 1px dashed #cbd5e0;"><td style="padding: 10px 0 0 0; color: #222222; font-weight: bold;">Total Tagihan</td><td style="padding: 10px 0 0 0; text-align: right; font-weight: bold; color: #08385B; font-size: 16px;">Rp <?= Number(harga).toLocaleString("id-ID") ?></td></tr>
           <? if (!(typeof linkBayar !== "undefined" && linkBayar) && typeof kodeUnik !== "undefined" && kodeUnik) { ?>
           <tr><td style="padding: 8px 0 0 0; color: #b45309; font-weight: bold;">Nominal Transfer</td><td style="padding: 8px 0 0 0; text-align: right; font-weight: bold; color: #b45309; font-size: 16px;"><?= nominalBayar ?></td></tr>
-          <tr><td colspan="2" style="padding: 2px 0 0 0; font-size: 12px; color: #666666;">Sudah termasuk kode unik Rp<?= kodeUnik ?> agar pembayaran Kakak mudah dicocokkan.</td></tr>
+          <tr><td colspan="2" style="padding: 2px 0 0 0; font-size: 12px; color: #666666;">Sudah termasuk kode unik Rp<?= kodeUnik ?> agar pembayaran Kakak mudah dicocokkan dan Kakak tidak perlu konfirmasi manual lagi.</td></tr>
           <? } ?>
         </table>
       </div>
@@ -33,14 +33,14 @@
       <? if (typeof tampilQris === "undefined" || tampilQris) { ?>
       <div style="text-align: center; background: #fffdf5; border: 1px solid #fce7cc; border-radius: 8px; padding: 20px; margin: 25px 0;">
         <p style="margin: 0 0 10px 0; font-weight: bold; color: #F18613; font-size: 13px;"><?= (typeof linkBayar !== "undefined" && linkBayar) ? "ATAU BAYAR MANUAL VIA QRIS" : "QRIS PEMBAYARAN" ?></p>
-        <? if ((typeof linkBayar !== "undefined" && linkBayar) && typeof kodeUnik !== "undefined" && kodeUnik) { ?><p style="margin: 0 0 10px 0; font-size: 12px; color: #b45309;">Transfer tepat <strong><?= nominalBayar ?></strong> (termasuk kode unik Rp<?= kodeUnik ?>), lalu tekan Konfirmasi.</p><? } ?>
+        <? if ((typeof linkBayar !== "undefined" && linkBayar) && typeof kodeUnik !== "undefined" && kodeUnik) { ?><p style="margin: 0 0 10px 0; font-size: 12px; color: #b45309;">Transfer tepat <strong><?= nominalBayar ?></strong> (termasuk kode unik Rp<?= kodeUnik ?>). Kakak tidak perlu konfirmasi manual lagi.</p><? } ?>
         <div style="background: white; display: inline-block; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px;">
           <img src="<?= qris ?>" alt="QRIS Elcastment" style="width: 240px; max-width: 100%; height: auto; display: block;">
         </div>
       </div>
       
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="<?= linkKonfirmasi ?>" style="background: #08385B; color: #ffffff; text-decoration: none; padding: 14px 40px; border-radius: 8px; font-weight: bold; font-size: 15px; display: inline-block; border: 1px solid #F18613;">KONFIRMASI SUDAH BAYAR</a>
+      <div style="text-align: center; margin: 20px 0 30px 0;">
+        <p style="margin: 0; font-size: 13px; color: #475569;">Setelah membayar, Elmin memverifikasi pembayaran Kakak (maks. 1x24 jam) dan e-receipt dikirim ke email ini.</p>
       </div>
       <? } ?>
       <div style="text-align: center; margin: 0 0 20px 0;">

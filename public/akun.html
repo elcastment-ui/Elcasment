@@ -61,14 +61,14 @@
       <p class="text-xs text-slate-600 mt-2">a.n. <strong>ELCASTMENT DIGITAL</strong> · NMID ID1024335066766</p>
         </div>
         <p id="b-pesan" hidden class="mt-4"></p>
-        <button id="b-kirim" class="w-full bg-navy text-white font-bold py-3.5 rounded-xl mt-5 hover:bg-[#05263f]">Saya Sudah Bayar</button>
+        <p class="text-sm text-slate-600 text-center mt-4 bg-slate-50 rounded-xl px-3 py-3"><i class="fa-regular fa-circle-check text-emerald-600 mr-1"></i>Tidak perlu konfirmasi. Setelah membayar, Elmin memverifikasi pembayaran Kakak (maks. 1x24 jam) dan e-receipt dikirim ke email.</p>
         </div>
       </div>
     </section>
 
     <section data-panel="riwayat" class="panel space-y-4" hidden>
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-        <h2 class="text-lg font-extrabold text-navy mb-3">Konfirmasi Pembayaran</h2>
+        <h2 class="text-lg font-extrabold text-navy mb-3">Status Pembayaran</h2>
         <div id="r-filter" class="flex flex-wrap gap-2 mb-2" role="group" aria-label="Filter status konfirmasi"></div>
         <div id="r-konf" class="divide-y divide-slate-100"></div>
       </div>
@@ -164,7 +164,7 @@
       html += '<article class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5"><div class="flex items-start justify-between gap-3"><div>' +
         '<h2 class="text-lg font-extrabold text-navy">' + ELC.esc(r.paket) + '</h2><p class="text-xs text-slate-500">Pendaftaran ' + ELC.esc(r.id) + "</p></div>" + ELC.badge(r.status) + "</div>" +
         (r.status === "Pending"
-          ? '<p class="text-sm text-slate-600 mt-3">Selesaikan pembayaran lalu konfirmasi agar akun segera diaktifkan.</p><a href="/konfirmasi?id=' + encodeURIComponent(r.id) + '" class="block text-center mt-4 bg-navy text-white font-bold py-3 rounded-xl">Konfirmasi Pembayaran</a>'
+          ? '<p class="text-sm text-slate-600 mt-3">Selesaikan pembayaran sesuai nominal (termasuk kode unik). Tidak perlu konfirmasi, Elmin segera memverifikasi dan mengirim akses.</p><a href="/konfirmasi?id=' + encodeURIComponent(r.id) + '" class="block text-center mt-4 bg-navy text-white font-bold py-3 rounded-xl">Lihat Tagihan &amp; QRIS</a>'
           : '<p class="text-sm text-slate-600 mt-3">Pembayaran sudah dikonfirmasi. Elmin sedang menyiapkan akses Kakak.</p>') + "</article>";
     });
     D.layanan.forEach((l) => { html += kartuLayanan(l); });
@@ -176,7 +176,6 @@
     $("b-layanan").innerHTML = bisaBayar.map((l) => '<option value="' + ELC.esc(l.id) + '">' + ELC.esc(l.paket + " (" + l.id + ")") + "</option>").join("");
     $("b-durasi").innerHTML = D.durasi.map((d) => '<button type="button" role="radio" data-d="' + d + '">' + d + " bln</button>").join("");
     document.querySelectorAll("#b-durasi button").forEach((b) => b.onclick = () => { durasi = Number(b.dataset.d); segarkanBayar(); });
-    $("b-kirim").disabled = !bisaBayar.length;
     if (!D.qris) $("b-qris-wrap").hidden = true;
     const bayar = D.bayar || { midtrans: false, qrisManual: true };
     const pilihan = () => D.layanan.find((x) => x.id === $("b-layanan").value);
@@ -239,23 +238,9 @@
       b.setAttribute("aria-checked", aktif ? "true" : "false");
       b.className = "py-2.5 rounded-xl border-2 font-bold text-sm " + (aktif ? "border-navy bg-navy text-white" : "border-slate-200 text-slate-700");
     });
-    ELC.pesan($("b-pesan"), l && l.pending ? "Masih ada konfirmasi yang menunggu verifikasi untuk layanan ini." : "", "info");
+    ELC.pesan($("b-pesan"), l && l.pending ? "Pembayaran untuk layanan ini sedang diverifikasi Elmin." : "", "info");
   }
   $("b-layanan").onchange = segarkanBayar;
-
-  $("b-kirim").onclick = async () => {
-    const l = D.layanan.find((x) => x.id === $("b-layanan").value);
-    if (!l) return;
-    if (!confirm("Konfirmasi pembayaran " + l.paket + " " + durasi + " bulan sebesar " + ELC.rupiah(l.harga * durasi) + "?")) return;
-    ELC.sibuk($("b-kirim"), true, "Mengirim...");
-    try {
-      const r = await ELC.api("/api/konfirmasi", { id: l.id, durasi });
-      ELC.pesan($("b-pesan"), r.pesan, "ok");
-      await muat();
-      ELC.pesan($("b-pesan"), r.pesan, "ok");
-    } catch (e) { ELC.pesan($("b-pesan"), e.message); }
-    finally { ELC.sibuk($("b-kirim"), false); }
-  };
 
   $("keluar").onclick = async () => { try { await ELC.api("/api/auth", { aksi: "keluar" }); } catch (e) {} location.href = "/"; };
 

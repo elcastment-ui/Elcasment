@@ -134,7 +134,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(E.fmt("onb", "Onboarding_Master", n, 8), "dd/MM/yyyy HH:mm:ss");
     eq(D.tampilJam(D.parseTanggal(E.sel("onb", "Onboarding_Master", n, 8))), "29/11/2026 10:00", "tanggal daftar WIB");
     eq(E.email.length, 1); eq(E.email[0].to, "budi@mail.test");
-    ok(E.email[0].html.indexOf("https://elcastment.vercel.app/konfirmasi?id=" + id) >= 0, "link konfirmasi ke web baru");
+    ok(!/KONFIRMASI SUDAH BAYAR/.test(E.email[0].html) && /Elmin memverifikasi pembayaran Kakak/.test(E.email[0].html), "tanpa tombol konfirmasi");
     ok(E.email[0].html.indexOf('src="https://qr.test/spotify"') >= 0, "QRIS paket");
     ok(teks(E.email[0].html).indexOf("Rp 25.000") >= 0 || teks(E.email[0].html).indexOf("Rp 25,000") >= 0, "harga");
     ok(E.telegram.some((t) => /Pendaftar baru/.test(t.text) && t.text.indexOf(id) >= 0));
@@ -741,7 +741,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.statusCode, 200, r.body); eq(E.email.length, n + 1);
     const m = E.email[E.email.length - 1];
     eq(m.to, "rizki@mail.test"); ok(/\[PENGINGAT\].*EL0024/.test(m.subject), m.subject);
-    ok(/belum menerima konfirmasi pembayaran/.test(teks(m.html))); ok(m.html.indexOf("https://elcastment.vercel.app/konfirmasi?id=EL0024") >= 0);
+    ok(/belum menerima konfirmasi pembayaran/.test(teks(m.html))); ok(!/KONFIRMASI SUDAH BAYAR/.test(m.html) && /e-receipt dikirim ke email ini/.test(m.html), "tanpa tombol konfirmasi");
     ok(/Rp 45\.000/.test(m.html)); ok(m.html.indexOf("https://qr.test/billing.png") >= 0);
     ok(!/rizki@mail\.test/.test(r.json.pesan), "email pelanggan tidak masuk log");
     const j = (await E.panggil("admin")).json;
@@ -764,8 +764,9 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     const t = p.waTeks;
     ok(t.startsWith("Assalamu'alaikum Kak Rizki 👋\n\nSemoga dalam keadaan sehat"), t.slice(0, 60));
     ok(t.indexOf("• Layanan: YouTube\n• User ID: EL0024\n• Tagihan: *Rp45.000*\n• Jatuh tempo: 25 November 2026") >= 0, t);
-    ok(t.indexOf("Mohon diselesaikan sebelum *5 Desember 2026* agar layanan tidak ditangguhkan ya Kak. Namun jika Kakak sudah bayar") >= 0);
-    ok(t.indexOf("tidak terkirim kembali.\n\nBayar (QRIS) & konfirmasi di sini:\nhttps://elcastment.vercel.app/konfirmasi?id=EL0024\n\nTerima kasih 🙏\n— Elmin") >= 0, t);
+    ok(t.indexOf("Mohon diselesaikan sebelum *5 Desember 2026* agar layanan tidak ditangguhkan ya Kak. Jika Kakak sudah bayar, abaikan pesan ini ya Kak, Elmin segera memverifikasinya.") >= 0, t);
+    ok(t.indexOf("\n\nLihat tagihan & QRIS di sini:\nhttps://elcastment.vercel.app/konfirmasi?id=EL0024\n\nTerima kasih 🙏\n— Elmin") >= 0, t);
+    ok(!/konfirmasi agar tercatat/.test(t), "tidak meminta konfirmasi");
     E.sheet("bill", "Billing_Master").rows[1][3] = "0877-1111-2222";
     p = (await E.panggil("admin")).json.dashboard.perhatian[0];
     eq(p.wa, "6287711112222", "kolom D Billing_Master didahulukan");
@@ -841,11 +842,11 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     await E.masuk("admin@elc.test");
     let j = (await E.panggil("admin")).json;
     const p = j.dashboard.perhatian.find((x) => x.id === "EL0024");
-    eq(p.kode, 24); ok(p.waTeks.indexOf("• Tagihan: *Rp45.000*\n• Nominal transfer: *Rp45.024* (termasuk kode unik)\n• Jatuh tempo") >= 0, p.waTeks);
+    eq(p.kode, 24); ok(p.waTeks.indexOf("• Tagihan: *Rp45.000*\n• Nominal transfer: *Rp45.024* (termasuk kode unik)\n• Jatuh tempo") >= 0 && /Mohon bayar tepat sesuai nominal transfer di atas, Kakak tidak perlu konfirmasi manual lagi\./.test(p.waTeks), p.waTeks);
     eq(j.verifikasi.find((v) => v.id === "EL018").kode, 18); eq(j.pengaturan.kodeUnik, true);
     await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
     html = E.email[E.email.length - 1].html;
-    ok(html.indexOf("/api/qris?n=45024") >= 0 && /Rp 45\.024/.test(html) && /kode unik Rp24/.test(html) && /Rp 45\.000/.test(html), "email pengingat");
+    ok(html.indexOf("/api/qris?n=45024") >= 0 && /Rp 45\.024/.test(html) && /kode unik Rp24 agar pembayaran Kakak mudah dicocokkan dan Kakak tidak perlu konfirmasi manual lagi\./.test(html) && /Rp 45\.000/.test(html), "email pengingat");
     r = await E.panggil("admin", { body: { aksi: "setujui", baris: E.sheet("bill", "Billing_Confirmation").rows.length, id: "EL018", durasi: 3 } });
     eq(r.statusCode, 200, r.body);
     eq(E.sheet("bill", "Payment_History").rows.slice(-1)[0][6], 75000, "riwayat pembayaran = harga tagihan");
@@ -1023,7 +1024,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     await E2.masuk("admin@elc.test");
     await E2.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
     html = E2.email[E2.email.length - 1].html;
-    ok(!/BAYAR SEKARANG/.test(html) && /QRIS PEMBAYARAN/.test(html) && /KONFIRMASI SUDAH BAYAR/.test(html), "tanpa Midtrans: seperti sebelumnya");
+    ok(!/BAYAR SEKARANG/.test(html) && /QRIS PEMBAYARAN/.test(html) && !/KONFIRMASI SUDAH BAYAR/.test(html), "tanpa Midtrans: QRIS, tanpa tombol konfirmasi");
   });
 
   await test("50 Midtrans Signature Secret Key (sejak 28 Okt 2026): notifikasi bertanda tangan kunci ini diterima; rotasi; Server Key tetap untuk akun lama; tombol Cek status", async () => {
@@ -1087,6 +1088,30 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     ok(r.json.orderId !== oid2, "kedaluwarsa -> order baru"); eq(E.midtrans.length, 3);
     eq(E.sheet("bill", "Midtrans_Order").rows[2][10], "KEDALUWARSA");
     delete process.env.MIDTRANS_SERVER_KEY;
+  });
+
+  await test("52 Cocokkan nominal (kode unik): 135.024 -> EL0024 3 bulan; pendaftar; tidak cocok; verifikasi dari hasil", async () => {
+    const Q = require(ROOT + "/lib/qris");
+    const E = dunia({ kodeUnik: "Ya" });
+    await E.masuk("admin@elc.test");
+    let r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "Rp135.024" } });
+    eq(r.statusCode, 200, r.body); eq(r.json.hasil.length, 1);
+    const h = r.json.hasil[0];
+    eq(h.tipe, "pelanggan"); eq(h.id, "EL0024"); eq(h.durasi, 3); eq(h.kode, 24); eq(h.sampai, "25/02/2027");
+    const kReg = Q.kodeUnik("ELREG-20261128090000");
+    r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: String(52000 + kReg) } });
+    eq(r.json.hasil.length, 1); eq(r.json.hasil[0].tipe, "pendaftar"); eq(r.json.hasil[0].id, "ELREG-20261128090000");
+    r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "45000" } });
+    eq(r.json.hasil.length, 0, "tanpa kode unik tidak cocok saat kode aktif"); ok(/Tidak ada tagihan yang cocok/.test(r.json.pesan));
+    eq((await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "abc" } })).statusCode, 400);
+    const histAwal = E.sheet("bill", "Payment_History").rows.length;
+    r = await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: h.durasi, catatan: "Cocok nominal 135024", aktifkan: false } });
+    eq(r.statusCode, 200, r.body); eq(E.sheet("bill", "Payment_History").rows.length, histAwal + 1);
+    eq(D.tampil(D.parseTanggal(E.sel("bill", "Billing_Master", 2, 7))), "25/02/2027"); ok(/E-Receipt/.test(E.email[E.email.length - 1].subject));
+    const E2 = dunia();
+    await E2.masuk("admin@elc.test");
+    r = await E2.panggil("admin", { body: { aksi: "cari_nominal", nominal: "45000" } });
+    ok(r.json.hasil.some((x) => x.id === "EL0024" && x.durasi === 1), "kode unik mati: cocok dengan harga saja");
   });
 
   await test("26 Logout menghapus cookie", async () => {
