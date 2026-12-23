@@ -29,13 +29,22 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V3.1: Rombak Beranda
+Urutan Beranda: Banner utama → kartu menu → **Gabung bersama Keluarga Elcastment** → **Yang kamu dapatkan** (5 manfaat, klik untuk ilustrasi & penjelasan) → **Cara berlangganan** (2 jalur: Slot tersedia / Slot penuh-PO) → Tentang Kami → Nilai Utama → **Karya lain dari Eltic** (Rinciarta) → **Layanan pembayaran** (GoPay Merchant, Midtrans) & **Keluarga besar Elmirats** (Eltic, Elcastment, Elgrava).
+- Data dinamis: daftar layanan di "Gabung" = layanan yang dibuka di Admin; contoh "Hemat biaya" = harga resmi ÷ kuota grup dari Admin (utama Netflix).
+- Footer: "Headquarters" (Adrilianto Group, Aceh Singkil) dan "Jakarta".
+- Logo baru: `logo-eltic.webp`, `logo-elgrava.webp`, `logo-midtrans.webp`, `logo-gopay-merchant.webp`.
+- Desain & ilustrasi orisinal Elcastment (navy/oranye), bukan salinan situs lain.
+
 ## Revisi V3.0: Banner promo Beranda, iCloud+ Pre-Order, Rinciarta
-- **Banner slide** di Beranda (di bawah kartu menu), geser otomatis 7 detik, bisa digeser jari/tombol/titik, berhenti saat disentuh/di-hover. Tinggi mengikuti isi & lebar layar (rasio dinamis).
+- **Banner utama di paling atas Beranda** (lebar penuh, menggantikan hero): slide 1 hero "Kepercayaan & Kenyamanan Streaming", lalu Canva, iCloud+, Rinciarta. Pindah tiap 6 detik (geser 0,7 detik), bisa digeser jari/tombol/titik/panah keyboard. Tinggi banner mengikuti slide yang sedang tampil (tidak ada ruang kosong); semua ukuran layar.
   1. **Canva**: nama, harga promo, harga normal & tanggal promo diambil otomatis dari layanan Canva di Admin → Layanan & Harga. Tanpa promo aktif, slide menampilkan harga normal. Layanan Canva ditutup = slide disembunyikan.
   2. **iCloud+ 2 TB Sharing (PO)**: penjelasan pembagian penyimpanan, jumlah peserta PO langsung dari waiting list, pembagian GB per orang = 2 TB ÷ Kuota grup.
   3. **Rinciarta**: logo & palet aplikasi, tombol ke https://rinciarta.vercel.app (ganti lewat `RinciartaURL` di Settings file Billing bila perlu).
 - **Pre-Order**: layanan dengan **Slot 0** dan Kuota grup terisi = mode PO. Tombol jadi "Ikut Pre-Order", halaman Daftar berjudul Pre-Order. Alurnya sama dengan waiting list (gratis, 🎉 Telegram saat kuota penuh, lalu Buka Grup Baru).
-- Kartu **iCloud+ 2 TB Sharing** di Layanan Kami beserta rincian harga & ketentuan. Agar bisa didaftar, tambahkan di Admin → Layanan & Harga: Nama **iCloud+**, Harga 35000, Slot **0**, Kuota grup 6, Harga resmi 199000.
+- Tombol PO selalu membuka form Daftar (tidak ke WhatsApp). Layanan iCloud di Admin boleh bernama apa saja yang mengandung "iCloud" (mis. "iCloud", "iCloud+ 2TB").
+- **iCloud+ ditambahkan otomatis**: saat halaman Admin pertama kali dibuka, sistem menambahkan layanan **iCloud+** ke Paket_Pricing (Rp35.000, Slot 0 = Pre-Order, Kuota grup 6, harga resmi Rp199.000, logo, 8 fitur termasuk Apple TV/Arcade/Music Select, 7 ketentuan) dan template email "Undangan iCloud+". Hanya sekali: penanda `LayananICloud` di Settings Onboarding. Dilewati bila sudah ada layanan bernama "iCloud...". Bila dihapus, tidak dibuat ulang. Setelah itu ubah seperti layanan lain di Admin → Layanan & Harga.
+- Kartu iCloud+ di Layanan Kami kini dari sheet (tidak ada kartu tulis-tangan, jadi tidak dobel).
 
 ## Revisi V2.9: Pembayaran tidak biasa (bayar duluan, 4 bulan, perpanjang manual)
 - **Cocokkan pembayaran** mencoba durasi 1–12 bulan (mis. 4 × Rp25.000 + kode 9 = Rp100.009) dan juga nominal **tanpa kode unik** (untuk yang bayar sebelum email tagihan). Hasil tanpa kode ditandai ⚠️ karena bisa milik pelanggan lain dengan harga sama.

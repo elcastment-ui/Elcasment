@@ -319,7 +319,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     // Gambar kartu memakai loading="lazy": tampilkan tab Layanan & gulir ke kartunya dulu (Beranda kini lebih panjang karena banner).
     await page.evaluate(() => window.switchTab && switchTab("layanan"));
     await kartu.locator("img").scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => { const i = [...document.querySelectorAll(".kartu-layanan img")].find((x) => /^data:image\//.test(x.src)); return i && i.complete; });
+    await kartu.locator("img").evaluate((i) => i.complete && i.naturalWidth ? null : new Promise((ok) => { i.loading = "eager"; i.addEventListener("load", ok, { once: true }); setTimeout(ok, 5000); }));
     ok((await kartu.locator("img").evaluate((i) => i.naturalWidth)) > 0, "gambar logo termuat");
     await kartu.locator("[data-detail]").click();
     const d = await page.textContent("#dl-isi");

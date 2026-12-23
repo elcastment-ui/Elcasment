@@ -70,7 +70,7 @@ function dunia(opsi) {
       Template_Layanan: [["Paket", "Subjek Email", "Kalimat Pembuka", "Label Detail", "Tampilkan Tombol (Ya/Tidak)", "Teks Tombol", "Label Info Tambahan", "Isi Info Tambahan", "Langkah (satu per baris)", "Catatan Penting"],
                          ["Spotify", "Undangan Spotify Premium Family - Elcastment", "Pembayaran Kakak sudah Elmin verifikasi.", "Link Undangan", "Ya", "GABUNG SPOTIFY FAMILY", "Alamat Family (isi persis seperti ini)", opsi.alamat === undefined ? "[ISI ALAMAT FAMILY SPOTIFY]" : opsi.alamat, "Klik tombol\nIsi alamat", "Link hanya berlaku sementara."],
                          ["Netflix", "Akses Netflix Kakak Sudah Aktif - Elcastment", "Berikut detail akses Netflix.", "Akun Login", "Tidak", "", "", "", "Buka Netflix", "Jangan ubah password."]],
-      Settings: [["TelegramBotToken", "999:TEST"], ["TelegramChatID", 394538854], ["LogoURL", "https://logo.test/l.png"], ["QrisURL", "https://qr.test/default.png"], ["QrisDinamis", opsi.qrisDinamis || "Tidak"], ["KodeUnik", opsi.kodeUnik || "Tidak"]]
+      Settings: [["TelegramBotToken", "999:TEST"], ["TelegramChatID", 394538854], ["LogoURL", "https://logo.test/l.png"], ["QrisURL", "https://qr.test/default.png"], ["QrisDinamis", opsi.qrisDinamis || "Tidak"], ["KodeUnik", opsi.kodeUnik || "Tidak"], ["LayananICloud", opsi.icloud || "Uji"]]
     }
   });
   global.fetch = E.fetch;
@@ -1298,6 +1298,42 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq((await E.panggil("paket")).json.iklan.rinciarta, "https://rinciarta.example/app");
     set[set.length - 1][1] = "javascript:alert(1)";
     eq((await E.panggil("paket")).json.iklan.rinciarta, "", "bukan https ditolak");
+  });
+
+  await test("58 Layanan bawaan iCloud+: dibuat sekali saat Admin dibuka, Pre-Order, tidak dobel/tidak dibuat ulang", async () => {
+    const tanpaPenanda = (E) => { const st = E.sheet("onb", "Settings").rows; st.splice(st.findIndex((r) => r[0] === "LayananICloud"), 1); };
+    let E = dunia(); tanpaPenanda(E);
+    await E.masuk("admin@elc.test");
+    eq((await E.panggil("admin")).statusCode, 200);
+    let rows = E.sheet("onb", "Paket_Pricing").rows.filter((r) => /icloud/i.test(r[0]));
+    eq(rows.length, 1); eq(rows[0][0], "iCloud+"); eq(rows[0][1], 35000); eq(rows[0][3], "Buka"); eq(rows[0][4], 0); eq(rows[0][10], 6); eq(rows[0][8], 199000);
+    ok(/^data:image\/webp;base64,/.test(rows[0][5]), "logo tersimpan");
+    ok(E.sheet("onb", "Template_Layanan").rows.some((r) => r[0] === "iCloud+" && /Family Sharing/.test(r[2])), "template email");
+    ok(/Ditambahkan otomatis/.test((E.sheet("onb", "Settings").rows.find((r) => r[0] === "LayananICloud") || [])[1]), "penanda");
+    const pk = (await E.panggil("paket")).json.paket.find((x) => x.paket === "iCloud+");
+    eq(pk.kapasitas, 0); eq(pk.kuota, 6); ok(pk.logo && pk.fitur.length === 8 && pk.ketentuan.length === 7);
+    ok(pk.fitur.some((f) => /Apple TV/.test(f)) && pk.fitur.some((f) => /Arcade/.test(f)) && pk.ketentuan.some((k) => /bukan seluruh katalog/.test(k)), "fitur hiburan");
+    // baris versi pertama (dibuat sebelum fitur hiburan) diperbarui sekali
+    const st = E.sheet("onb", "Settings").rows.find((r) => r[0] === "LayananICloud"); st[1] = "Ditambahkan otomatis 23/12/2026";
+    const rI = E.sheet("onb", "Paket_Pricing").rows.find((r) => r[0] === "iCloud+");
+    rI[6] = "2 TB dipakai bersama hingga 6 orang (Family Sharing)\nBatas wajar ±330 GB per orang\nApple ID sendiri, foto & file tetap privat\nBackup iPhone, iCloud Foto & iCloud Drive\nTermasuk Private Relay & Hide My Email";
+    await E.panggil("admin");
+    ok(/Apple TV/.test(rI[6]) && /v2/.test(st[1]), "diperbarui ke v2");
+    rI[6] = "Isian admin sendiri"; st[1] = "Ditambahkan otomatis 23/12/2026";
+    await E.panggil("admin");
+    eq(rI[6], "Isian admin sendiri", "isian admin tidak ditimpa");
+    await E.panggil("admin"); await E.panggil("admin");
+    eq(E.sheet("onb", "Paket_Pricing").rows.filter((r) => /icloud/i.test(r[0])).length, 1, "tidak dobel");
+    // dihapus admin -> tidak dibuat ulang
+    const pr = E.sheet("onb", "Paket_Pricing").rows; pr.splice(pr.findIndex((r) => r[0] === "iCloud+"), 1);
+    await E.panggil("admin");
+    eq(E.sheet("onb", "Paket_Pricing").rows.filter((r) => /icloud/i.test(r[0])).length, 0, "tidak dibuat ulang");
+    // sudah ada layanan iCloud dengan nama lain -> tidak menambah
+    E = dunia(); tanpaPenanda(E); await E.masuk("admin@elc.test");
+    E.sheet("onb", "Paket_Pricing").rows.push(["iCloud", 35000, "", "Tutup", 0]);
+    await E.panggil("admin");
+    eq(E.sheet("onb", "Paket_Pricing").rows.filter((r) => /icloud/i.test(r[0])).length, 1);
+    ok(/Sudah ada/.test(E.sheet("onb", "Settings").rows.find((r) => r[0] === "LayananICloud")[1]));
   });
 
   await test("26 Logout menghapus cookie", async () => {
