@@ -29,7 +29,12 @@ const AKSI = {
 
 module.exports = handler(["GET", "POST"], async (req) => {
   const s = sesi.wajibAdmin(req);
-  if (req.method === "GET") return data.dataAdmin();
+  if (req.method === "GET") {
+    // Sekali saja: tambahkan layanan iCloud+ (Pre-Order). Gagal di sini tidak boleh menghentikan halaman Admin.
+    try { const r = await data.pastikanLayananBawaan(); if (r) await data.catatLog(s.email, "Layanan bawaan: iCloud+", r.pesan); }
+    catch (e) { console.log("Layanan bawaan gagal: " + e.message); }
+    return data.dataAdmin();
+  }
   const d = req.data || {};
   const a = AKSI[d.aksi];
   if (!a) throw new UserError("Aksi tidak dikenal.");

@@ -80,10 +80,16 @@
         .promo .promo-kecil { margin-top: 10px; }
         .promo a { text-decoration: none; }
         /* Rasio dinamis: tinggi mengikuti isi & lebar layar (tidak dikunci), semua slide setinggi slide tertinggi */
-        .promo-viewport { overflow: hidden; border-radius: 28px; box-shadow: 0 18px 40px -18px rgba(8,56,91,.35); }
-        .promo-track { display: flex; transition: transform .6s cubic-bezier(.22,.8,.24,1); }
-        .promo-slide { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 28px; padding: 32px 22px 64px; min-height: clamp(380px, 46vw, 460px); align-items: center; }
-        @media (min-width: 768px) { .promo-slide { grid-template-columns: 1.15fr .85fr; padding: 48px 56px 64px; gap: 44px; } }
+        .promo-viewport { overflow: hidden; border-radius: 28px; box-shadow: 0 18px 40px -18px rgba(8,56,91,.35); transition: height .5s ease; }
+        .promo-track { display: flex; align-items: flex-start; transition: transform .6s cubic-bezier(.22,.8,.24,1); }
+        .promo-slide { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 22px; padding: 28px 22px 52px; position: relative; overflow: hidden; isolation: isolate; align-items: center; }
+        /* Ornamen latar */
+        .promo-slide::before, .promo-slide::after { content: ""; position: absolute; border-radius: 999px; z-index: -1; pointer-events: none; }
+        .promo-slide::before { width: 420px; height: 420px; right: -120px; top: -160px; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
+        .promo-slide::after { width: 260px; height: 260px; left: 38%; bottom: -150px; border: 40px solid rgba(255,255,255,.07); }
+        .s-icloud::before { background: radial-gradient(circle, rgba(10,132,255,.18), rgba(10,132,255,0) 70%); }
+        .s-icloud::after { border-color: rgba(241,134,19,.10); }
+        @media (min-width: 768px) { .promo-slide { grid-template-columns: 1.1fr .9fr; padding: 40px 56px 52px; gap: 40px; } }
         .promo-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; }
         .promo-judul { font-size: 30px; line-height: 1.1; font-weight: 800; margin: 14px 0 8px !important; }
         @media (min-width: 768px) { .promo-judul { font-size: 42px; } }
@@ -103,7 +109,7 @@
         .promo-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; background: #fff; color: #08385B; box-shadow: 0 6px 18px rgba(8,56,91,.25); display: none; align-items: center; justify-content: center; z-index: 2; }
         @media (min-width: 1024px) { .promo-nav { display: flex; } }
         .promo-nav.kiri { left: -22px; } .promo-nav.kanan { right: -22px; }
-        .promo-dots { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 8px; z-index: 2; }
+        .promo-dots { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 8px; z-index: 2; }
         .promo-dot { width: 10px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.55); transition: width .3s, background-color .3s; }
         .promo[data-terang="1"] .promo-dot { background: rgba(8,56,91,.25); }
         .promo .promo-dot[aria-current="true"] { width: 28px; background: #F18613; }
@@ -113,8 +119,9 @@
         .s-canva .promo-sub, .s-canva .promo-kecil { color: rgba(255,255,255,.9); }
         .s-canva .harga-coret { text-decoration: line-through; opacity: .75; font-size: 20px; font-weight: 600; }
         .canva-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .canva-tile { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 18px; padding: 16px; }
-        .canva-tile i { font-size: 22px; color: #ffd27a; }
+        .canva-tile { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 18px; padding: 16px; box-shadow: 0 10px 24px -14px rgba(0,0,0,.45); }
+        .canva-tile:nth-child(1) { transform: rotate(-2deg); } .canva-tile:nth-child(4) { transform: rotate(2deg); }
+        .canva-tile i { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,210,122,.22); display: flex; align-items: center; justify-content: center; font-size: 19px; color: #ffd27a; }
         .canva-tile p { margin-top: 10px; font-weight: 700; font-size: 14px; line-height: 1.3; }
         .canva-tile small { display: block; font-weight: 500; opacity: .85; font-size: 12px; margin-top: 3px; }
         /* Slide 2: iCloud+ */
@@ -123,10 +130,16 @@
         .s-icloud .promo-list { color: #334155; }
         .ic-kartu { background: #fff; border-radius: 22px; padding: 22px; box-shadow: 0 14px 32px -16px rgba(8,56,91,.4); border: 1px solid #e2e8f0; }
         .ic-atas { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
-        .ic-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; height: 26px; border-radius: 999px; overflow: hidden; margin: 14px 0 14px; }
+        .ic-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; height: 18px; border-radius: 999px; overflow: hidden; margin: 12px 0 10px; }
         .ic-orang { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; text-align: center; font-size: 11px; color: #475569; font-weight: 600; }
         .ic-orang i { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; color: #fff; margin: 0 auto 5px; font-size: 13px; }
         .ic-cat { margin-top: 14px; font-size: 12.5px; color: #475569; line-height: 1.5; }
+        .ic-sub { font-size: 15px; font-weight: 700; color: #0a84ff; margin: -2px 0 6px !important; }
+        .ic-hiburan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+        .ic-hiburan div { background: #f1f7ff; border: 1px solid #dbeafe; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .ic-hiburan i { display: block; font-size: 18px; color: #0a84ff; margin-bottom: 4px; }
+        .ic-hiburan b { display: block; font-size: 12px; color: #08385B; line-height: 1.2; }
+        .ic-hiburan small { display: block; font-size: 10.5px; color: #64748b; margin-top: 2px; }
         .ic-po { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
         /* Slide 3: Rinciarta */
         .s-rinci { background: radial-gradient(110% 130% at 100% 0%, #134887 0%, #0B2D5B 45%, #071E3D 100%); color: #fff; }
@@ -134,20 +147,22 @@
         .rinci-merek { display: flex; align-items: center; gap: 12px; }
         .rinci-merek img { border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
         .rinci-tagline { color: #F4B740; font-weight: 700; font-size: 14px; letter-spacing: .04em; margin: -2px 0 8px !important; }
-        .rinci-lain { font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.78); margin-top: 12px !important; max-width: 34rem; }
+        .rinci-lain { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px !important; }
+        .rinci-lain span { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.88); }
         .s-rinci .promo-sub { color: rgba(255,255,255,.88); }
-        .rinci-fitur { display: grid; gap: 10px; margin-top: 16px; max-width: 34rem; }
-        .rinci-chip { display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 11px 14px; }
+        .rinci-fitur { display: grid; gap: 10px; margin-top: 14px; }
+        @media (min-width: 1024px) { .rinci-fitur { grid-template-columns: repeat(3, 1fr); } .rinci-fitur .rinci-chip { flex-direction: column; align-items: flex-start; } }
+        .rinci-chip { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 11px 14px; }
         .rinci-chip i { width: 34px; height: 34px; flex: none; border-radius: 10px; background: #00B894; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
         .rinci-chip b { display: block; font-size: 14px; } .rinci-chip small { display: block; font-size: 12.5px; opacity: .82; }
-        .hp { width: 230px; margin: 0 auto; background: #0b1b2b; border-radius: 34px; padding: 10px; box-shadow: 0 24px 50px -20px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+        .hp { width: 210px; margin: 0 auto; background: #0b1b2b; border-radius: 34px; padding: 10px; box-shadow: 0 24px 50px -20px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
         .hp-layar { background: #f8fafc; border-radius: 26px; padding: 18px 14px; color: #0f172a; }
         .hp-kartu { border-radius: 14px; padding: 12px; margin-top: 10px; background: #fff; border: 1px solid #e2e8f0; font-size: 11px; font-weight: 700; }
         .hp-garis { height: 8px; border-radius: 99px; background: #e2e8f0; margin-top: 8px; overflow: hidden; }
         .hp-garis span { display: block; height: 100%; border-radius: 99px; }
         .hp-bars { display: flex; gap: 6px; align-items: flex-end; height: 46px; margin-top: 8px; }
         .hp-bars span { flex: 1; background: #F4B740; border-radius: 4px; }
-        @media (max-width: 767px) { .s-rinci .hp { display: none; } .ic-cat { display: none; } .ic-kartu { padding: 16px; } .promo-list { font-size: 13.5px; } }
+        @media (max-width: 767px) { .s-rinci .hp { display: none; } .ic-cat, .ic-orang { display: none; } .ic-hiburan i { font-size: 15px; } .ic-kartu { padding: 16px; } .promo-list { font-size: 13.5px; } }
         @media (prefers-reduced-motion: reduce) { .promo-track { transition: none; } }
 
         /* Overlapping Info Cards */
@@ -347,27 +362,35 @@
                             <!-- Slide 2: iCloud+ Pre-Order -->
                             <article class="promo-slide s-icloud" data-slide="icloud" data-terang="1" aria-roledescription="slide" aria-label="Pre-Order iCloud+ 2 TB">
                                 <div>
-                                    <span class="promo-badge"><i class="fa-regular fa-clock"></i> Pre-Order dibuka</span>
+                                    <div style="display:flex;align-items:center;gap:12px"><img src="/assets/img/logo-icloud.webp" alt="" width="52" height="52" style="border-radius:14px;box-shadow:0 6px 16px rgba(8,56,91,.18)"><span class="promo-badge"><i class="fa-regular fa-clock"></i> Pre-Order dibuka</span></div>
                                     <h2 class="promo-judul">iCloud+ 2 TB Sharing</h2>
+                                    <p class="ic-sub">Penyimpanan + hiburan Apple dalam satu paket</p>
                                     <p class="promo-harga"><b data-icloud-harga style="font-size:clamp(44px,6vw,60px)">Rp35.000</b><span>/ orang / bulan</span></p>
                                     <ul class="promo-list">
-                                        <li><i class="fa-solid fa-hard-drive"></i><span><b>2 TB dipakai bersama maks. <span data-anggota>6</span> orang</b> lewat Family Sharing Apple. Batas wajar <span data-gb>±330 GB</span> per orang supaya semua kebagian.</span></li>
-                                        <li><i class="fa-solid fa-lock"></i><span>Pakai <b>Apple ID masing-masing</b>: foto, file, dan backup tiap orang tetap privat.</span></li>
+                                        <li><i class="fa-solid fa-hard-drive"></i><span><b>2 TB bersama maks. <span data-anggota>6</span> orang</b>, batas wajar <span data-gb>±330 GB</span> per orang. Apple ID masing-masing, foto &amp; file tetap privat.</span></li>
+                                        <li><i class="fa-solid fa-film"></i><span><b>Sudah termasuk Apple TV, Apple Arcade</b> (200+ game) dan <b>Apple Music Select</b>*. Tanpa biaya tambahan.</span></li>
                                         <li><i class="fa-solid fa-hourglass-half"></i><span>Ikut PO gratis. Tagihan dikirim setelah <span data-anggota>6</span> peserta terkumpul dan grup dibuka.</span></li>
                                     </ul>
                                     <div class="promo-aksi">
                                         <a href="/daftar?tunggu=1&amp;paket=iCloud%2B" data-icloud-daftar class="promo-btn" style="background:#08385B;color:#fff">Ikut Pre-Order <i class="fa-solid fa-arrow-right"></i></a>
                                         <button type="button" data-detail="iCloud+" class="promo-btn" style="background:#fff;color:#08385B;border:1.5px solid #08385B">Lihat Detail</button>
                                     </div>
+                                    <p class="promo-kecil" style="color:#64748b">*Apple Music Select berisi stasiun musik pilihan tanpa iklan, bukan seluruh katalog lagu.</p>
                                 </div>
                                 <div class="ic-kartu" aria-hidden="true">
-                                    <p class="ic-atas"><span><i class="fa-solid fa-cloud" style="color:#0a84ff;margin-right:6px"></i>Penyimpanan keluarga</span><span>2 TB</span></p>
+                                    <p class="ic-atas"><span style="display:flex;align-items:center;gap:8px"><img src="/assets/img/logo-icloud.webp" alt="" width="30" height="30" style="border-radius:8px">Penyimpanan keluarga</span><span>2 TB</span></p>
                                     <div class="ic-bar"><span style="background:#0a84ff"></span><span style="background:#34aadc"></span><span style="background:#5ac8fa"></span><span style="background:#F18613"></span><span style="background:#ffb35c"></span><span style="background:#08385B"></span></div>
                                     <div class="ic-orang">
                                         <div><i class="fa-solid fa-user" style="background:#0a84ff"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#34aadc"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#5ac8fa"></i>330 GB</div>
                                         <div><i class="fa-solid fa-user" style="background:#F18613"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#ffb35c"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#08385B"></i>330 GB</div>
                                     </div>
-                                    <p class="ic-cat">Satu paket 2 TB dipakai <span data-anggota>6</span> Apple ID. Ruangnya bersama, isinya tetap milik masing-masing.</p>
+                                    
+                                    <div class="ic-hiburan">
+                                        <div><i class="fa-solid fa-tv"></i><b>Apple TV</b><small>Film &amp; serial</small></div>
+                                        <div><i class="fa-solid fa-gamepad"></i><b>Arcade</b><small>200+ game</small></div>
+                                        <div><i class="fa-solid fa-radio"></i><b>Music Select</b><small>Stasiun pilihan*</small></div>
+                                        <div><i class="fa-solid fa-user-shield"></i><b>Privasi</b><small>Relai &amp; email</small></div>
+                                    </div>
                                     <div class="ic-po"><span>Peserta PO</span><b data-icloud-po style="font-size:15px">Kuota 6 orang</b></div>
                                 </div>
                             </article>
@@ -378,13 +401,13 @@
                                     <div class="rinci-merek"><img src="/assets/img/logo-rinciarta.webp" alt="" width="52" height="52"><div><span class="promo-badge"><i class="fa-solid fa-mobile-screen"></i> Aplikasi rekomendasi</span></div></div>
                                     <h2 class="promo-judul">Rinciarta</h2>
                                     <p class="rinci-tagline">Teratur dan Terukur</p>
-                                    <p class="promo-sub">Satu aplikasi untuk mencatat semua keuangan Kakak. Arus kas, utang piutang, serta tabungan &amp; investasi saling terhubung, jadi kondisi keuangan terlihat utuh.</p>
+                                    <p class="promo-sub">Satu aplikasi untuk semua catatan keuangan Kakak: arus kas, utang piutang, serta tabungan &amp; investasi saling terhubung.</p>
                                     <div class="rinci-fitur">
                                         <div class="rinci-chip"><i class="fa-solid fa-wallet"></i><span><b>Cashflow &amp; dompet</b><small>Catat pemasukan &amp; pengeluaran di banyak dompet, rekening, dan kantong</small></span></div>
                                         <div class="rinci-chip"><i class="fa-solid fa-handshake"></i><span><b>Utang piutang</b><small>Tagih lewat WhatsApp lengkap dengan link QRIS sesuai nominal</small></span></div>
                                         <div class="rinci-chip"><i class="fa-solid fa-chart-line"></i><span><b>Tabungan &amp; investasi</b><small>Pantau aset, harga crypto &amp; valas ter-update otomatis</small></span></div>
                                     </div>
-                                    <p class="rinci-lain">Juga ada Split Bill dari foto struk, pengingat langganan &amp; tagihan, laporan PDF, dan enkripsi data ujung-ke-ujung.</p>
+                                    <p class="rinci-lain"><span>Split Bill dari foto struk</span><span>Langganan &amp; tagihan</span><span>Laporan PDF</span><span>Enkripsi ujung-ke-ujung</span></p>
                                     <div class="promo-aksi">
                                         <a href="https://rinciarta.vercel.app" data-rinci-link target="_blank" rel="noopener" class="promo-btn" style="background:#F4B740;color:#0B2D5B">Coba Rinciarta <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                                     </div>
@@ -552,26 +575,6 @@
                         </div>
                     </div>
 
-                    <!-- iCloud+ -->
-                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
-                        <div class="h-2 bg-[#0a84ff]"></div>
-                        <div class="p-6 flex-grow">
-                            <i class="fa-solid fa-cloud text-5xl text-[#0a84ff] mb-4"></i>
-                            <h3 class="text-xl font-bold text-navy mb-1">iCloud+ 2 TB Sharing</h3>
-                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="iCloud+">Rp35.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
-                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="iCloud+"></p>
-                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
-                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>2 TB dipakai bersama 6 orang</li>
-                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Batas wajar ±330 GB per orang</li>
-                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Apple ID sendiri, data tetap privat</li>
-                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Backup iPhone, Foto &amp; Drive</li>
-                            </ul>
-                        </div>
-                        <div class="p-6 pt-0 mt-auto">
-                            <button type="button" data-detail="iCloud+" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
-                            <a href="/daftar?paket=iCloud%2B" data-pilih="iCloud+" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -1035,18 +1038,7 @@
                 ketentuan: [UMUM, 'Gunakan email yang belum pernah terdaftar di plan family lainnya kurang dari 1 tahun.'] },
             'Apple Music': { judul: 'Apple Music Family', resmi: 'Rp99.000/bulan', slot: '6 akun', dasar: 'Rp99.000 ÷ 6 = <strong>Rp16.500</strong>', adminLabel: 'Biaya admin dan pembulatan', admin: 'Rp3.500', total: '<strong>Rp20.000/bulan</strong>',
                 fitur: ['Lebih dari 100 juta lagu, tanpa iklan dan dapat diunduh untuk didengarkan secara offline', 'Audio Spasial dan kualitas audio lossless', 'Akses eksklusif ke musisi dan daftar putar pilihan', 'Berfungsi di iOS, Android, Windows, Sonos, smart TV, dan lainnya', 'Setiap orang mendapatkan perpustakaan, rekomendasi, dan daftar putar mereka sendiri'],
-                ketentuan: [UMUM, 'Ketentuan penggunaan Apple Music mengacu pada ketentuan resmi Apple Music.'] },
-            'iCloud+': { judul: 'iCloud+ 2 TB Sharing', resmi: 'Rp199.000/bulan (iCloud+ 2 TB)', slot: '6 akun', dasar: 'Rp199.000 ÷ 6 = <strong>Rp33.167</strong>', adminLabel: 'Biaya admin dan pembulatan', admin: 'Rp1.833', total: '<strong>Rp35.000/bulan</strong>',
-                fitur: ['Penyimpanan iCloud <strong>2 TB dipakai bersama</strong> hingga 6 orang lewat Family Sharing Apple',
-                        '<strong>Pembagian penyimpanan:</strong> Apple tidak mengunci kuota per orang. Elcastment menerapkan batas wajar <strong>±330 GB per orang</strong> (2 TB ÷ 6) supaya semua anggota kebagian',
-                        'Tiap anggota memakai <strong>Apple ID sendiri</strong>: foto, file, dan backup tetap privat dan tidak bisa dilihat anggota lain',
-                        'Backup iPhone/iPad, iCloud Foto, dan iCloud Drive tersinkron otomatis di semua perangkat Apple',
-                        'Termasuk fitur iCloud+ seperti Private Relay dan Hide My Email'],
-                ketentuan: [UMUM, 'Layanan ini <strong>Pre-Order</strong>: ikut PO gratis, tagihan dikirim setelah 6 peserta terkumpul dan grup Family Sharing dibuat.',
-                            'Gunakan penyimpanan maksimal ±330 GB. Bila pemakaian jauh melebihi batas wajar, Elmin akan menghubungi Kakak untuk merapikannya.',
-                            'Satu Apple ID hanya bisa berada di satu grup Family Sharing. Pastikan Kakak tidak sedang tergabung di grup keluarga lain.',
-                            'Bila Kakak sudah berlangganan iCloud+ pribadi, langganan itu berhenti saat pindah ke paket keluarga dan sisa masanya dikembalikan oleh Apple.',
-                            'Nama dan Apple ID anggota terlihat oleh sesama anggota di daftar Family Sharing.'] }
+                ketentuan: [UMUM, 'Ketentuan penggunaan Apple Music mengacu pada ketentuan resmi Apple Music.'] }
         };
         let LIVE = {};
         const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -1084,8 +1076,9 @@
                 '<section><h3 class="font-bold text-navy mb-2"><i class="fa-solid fa-gear mr-1"></i> Ketentuan Pengguna</h3><ol class="list-decimal pl-5 space-y-1">' + d.ketentuan.map((k) => '<li>' + k + '</li>').join('') + '</ol></section>';
             const tombol = document.getElementById('dl-daftar');
             const tersedia = live && live.sisa !== 0;
+            const po = isPO(live);
             tombol.href = tersedia ? '/daftar?paket=' + encodeURIComponent(nama) : linkAntre(nama);
-            tombol.textContent = tersedia ? 'Lanjut ke Pendaftaran' : isPO(live) ? 'Ikut Pre-Order' : 'Gabung Waiting List';
+            tombol.textContent = tersedia ? 'Lanjut ke Pendaftaran' : po ? 'Ikut Pre-Order' : 'Gabung Waiting List';
             modal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
             modal.querySelector('[data-tutup-detail].w-10').focus();
         }
@@ -1152,7 +1145,9 @@
     // ===== Banner promo: geser otomatis (7 detik), tombol, titik, swipe, keyboard; isi dinamis dari /api/paket
     (function () {
         const akar = document.getElementById('promo'); if (!akar) return;
-        const track = document.getElementById('promo-track'), dots = document.getElementById('promo-dots');
+        const track = document.getElementById('promo-track'), dots = document.getElementById('promo-dots'), viewport = akar.querySelector('.promo-viewport');
+        window.addEventListener('resize', () => { if (slides[i]) viewport.style.height = slides[i].offsetHeight + 'px'; });
+        window.addEventListener('load', () => { if (slides[i]) viewport.style.height = slides[i].offsetHeight + 'px'; });
         const WA = 'https://api.whatsapp.com/send/?phone=6287792299896&text=';
         const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         const diam = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1177,6 +1172,7 @@
             semua.forEach((s) => { const aktif = s === slides[i]; s.toggleAttribute('inert', !aktif); s.setAttribute('aria-hidden', aktif ? 'false' : 'true'); });
             dots.querySelectorAll('.promo-dot').forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
             akar.dataset.terang = slides[i].dataset.terang || '0';
+            viewport.style.height = slides[i].offsetHeight + 'px';
             return pos;
         }
         function jalan() { clearInterval(timer); if (!diam && !jeda && slides.length > 1) timer = setInterval(() => ke(i + 1), 7000); }
@@ -1223,7 +1219,9 @@
                 daftar.href = (p.sisa === 0 ? '/daftar?tunggu=1&paket=' : '/daftar?paket=') + encodeURIComponent(nama);
             }
             // Slide 2: iCloud+ (Slot 0 di Admin = Pre-Order)
-            const si = q(track, '[data-slide="icloud"]'), pi = live['iCloud+'];
+            const si = q(track, '[data-slide="icloud"]'), namaIc = Object.keys(live).find((n) => /icloud/i.test(n)) || 'iCloud+', pi = live[namaIc];
+            const nIc = encodeURIComponent(namaIc);
+            si.querySelectorAll('[data-detail]').forEach((b) => { b.dataset.detail = namaIc; if (!pi) b.hidden = true; });
             const tIcloud = q(si, '[data-icloud-daftar]');
             if (pi) {
                 q(si, '[data-icloud-harga]').textContent = rupiah(pi.harga);
@@ -1236,16 +1234,13 @@
                 si.querySelectorAll('[data-gb]').forEach((e) => { e.textContent = '±' + gb + ' GB'; });
                 si.querySelectorAll('[data-anggota]').forEach((e) => { e.textContent = n; });
                 if (pi.kapasitas === 0 || pi.sisa === 0) {
-                    tIcloud.href = '/daftar?tunggu=1&paket=iCloud%2B';
+                    tIcloud.href = '/daftar?tunggu=1&paket=' + nIc;
                     q(si, '[data-icloud-po]').textContent = (pi.antre || 0) + ' / ' + (pi.kuota || 6) + ' orang';
                 } else {
-                    tIcloud.href = '/daftar?paket=iCloud%2B'; tIcloud.innerHTML = 'Daftar Sekarang <i class="fa-solid fa-arrow-right"></i>';
+                    tIcloud.href = '/daftar?paket=' + nIc; tIcloud.innerHTML = 'Daftar Sekarang <i class="fa-solid fa-arrow-right"></i>';
                     q(si, '.promo-badge').innerHTML = '<i class="fa-solid fa-check"></i> Grup sudah dibuka';
                     q(si, '[data-icloud-po]').textContent = pi.sisa ? 'Sisa ' + pi.sisa + ' slot' : 'Tersedia';
                 }
-            } else {
-                // Belum ditambahkan di Admin: arahkan ke WhatsApp
-                tIcloud.href = WA + encodeURIComponent('Halo Elmin, saya mau ikut PO iCloud+ 2 TB Sharing.'); tIcloud.target = '_blank'; tIcloud.rel = 'noopener';
             }
             // Slide 3: Rinciarta
             q(track, '[data-rinci-link]').href = iklan.rinciarta || 'https://rinciarta.vercel.app';

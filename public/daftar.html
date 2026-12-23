@@ -145,6 +145,12 @@
       document.getElementById("kirim").textContent = po ? "Ikut Pre-Order" : "Gabung Waiting List";
       if (po) { const h = document.querySelector("#hasil-antre h1"); if (h) h.textContent = "Kakak terdaftar di Pre-Order!"; }
     }
+    if (ELC.qs("tunggu") === "1" && dipilih.length === 1 && !target) {
+      // Layanan PO/antrean belum dibuat di Admin > Layanan & Harga
+      const info = document.getElementById("antre-info");
+      info.innerHTML = "Pre-Order <strong>" + ELC.esc(ELC.qs("paket") || "") + "</strong> belum dibuka di sistem. Silakan pilih layanan lain atau cek lagi nanti.";
+      info.hidden = false;
+    }
     wadah.querySelectorAll('input[name="paket"]').forEach((c) => c.addEventListener("change", hitungTotal));
     if (j.paket.some((p) => p.promoAktif)) document.getElementById("label-total").textContent = "Total bulan pertama";
     hitungTotal();
