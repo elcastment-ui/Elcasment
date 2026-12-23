@@ -1180,6 +1180,61 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq((await E.panggil("admin", { body: { aksi: "layanan", baris: iAM + 1, paket: "Apple Music", harga: "25000", kuota: "x", template: {} } })).statusCode, 400);
   });
 
+  await test("54 Layanan: buka/tutup satu tombol; promo bulan pertama (harga daftar dicatat, iuran normal saat aktif, kedaluwarsa); ketentuan; validasi", async () => {
+    const E = dunia({ kodeUnik: "Ya", qrisDinamis: "Ya" });
+    await E.masuk("admin@elc.test");
+    const iS = E.sheet("onb", "Paket_Pricing").rows.findIndex((r) => r[0] === "Spotify"), bS = iS + 1;
+    let r = await E.panggil("admin", { body: { aksi: "layanan_status", baris: bS, paket: "Spotify", tutup: true } });
+    eq(r.statusCode, 200, r.body); eq(E.sheet("onb", "Paket_Pricing").rows[iS][3], "Tutup");
+    ok(!(await E.panggil("paket")).json.paket.some((p) => p.paket === "Spotify"), "tutup -> hilang dari Beranda");
+    r = await E.panggil("admin", { body: { aksi: "layanan_status", baris: bS, paket: "Spotify", tutup: false } });
+    eq(E.sheet("onb", "Paket_Pricing").rows[iS][3], "Buka"); ok(/dibuka kembali/.test(r.json.pesan));
+    ok((await E.panggil("paket")).json.paket.some((p) => p.paket === "Spotify"));
+    eq((await E.panggil("admin", { body: { aksi: "layanan_status", baris: bS, paket: "Netflix", tutup: true } })).statusCode, 409);
+    // validasi
+    const dasar = { aksi: "layanan", baris: bS, paket: "Spotify", harga: "25000", slot: "", template: {} };
+    r = await E.panggil("admin", { body: Object.assign({}, dasar, { harga: "0" }) });
+    eq(r.statusCode, 400); ok(/Harga promo/.test(r.json.error), r.json.error);
+    eq((await E.panggil("admin", { body: Object.assign({}, dasar, { promo: "25000", promoSampai: "2026-12-31" }) })).statusCode, 400, "promo harus < normal");
+    eq((await E.panggil("admin", { body: Object.assign({}, dasar, { promo: "500", promoSampai: "2026-12-31" }) })).statusCode, 400, "promo min 1000");
+    eq((await E.panggil("admin", { body: Object.assign({}, dasar, { promo: "15000" }) })).statusCode, 400, "wajib tanggal");
+    r = await E.panggil("admin", { body: Object.assign({}, dasar, { promo: "15.000", promoSampai: "2026-12-31", labelPromo: "Promo Tahun Baru",
+      ketentuan: "Gunakan email yang belum pernah terdaftar di plan family lainnya kurang dari 1 tahun." }) });
+    eq(r.statusCode, 200, r.body);
+    const row = E.sheet("onb", "Paket_Pricing").rows[iS];
+    eq(row[12], 15000); eq(D.tampil(D.parseTanggal(row[13])), "31/12/2026"); eq(E.fmt("onb", "Paket_Pricing", bS, 14), "dd/MM/yyyy"); eq(row[14], "Promo Tahun Baru");
+    eq(E.sheet("onb", "Paket_Pricing").rows[0].slice(11, 15).join("|"), "Ketentuan|Harga Promo|Promo Sampai|Label Promo");
+    let pk = (await E.panggil("paket")).json.paket.find((p) => p.paket === "Spotify");
+    eq(pk.promoAktif, true); eq(pk.harga, 25000); eq(pk.hargaDaftar, 15000); eq(pk.labelPromo, "Promo Tahun Baru"); eq(pk.promoSampai, "31 Desember 2026");
+    eq(pk.ketentuan.length, 1);
+    eq((await E.panggil("admin")).json.layanan.find((l) => l.paket === "Spotify").promoSampaiKunci, "2026-12-31");
+    // daftar dengan promo
+    E.cookie = "";
+    r = await E.panggil("daftar", { body: { nama: "Fani", email: "fani@mail.test", wa: "086666666666", paket: ["Spotify", "Netflix"] } });
+    eq(r.statusCode, 200, r.body); eq(r.json.harga, 15000 + 52000);
+    eq(JSON.stringify(r.json.rincian[0]), JSON.stringify({ paket: "Spotify", harga: 15000, normal: 25000, promo: true }));
+    const regId = r.json.regId, k = r.json.kode;
+    eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=" + (67000 + k), "QR = harga promo + kode");
+    const om = E.sheet("onb", "Onboarding_Master").rows;
+    eq(om.find((x) => x[0] === regId && x[4] === "Spotify")[10], 15000, "harga daftar dicatat"); eq(om.find((x) => x[0] === regId && x[4] === "Netflix")[10], 52000);
+    eq((await E.panggil("konfirmasi", { query: { id: regId } })).json.harga, 67000);
+    // promo berakhir: pendaftar yang sudah daftar tetap dengan harga promo
+    setNow("2027-01-02T10:00:00+07:00");
+    pk = (await E.panggil("paket")).json.paket.find((p) => p.paket === "Spotify");
+    eq(pk.promoAktif, false); eq(pk.hargaDaftar, 25000);
+    eq((await E.panggil("konfirmasi", { query: { id: regId } })).json.harga, 67000, "tagihan yang sudah dikirim tidak berubah");
+    await E.masuk("admin@elc.test");
+    r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: String(67000 + k) } });
+    eq(r.json.hasil.length, 1); eq(r.json.hasil[0].id, regId);
+    const bSp = om.findIndex((x) => x[0] === regId && x[4] === "Spotify") + 1;
+    r = await E.panggil("admin", { body: { aksi: "aktifkan", baris: bSp, regId, userId: "EL0030", paidUntil: "2027-01-25", detail: "https://www.spotify.com/id-id/family/join/invite/XYZ/" } });
+    eq(r.statusCode, 200, r.body);
+    const bm = E.sheet("bill", "Billing_Master").rows.find((x) => x[0] === "EL0030");
+    eq(bm[5], 25000, "iuran bulanan normal");
+    const h = E.sheet("bill", "Payment_History").rows.slice(-1)[0];
+    eq(h[2], "EL0030"); eq(h[6], 15000, "bulan pertama tercatat harga promo");
+  });
+
   await test("26 Logout menghapus cookie", async () => {
     const E = dunia();
     await E.masuk("rio@mail.test");

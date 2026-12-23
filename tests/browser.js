@@ -351,6 +351,39 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(E.sheet("onb", "Onboarding_Master").rows.find((x) => x[1] === "Eka Antre")[5] === "Pending", "Eka ditawari slot");
   });
 
+  await langkah("Layanan: tombol Tutup/Buka Layanan; promo tampil di kartu, detail & daftar; ketentuan dari Admin di Lihat Detail; jumlah slot per akun", async () => {
+    const rows = E.sheet("onb", "Paket_Pricing").rows;
+    const iA = rows.findIndex((r) => r[0] === "Apple Music");
+    rows[iA][12] = 15000; rows[iA][13] = ser(2027, 12, 31); rows[iA][14] = "Promo Tahun Baru"; rows[iA][11] = "Khusus pengguna iOS 17 ke atas"; rows[iA][8] = 99000; rows[iA][10] = 6;
+    await page.goto(B + "/admin?tab=layanan");
+    await page.waitForSelector('[data-panel="layanan"] summary:has-text("Apple Music")');
+    const det = page.locator('[data-panel="layanan"] details', { hasText: "Apple Music" }).first();
+    await det.locator("summary").click();
+    const tb = det.locator("[data-status-layanan]");
+    ok(/Tutup Layanan/.test(await tb.textContent()), "tombol tutup");
+    await tb.click();
+    await page.waitForFunction(() => /ditutup/.test(document.getElementById("info").textContent));
+    ok(E.sheet("onb", "Paket_Pricing").rows[iA][3] === "Tutup");
+    const det2 = page.locator("[data-panel=\"layanan\"] details", { hasText: "Apple Music" }).first();
+    await det2.locator("summary").click();
+    ok(/Buka Layanan/.test(await det2.locator("[data-status-layanan]").textContent()), "tombol buka muncul");
+    await det2.locator("[data-status-layanan]").click();
+    await page.waitForFunction(() => /dibuka kembali/.test(document.getElementById("info").textContent));
+    ok(E.sheet("onb", "Paket_Pricing").rows[iA][3] === "Buka");
+    await page.goto(B + "/?tab=layanan");
+    await page.waitForFunction(() => /line-through/.test((document.querySelector('[data-harga="Apple Music"]') || {}).innerHTML || ""));
+    const kartu = page.locator(".kartu-layanan", { hasText: "Apple Music" }).first();
+    ok(/Rp20\.000\s*Rp15\.000/.test(await kartu.textContent()) && /Promo Tahun Baru: bulan pertama/.test(await kartu.textContent()), await kartu.textContent());
+    await kartu.locator("[data-detail]").click();
+    const d = await page.textContent("#dl-isi");
+    ok(/Promo Tahun Baru bulan pertama/.test(d) && /Khusus pengguna iOS 17 ke atas/.test(d) && /Jumlah slot\s*6 akun/.test(d) && /Rp99\.000 ÷ 6 = Rp16\.500/.test(d), d.slice(0, 500));
+    await page.locator("#dl-isi").screenshot({ path: "/tmp/detail-promo.png" });
+    await page.keyboard.press("Escape");
+    await page.goto(B + "/daftar?paket=Apple%20Music");
+    await page.waitForSelector('input[name="paket"]');
+    ok((await page.textContent("#total")) === "Rp15.000" && (await page.textContent("#label-total")) === "Total bulan pertama", await page.textContent("#total"));
+  });
+
   await langkah("Favicon terpasang di semua halaman", async () => {
     for (const h of ["/", "/daftar", "/konfirmasi", "/masuk", "/akun", "/admin"]) {
       const t = await (await page.request.get(B + h)).text();

@@ -23,7 +23,8 @@ const AKSI = {
   cek_midtrans: ["Cek status Midtrans", (d) => data.adminCekMidtrans(d)],
   cari_nominal: ["Cari nominal", (d) => data.adminCariNominal(d)],
   buka_grup: ["Buka grup baru", (d) => data.adminBukaGrup(d)],
-  tawarkan_antre: ["Tawarkan slot ke antrean", (d) => data.adminTawarkanAntre(d)]
+  tawarkan_antre: ["Tawarkan slot ke antrean", (d) => data.adminTawarkanAntre(d)],
+  layanan_status: ["Buka/tutup layanan", (d) => data.adminStatusLayanan(d)]
 };
 
 module.exports = handler(["GET", "POST"], async (req) => {

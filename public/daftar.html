@@ -45,7 +45,7 @@
           <p class="col-span-2 text-sm text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat daftar layanan...</p>
         </div>
       </fieldset>
-      <div id="baris-total" class="flex justify-between items-center bg-slate-50 rounded-xl px-4 py-3"><span class="text-sm text-slate-600">Total per bulan</span><span id="total" class="text-lg font-extrabold text-navy">Rp0</span></div>
+      <div id="baris-total" class="flex justify-between items-center bg-slate-50 rounded-xl px-4 py-3"><span id="label-total" class="text-sm text-slate-600">Total per bulan</span><span id="total" class="text-lg font-extrabold text-navy">Rp0</span></div>
       <label class="flex items-start gap-3 text-sm text-slate-700">
         <input id="setuju" type="checkbox" class="mt-1 w-5 h-5 accent-[#08385B]">
         <span>Saya sudah membaca dan menyetujui <a href="/?tab=ketentuan" target="_blank" class="text-navy font-bold underline">Ketentuan Pengguna</a> Elcastment.</span>
@@ -109,7 +109,7 @@
   const dipilih = ELC.qs("paket").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
   let PAKET = [], ANTRE = null; // ANTRE = paket yang sedang diantre (mode waiting list)
   const hitungTotal = () => {
-    const t = PAKET.filter((p) => (document.querySelector('input[name="paket"][value="' + CSS.escape(p.paket) + '"]') || {}).checked).reduce((a, p) => a + p.harga, 0);
+    const t = PAKET.filter((p) => (document.querySelector('input[name="paket"][value="' + CSS.escape(p.paket) + '"]') || {}).checked).reduce((a, p) => a + (p.hargaDaftar || p.harga), 0);
     document.getElementById("total").textContent = ELC.rupiah(t);
   };
 
@@ -121,7 +121,8 @@
       (p.penuh ? " disabled" : "") + ((!p.penuh && dipilih.indexOf(p.paket.toLowerCase()) >= 0) ? " checked" : "") + '>' +
       '<span class="relative block border-2 border-slate-200 rounded-xl p-3 pr-8 peer-checked:border-navy peer-checked:bg-navy/5 peer-focus-visible:ring-2 peer-focus-visible:ring-navy">' +
       '<span class="absolute top-3 right-3 w-4 h-4 rounded border-2 border-slate-300 peer-checked-tanda"></span>' +
-      '<span class="block font-bold text-navy">' + ELC.esc(p.paket) + '</span><span class="block text-sm text-slate-600">' + ELC.esc(ELC.rupiah(p.harga)) + ' / bulan</span>' +
+      '<span class="block font-bold text-navy">' + ELC.esc(p.paket) + '</span><span class="block text-sm text-slate-600">' + (p.promoAktif ? '<s class="text-slate-400">' + ELC.esc(ELC.rupiah(p.harga)) + "</s> <b class=\"text-orange\">" + ELC.esc(ELC.rupiah(p.hargaDaftar)) + "</b> bulan pertama" : ELC.esc(ELC.rupiah(p.harga)) + " / bulan") + "</span>" +
+      (p.promoAktif ? '<span class="block text-xs font-bold text-orange mt-1">🎉 ' + ELC.esc(p.labelPromo || "Promo") + "</span>" : "") +
       (p.penuh ? '<span class="block text-xs font-bold text-red-700 mt-1">Slot penuh</span>' : p.sisa ? '<span class="block text-xs font-bold text-green-700 mt-1">Sisa ' + p.sisa + ' slot</span>' : "") +
       '</span>' + (p.penuh ? '<a href="/daftar?tunggu=1&amp;paket=' + encodeURIComponent(p.paket) + '" class="block text-xs font-bold text-orange underline mt-1">Gabung waiting list</a>' : "") + '</label>').join("");
     // Mode waiting list: ?tunggu=1&paket=X dan X memang penuh.
@@ -142,6 +143,7 @@
       document.getElementById("kirim").textContent = "Gabung Waiting List";
     }
     wadah.querySelectorAll('input[name="paket"]').forEach((c) => c.addEventListener("change", hitungTotal));
+    if (j.paket.some((p) => p.promoAktif)) document.getElementById("label-total").textContent = "Total bulan pertama";
     hitungTotal();
     if (!j.paket.length) wadah.innerHTML = '<p class="col-span-2 text-sm text-slate-600">Belum ada layanan yang dibuka. Silakan hubungi Elmin.</p>';
   } catch (e) {
@@ -172,7 +174,8 @@
       document.getElementById("hasil").hidden = false;
       document.getElementById("hasil-id").textContent = r.regId;
       document.getElementById("hasil-rincian").innerHTML = r.rincian.map((x) =>
-        '<div class="flex justify-between gap-3"><span class="text-slate-500">' + ELC.esc(x.paket) + '</span><span class="font-semibold">' + ELC.esc(ELC.rupiah(x.harga)) + "</span></div>").join("");
+        '<div class="flex justify-between gap-3"><span class="text-slate-500">' + ELC.esc(x.paket) + (x.promo ? ' <span class="text-xs font-bold text-orange">(promo bulan pertama)</span>' : "") + '</span><span class="font-semibold">' + (x.promo ? '<s class="text-slate-400 font-normal mr-1">' + ELC.esc(ELC.rupiah(x.normal)) + "</s>" : "") + ELC.esc(ELC.rupiah(x.harga)) + "</span></div>").join("") +
+        (r.rincian.some((x) => x.promo) ? '<p class="text-xs text-slate-500 mt-1">Bulan berikutnya iuran normal ' + ELC.esc(ELC.rupiah(r.rincian.reduce((a, x) => a + x.normal, 0))) + "/bulan.</p>" : "");
       document.getElementById("hasil-harga").textContent = ELC.rupiah(r.harga);
       document.getElementById("hasil-email").textContent = r.emailTerkirim
         ? "Rincian pembayaran juga sudah dikirim ke " + f.email.value.trim() + "."

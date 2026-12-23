@@ -449,13 +449,21 @@
     const t = (l && l.template) || { subjek: "", pembuka: "", labelDetail: "Link Undangan", tombol: true, teksTombol: "GABUNG SEKARANG", infoLabel: "", infoIsi: "", langkah: "", catatan: "" };
     const f = (id, label, isi, extra) => "<div" + (extra || "") + ">" + lbl("l" + k + id, label) + isi + "</div>";
     return '<div class="grid grid-cols-2 gap-2 text-sm pt-2">' +
+      (l ? '<div class="col-span-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ' + (l.tutup ? "bg-slate-100" : "bg-green-50") + '"><span>Status: <b>' + (l.tutup ? "Tutup" : "Buka") + "</b>" +
+        '<span class="block text-xs text-slate-500">' + (l.tutup ? "Tidak tampil di Beranda & halaman Daftar." : "Tampil di Beranda & bisa didaftar.") + "</span></span>" +
+        '<button type="button" data-status-layanan="' + k + '" class="shrink-0 font-bold px-4 py-2 rounded-xl ' + (l.tutup ? "bg-navy text-white" : "border-2 border-slate-300 text-slate-700") + '">' + (l.tutup ? "Buka Layanan" : "Tutup Layanan") + "</button></div>" : "") +
       (l ? "" : f("-paket", "Nama layanan", '<input id="l' + k + '-paket" class="' + inp + '" placeholder="mis. Canva Pro">', ' class="col-span-2"')) +
       f("-harga", "Harga / bulan (Rp)", '<input id="l' + k + '-harga" inputmode="numeric" class="' + inp + '" value="' + E(l ? l.harga : "") + '">') +
       f("-slot", "Slot (jumlah anggota maks., kosong = tanpa batas)", '<input id="l' + k + '-slot" inputmode="numeric" class="' + inp + '" value="' + E(l && l.slot !== null ? l.slot : "") + '">') +
+      '<p class="col-span-2 text-xs font-bold text-slate-600 mt-2">Promo bulan pertama (pendaftar baru)</p>' +
+      f("-promo", "Harga promo (Rp, kosong = tanpa promo)", '<input id="l' + k + '-promo" inputmode="numeric" class="' + inp + '" placeholder="mis. 15000" value="' + E(l && l.promo ? l.promo : "") + '">') +
+      f("-promoSampai", "Promo berlaku sampai", '<input id="l' + k + '-promoSampai" type="date" class="' + inp + '" value="' + E(l ? l.promoSampaiKunci : "") + '">') +
+      f("-labelPromo", "Label promo (opsional)", '<input id="l' + k + '-labelPromo" class="' + inp + '" placeholder="mis. Promo Tahun Baru" value="' + E(l ? l.labelPromo : "") + '">', ' class="col-span-2"') +
+      (l && l.promo ? '<p class="col-span-2 text-xs ' + (l.promoAktif ? "text-emerald-700" : "text-slate-500") + '">' + (l.promoAktif ? "Promo sedang aktif: pendaftar baru membayar " + E(ELC.rupiah(l.promo)) + " di bulan pertama, bulan berikutnya " + E(ELC.rupiah(l.harga)) + "." : "Promo tidak aktif (sudah lewat tanggalnya).") + "</p>" : "") +
       f("-kuota", "Kuota grup baru (waiting list)", '<input id="l' + k + '-kuota" inputmode="numeric" class="' + inp + '" placeholder="mis. 5 (anggota per akun)" value="' + E(l && l.kuota ? l.kuota : "") + '">') +
       (l ? '<p class="col-span-2 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2">Terisi ' + l.terisi + " (aktif/ditangguhkan)" + (l.menunggu ? " + " + l.menunggu + " pendaftar sudah bayar" : "") +
            (l.slot === null ? " · tanpa batas" : " dari " + l.slot + " · <strong>sisa " + l.sisa + "</strong>") + ". Sisa dihitung otomatis.</p>" : "") +
-      '<label class="col-span-2 flex items-center gap-2"><input type="checkbox" id="l' + k + '-tutup" class="w-4 h-4"' + (l && l.tutup ? " checked" : "") + "> Tutup pendaftaran layanan ini</label>" +
+      (l ? "" : '<label class="col-span-2 flex items-center gap-2"><input type="checkbox" id="l' + k + '-tutup" class="w-4 h-4"> Simpan dulu dalam keadaan Tutup (belum tampil di Beranda)</label>') +
       f("-qris", "Link QRIS khusus (opsional)", '<input id="l' + k + '-qris" class="' + inp + '" placeholder="kosong = QRIS utama" value="' + E(l ? l.qris : "") + '">', ' class="col-span-2"') +
       tampilanLayanan(l, k, f) +
       '<p class="col-span-2 text-xs font-bold text-slate-600 mt-2">Isi email akses (dikirim saat pendaftar diaktifkan)</p>' +
@@ -478,7 +486,7 @@
     const bawaan = l && BAWAAN.indexOf(l.paket.toLowerCase()) >= 0;
     const logo = (l && l.logo) || "";
     return '<p class="col-span-2 text-xs font-bold text-slate-600 mt-2">Tampilan di halaman depan</p>' +
-      (bawaan ? '<p class="col-span-2 text-xs text-slate-500 -mt-1">' + E(l.paket) + " memakai kartu bawaan; isian di bawah hanya dipakai untuk layanan baru.</p>" : "") +
+      (bawaan ? '<p class="col-span-2 text-xs text-slate-500 -mt-1">' + E(l.paket) + " memakai kartu bawaan. Fitur, Ketentuan & Harga resmi yang diisi di bawah akan mengganti isi Lihat Detail-nya; logo & warna hanya untuk layanan baru.</p>" : "") +
       f("-judul", "Nama tampilan (opsional)", '<input id="l' + k + '-judul" class="' + inp + '" placeholder="mis. Canva Pro Team" value="' + E(l ? l.judul : "") + '">') +
       f("-resmi", "Harga resmi/bulan (untuk rincian)", '<input id="l' + k + '-resmi" inputmode="numeric" class="' + inp + '" placeholder="mis. 125000" value="' + E(l && l.resmi ? l.resmi : "") + '">') +
       '<div class="col-span-2 flex items-center gap-3"><span id="l' + k + '-pratinjau" class="w-14 h-14 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden">' +
@@ -488,6 +496,7 @@
         '<input id="l' + k + '-logo" type="hidden" value="' + E(logo) + '">' +
         '<button type="button" data-logo-hapus="' + k + '" class="text-xs text-red-700 font-semibold mt-1"' + (logo ? "" : " hidden") + ">Hapus logo</button></div>" +
         '<label class="text-xs text-slate-600 text-center" for="l' + k + '-warna">Warna<input id="l' + k + '-warna" type="color" class="block w-12 h-10 mt-1 rounded" value="' + E((l && l.warna) || "#08385B") + '"></label></div>' +
+      f("-ketentuan", "Ketentuan khusus (satu per baris, tampil di Lihat Detail)", '<textarea id="l' + k + '-ketentuan" rows="3" class="' + inp + '" placeholder="Gunakan email yang belum pernah terdaftar di plan family lain">' + E(l && l.ketentuan ? l.ketentuan.join("\n") : "") + "</textarea>", ' class="col-span-2"') +
       f("-fitur", "Fitur (satu per baris, maks. 4 tampil di kartu)", '<textarea id="l' + k + '-fitur" rows="4" class="' + inp + '" placeholder="Desain premium tanpa batas&#10;Background remover&#10;Brand kit">' + E(l && l.fitur ? l.fitur.join("\n") : "") + "</textarea>", ' class="col-span-2"');
   }
   // Perkecil gambar di HP sebelum disimpan (maks. 160 px) supaya muat di satu sel spreadsheet.
@@ -520,9 +529,14 @@
     el.innerHTML = kembali + D.layanan.map((l, k) =>
       '<details class="bg-white rounded-2xl border border-slate-100"><summary class="cursor-pointer p-4 flex items-center justify-between gap-3"><span><span class="font-bold text-navy">' + E(l.paket) + "</span> · " + E(l.hargaTeks) + '/bln' +
       '<span class="block text-xs text-slate-500">' + l.aktif + " pelanggan aktif · " + (l.slot === null ? "slot tanpa batas" : l.sisa === 0 ? "slot PENUH (" + l.slot + ")" : "sisa " + l.sisa + " dari " + l.slot + " slot") + (l.template ? "" : " · email akses belum diatur") + "</span></span>" +
-      (l.tutup ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Tutup</span>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-800">Buka</span>') +
+      '<span class="flex gap-1 shrink-0">' + (l.promoAktif ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-orange/10 text-orange">Promo</span>' : "") +
+      (l.tutup ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Tutup</span>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-800">Buka</span>') + "</span>" +
       '</summary><div class="px-4 pb-4">' + formLayanan(l, k) + "</div></details>").join("") +
       '<details class="bg-white rounded-2xl border-2 border-dashed border-slate-300"><summary class="cursor-pointer p-4 font-bold text-navy"><i class="fa-solid fa-plus mr-1"></i> Tambah layanan baru</summary><div class="px-4 pb-4">' + formLayanan(null, "baru") + "</div></details>";
+    el.querySelectorAll("[data-status-layanan]").forEach((b) => b.onclick = () => {
+      const l = D.layanan[b.dataset.statusLayanan];
+      aksi(b, { aksi: "layanan_status", baris: l.baris, paket: l.paket, tutup: !l.tutup }, l.tutup ? "Buka kembali " + l.paket + "? Layanan akan tampil lagi di Beranda." : "Tutup " + l.paket + "? Layanan tidak tampil di Beranda & Daftar.");
+    });
     el.querySelectorAll("[data-logo-file]").forEach((inpF) => inpF.onchange = async () => {
       const k = inpF.dataset.logoFile, berkas = inpF.files && inpF.files[0];
       if (!berkas) return;
@@ -541,8 +555,9 @@
     el.querySelectorAll("[data-simpan-layanan]").forEach((b) => b.onclick = () => {
       const k = b.dataset.simpanLayanan, l = k === "baru" ? null : D.layanan[Number(k)];
       const v = (id) => $("l" + k + id).value.trim(), c = (id) => $("l" + k + id) && $("l" + k + id).checked;
-      const body = { aksi: "layanan", baris: l ? l.baris : 0, paket: l ? l.paket : v("-paket"), harga: v("-harga"), slot: v("-slot"), tutup: c("-tutup"), qris: v("-qris"), terapkan: c("-terapkan"),
+      const body = { aksi: "layanan", baris: l ? l.baris : 0, paket: l ? l.paket : v("-paket"), harga: v("-harga"), slot: v("-slot"), tutup: l ? l.tutup : c("-tutup"), qris: v("-qris"), terapkan: c("-terapkan"),
         judul: v("-judul"), resmi: v("-resmi"), logo: v("-logo"), warna: v("-warna"), fitur: v("-fitur"), kuota: v("-kuota"),
+        ketentuan: v("-ketentuan"), promo: v("-promo"), promoSampai: v("-promoSampai"), labelPromo: v("-labelPromo"),
         template: { subjek: v("-subjek"), pembuka: v("-pembuka"), labelDetail: v("-label"), teksTombol: v("-teks"), tombol: c("-tombol"), infoLabel: v("-ilabel"), infoIsi: v("-iisi"), langkah: v("-langkah"), catatan: v("-catatan") } };
       aksi(b, body, (l ? "Simpan perubahan " + l.paket : "Tambah layanan " + body.paket) + " (" + ELC.rupiah(String(body.harga).replace(/\D/g, "")) + "/bln)?" + (body.terapkan ? "\nHarga pelanggan aktif ikut diubah." : ""));
     });

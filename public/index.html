@@ -853,15 +853,28 @@
         let pemicu = null;
 
         function buka(nama) {
-            const d = DETAIL[nama]; if (!d) return;
+            const d0 = DETAIL[nama]; if (!d0) return;
             const live = LIVE[nama];
+            // Isian dari Admin > Layanan & Harga (Fitur, Ketentuan, Harga resmi) menggantikan isi bawaan bila diisi.
+            const d = Object.assign({}, d0);
+            const k = live && (live.kuota || live.kapasitas);
+            if (live && live.fitur && live.fitur.length) d.fitur = live.fitur.map(esc);
+            if (live && live.ketentuan && live.ketentuan.length) d.ketentuan = [UMUM].concat(live.ketentuan.map(esc));
+            if (live && live.resmi && k) {
+                const per = live.resmi / k;
+                d.resmi = rupiah(live.resmi) + '/bulan';
+                d.dasar = rupiah(live.resmi) + ' ÷ ' + k + ' = <strong>' + rupiah(per) + '</strong>';
+                d.admin = rupiah(Math.max(0, live.harga - per)); d.total = '<strong>' + rupiah(live.harga) + '/bulan</strong>';
+            }
             const baris = (label, isi) => '<div class="flex justify-between gap-4 py-2 border-b border-slate-100"><span class="text-slate-500">' + label + '</span><span class="text-right text-slate-800">' + isi + '</span></div>';
             document.getElementById('dl-judul').textContent = d.judul;
             document.getElementById('dl-isi').innerHTML =
-                '<div class="bg-navy/5 rounded-2xl p-4 flex items-center justify-between gap-3"><div><p class="text-xs text-slate-500">Harga per orang</p><p class="text-2xl font-extrabold text-navy">' + (live ? rupiah(live.harga) : '') + '<span class="text-sm font-normal text-slate-500"> / bulan</span></p></div>' +
+                '<div class="bg-navy/5 rounded-2xl p-4 flex items-center justify-between gap-3"><div><p class="text-xs text-slate-500">' + (live && live.promoAktif ? (esc(live.labelPromo) || 'Harga promo') + ' bulan pertama' : 'Harga per orang') + '</p><p class="text-2xl font-extrabold text-navy">' +
+                (live && live.promoAktif ? '<span class="text-base font-normal text-slate-400 line-through mr-1">' + rupiah(live.harga) + '</span>' + rupiah(live.hargaDaftar) : live ? rupiah(live.harga) : '') + '<span class="text-sm font-normal text-slate-500"> / bulan</span></p></div>' +
                 '<span class="text-xs font-bold px-3 py-1.5 rounded-full ' + (live && live.sisa === 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800') + '">' + (live ? (teksSlot(live) || 'Tersedia') : 'Sedang tutup') + '</span></div>' +
-                '<section><h3 class="font-bold text-navy mb-1">Rincian Harga</h3>' + baris('Harga resmi', d.resmi) + baris('Jumlah slot', live && live.kapasitas ? live.kapasitas + ' akun' : d.slot) +
-                baris('Biaya dasar per orang', d.dasar) + baris('+ ' + d.adminLabel, d.admin) + baris('Total per orang', d.total) + '</section>' +
+                '<section><h3 class="font-bold text-navy mb-1">Rincian Harga</h3>' + baris('Harga resmi', d.resmi) + baris('Jumlah slot', live && live.kuota ? live.kuota + ' akun' : d.slot) +
+                baris('Biaya dasar per orang', d.dasar) + baris('+ ' + d.adminLabel, d.admin) + baris('Total per orang', d.total) +
+                (live && live.promoAktif ? baris('<span class="text-orange font-bold">' + (esc(live.labelPromo) || 'Promo') + '</span>', '<strong class="text-orange">' + rupiah(live.hargaDaftar) + '</strong> bulan pertama' + (live.promoSampai ? '<br><span class="text-xs text-slate-500">daftar s/d ' + esc(live.promoSampai) + '</span>' : '')) : '') + '</section>' +
                 '<section><h3 class="font-bold text-navy mb-2">Fitur</h3><ul class="space-y-1.5">' + d.fitur.map((f) => '<li class="flex gap-2"><i class="fa-solid fa-check text-green-600 mt-1"></i><span>' + f + '</span></li>').join('') + '</ul></section>' +
                 '<section><h3 class="font-bold text-navy mb-2"><i class="fa-regular fa-calendar mr-1"></i> Jadwal Pembayaran</h3><ul class="list-disc pl-5 space-y-1">' + JADWAL.map((j) => '<li>' + j + '</li>').join('') + '</ul></section>' +
                 '<section><h3 class="font-bold text-navy mb-2"><i class="fa-solid fa-gear mr-1"></i> Ketentuan Pengguna</h3><ol class="list-decimal pl-5 space-y-1">' + d.ketentuan.map((k) => '<li>' + k + '</li>').join('') + '</ol></section>';
@@ -910,7 +923,16 @@
             (j.paket || []).forEach((p) => { LIVE[p.paket] = p; if (!DETAIL[p.paket]) kartuBaru(p); });
             Object.keys(DETAIL).forEach((nama) => {
                 const p = LIVE[nama];
-                const h = document.querySelector('[data-harga="' + nama + '"]'); if (h && p) h.textContent = rupiah(p.harga);
+                const h = document.querySelector('[data-harga="' + nama + '"]');
+                if (h && p) {
+                    if (p.promoAktif) {
+                        h.innerHTML = '<span class="text-sm font-normal text-slate-400 line-through mr-1">' + rupiah(p.harga) + '</span>' + rupiah(p.hargaDaftar);
+                        const tag = document.createElement('p');
+                        tag.className = 'text-xs font-bold text-orange -mt-0.5 mb-1';
+                        tag.textContent = '🎉 ' + (p.labelPromo || 'Promo') + ': bulan pertama' + (p.promoSampai ? ', daftar s/d ' + p.promoSampai : '');
+                        h.closest('p').after(tag);
+                    } else h.textContent = rupiah(p.harga);
+                }
                 const s = document.querySelector('[data-slot="' + nama + '"]');
                 if (s) { s.textContent = p ? teksSlot(p) : 'Sedang tutup'; s.className = 'text-xs font-bold mb-4 min-h-[1rem] ' + (!p || p.sisa === 0 ? 'text-red-700' : 'text-green-700'); }
                 const a = document.querySelector('[data-pilih="' + nama + '"]');

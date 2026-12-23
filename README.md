@@ -29,6 +29,19 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V2.8: Buka/tutup layanan, deskripsi detail, harga promo
+- **Buka/Tutup Layanan**: tombol di atas form setiap layanan (Admin → Layanan & Harga). Hanya mengubah kolom D, isian lain tetap.
+- **Lihat Detail** bisa diatur dari Admin untuk semua layanan, termasuk 4 layanan bawaan:
+  - Fitur (G), Ketentuan khusus (L, baru, tampil setelah "Mengikuti ketentuan umum"), dan Harga resmi (I) yang dipakai untuk rincian biaya dasar & admin.
+  - Kalau dikosongkan, isi bawaan dipakai.
+  - "Jumlah slot" sekarang menampilkan anggota per akun (Kuota Grup), bukan total kapasitas semua grup.
+- **Harga promo bulan pertama** untuk pendaftar baru: kolom M Harga Promo, N Promo Sampai, O Label Promo.
+  - Syarat: Rp1.000 ≤ promo < harga normal, dan wajib ada tanggal akhir.
+  - Beranda menampilkan harga coret, label promo, dan batas tanggal. Halaman Daftar menghitung "Total bulan pertama".
+  - Harga yang ditagihkan saat daftar dicatat di **Onboarding_Master kolom K (Harga Daftar)**, jadi tagihan yang sudah terkirim tidak berubah meski promo berakhir.
+  - Saat diaktifkan: Billing_Master memakai **iuran normal**, sedangkan Payment_History bulan pertama mencatat harga yang dibayar (promo).
+- Harga normal tetap minimal Rp1.000. Untuk potongan harga, pakai Harga promo.
+
 ## Revisi V2.7: Waiting list (mirip Seakun)
 - Layanan yang **penuh**: tombol di Beranda menjadi **Gabung Waiting List** (`/daftar?tunggu=1&paket=X`), dan kartu menampilkan "Slot penuh · 3/5 di waiting list".
 - Daftar antre **gratis**: baris Onboarding_Master berstatus `Waiting List`, lalu pendaftar menerima email `Email_Waiting_List` (urutan antrean, belum perlu bayar). Satu email hanya bisa antre sekali per layanan. Kalau ternyata masih ada slot, pendaftaran berjalan biasa.
