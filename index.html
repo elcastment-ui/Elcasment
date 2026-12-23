@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elcastment - Elmirats Broadcast & Entertainment</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Config for Custom Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#08385B',
+                        orange: '#F18613',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styles & Overrides */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* Bubble Button Effect (Inspired by Bank Aceh) */
+        .btn-bubble {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            z-index: 1;
+        }
+        .btn-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background-color: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            z-index: -1;
+            border-radius: 50% 50% 0 0;
+        }
+        .btn-bubble:hover::before {
+            height: 150%;
+        }
+
+        /* Hero Overlay Gradient */
+        .hero-overlay {
+            background: linear-gradient(90deg, rgba(6, 30, 52, 0.92) 0%, rgba(6, 30, 52, 0.75) 40%, rgba(6, 30, 52, 0.15) 75%, rgba(6, 30, 52, 0) 100%);
+        }
+        @media (max-width: 767px) {
+            .hero-overlay { background: linear-gradient(180deg, rgba(6, 30, 52, 0.55) 0%, rgba(6, 30, 52, 0.85) 100%); }
+        }
+
+
+        /* ===== Banner promo (CSS biasa agar tidak bergantung pada Tailwind) ===== */
+        .promo { position: relative; }
+        .promo, .promo * { box-sizing: border-box; }
+        .promo h2, .promo p, .promo ul { margin-top: 0; margin-bottom: 0; }
+        .promo-list { padding: 0; list-style: none; }
+        .promo .promo-kecil { margin-top: 10px; }
+        .promo a { text-decoration: none; }
+        /* Rasio dinamis: tinggi mengikuti isi & lebar layar (tidak dikunci), semua slide setinggi slide tertinggi */
+        .promo-viewport { overflow: hidden; border-radius: 28px; box-shadow: 0 18px 40px -18px rgba(8,56,91,.35); transition: height .5s ease; }
+        .promo-track { display: flex; align-items: flex-start; transition: transform .7s cubic-bezier(.22,.8,.24,1); }
+        .promo-slide { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: 1fr; gap: 22px; padding: 28px 22px 52px; position: relative; overflow: hidden; isolation: isolate; align-items: center; }
+        /* Ornamen latar */
+        .promo-slide::before, .promo-slide::after { content: ""; position: absolute; border-radius: 999px; z-index: -1; pointer-events: none; }
+        .promo-slide::before { width: 420px; height: 420px; right: -120px; top: -160px; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
+        .promo-slide::after { width: 260px; height: 260px; left: 38%; bottom: -150px; border: 40px solid rgba(255,255,255,.07); }
+        .s-icloud::before { background: radial-gradient(circle, rgba(10,132,255,.18), rgba(10,132,255,0) 70%); }
+        .s-icloud::after { border-color: rgba(241,134,19,.10); }
+        @media (min-width: 768px) { .promo-slide { grid-template-columns: 1.1fr .9fr; padding: 40px 56px 52px; gap: 40px; } }
+        .promo-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; }
+        .promo-judul { font-size: 30px; line-height: 1.1; font-weight: 800; margin: 14px 0 8px !important; }
+        @media (min-width: 768px) { .promo-judul { font-size: 42px; } }
+        .promo-sub { font-size: 15px; line-height: 1.55; max-width: 34rem; }
+        .promo-kecil { font-size: 13px; line-height: 1.5; margin-top: 6px; }
+        .promo-harga { font-weight: 800; line-height: 1; margin: 8px 0 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        .promo-harga b { font-size: 56px; letter-spacing: -.02em; }
+        @media (min-width: 768px) { .promo-harga b { font-size: 72px; } }
+        .promo-harga span { font-size: 15px; font-weight: 600; }
+        .promo-aksi { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+        .promo-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .2s; }
+        .promo-btn:hover { transform: translateY(-2px); }
+        .promo-btn:focus-visible, .promo-nav:focus-visible, .promo-dot:focus-visible { outline: 3px solid #F18613; outline-offset: 3px; }
+        .promo-list { margin-top: 14px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; max-width: 34rem; }
+        .promo-list li { display: flex; gap: 10px; align-items: flex-start; }
+        .promo-list i { margin-top: 4px; width: 16px; text-align: center; color: #0a84ff; }
+        .promo-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; background: #fff; color: #08385B; box-shadow: 0 6px 18px rgba(8,56,91,.25); display: none; align-items: center; justify-content: center; z-index: 2; }
+        @media (min-width: 1024px) { .promo-nav { display: flex; } }
+        .promo-nav.kiri { left: -22px; } .promo-nav.kanan { right: -22px; }
+        .promo-dots { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 8px; z-index: 2; }
+        .promo-dot { width: 10px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.55); transition: width .3s, background-color .3s; }
+        .promo[data-terang="1"] .promo-dot { background: rgba(8,56,91,.25); }
+        .promo .promo-dot[aria-current="true"] { width: 28px; background: #F18613; }
+        /* Slide 1: Canva */
+        .s-canva { background: radial-gradient(120% 140% at 0% 0%, #7d2ae8 0%, #5b2bd1 45%, #00a5b8 100%); color: #fff; }
+        .s-canva .promo-badge { background: #fff; color: #5b2bd1; }
+        .s-canva .promo-sub, .s-canva .promo-kecil { color: rgba(255,255,255,.9); }
+        .s-canva .harga-coret { text-decoration: line-through; opacity: .75; font-size: 20px; font-weight: 600; }
+        .canva-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .canva-tile { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 18px; padding: 16px; box-shadow: 0 10px 24px -14px rgba(0,0,0,.45); }
+        .canva-tile:nth-child(1) { transform: rotate(-2deg); } .canva-tile:nth-child(4) { transform: rotate(2deg); }
+        .canva-tile i { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,210,122,.22); display: flex; align-items: center; justify-content: center; font-size: 19px; color: #ffd27a; }
+        .canva-tile p { margin-top: 10px; font-weight: 700; font-size: 14px; line-height: 1.3; }
+        .canva-tile small { display: block; font-weight: 500; opacity: .85; font-size: 12px; margin-top: 3px; }
+        /* Slide 2: iCloud+ */
+        .s-icloud { background: linear-gradient(135deg, #e6f3ff 0%, #ffffff 55%, #fff3e3 100%); color: #08385B; }
+        .s-icloud .promo-badge { background: #08385B; color: #fff; }
+        .s-icloud .promo-list { color: #334155; }
+        .ic-kartu { background: #fff; border-radius: 22px; padding: 22px; box-shadow: 0 14px 32px -16px rgba(8,56,91,.4); border: 1px solid #e2e8f0; }
+        .ic-atas { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
+        .ic-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; height: 18px; border-radius: 999px; overflow: hidden; margin: 12px 0 10px; }
+        .ic-orang { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; text-align: center; font-size: 11px; color: #475569; font-weight: 600; }
+        .ic-orang i { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; color: #fff; margin: 0 auto 5px; font-size: 13px; }
+        .ic-cat { margin-top: 14px; font-size: 12.5px; color: #475569; line-height: 1.5; }
+        .ic-sub { font-size: 15px; font-weight: 700; color: #0a84ff; margin: -2px 0 6px !important; }
+        .ic-hiburan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+        .ic-hiburan div { background: #f1f7ff; border: 1px solid #dbeafe; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .ic-hiburan i { display: block; font-size: 18px; color: #0a84ff; margin-bottom: 4px; }
+        .ic-hiburan b { display: block; font-size: 12px; color: #08385B; line-height: 1.2; }
+        .ic-hiburan small { display: block; font-size: 10.5px; color: #64748b; margin-top: 2px; }
+        .ic-po { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+        /* Slide 3: Rinciarta */
+        .s-rinci { background: radial-gradient(110% 130% at 100% 0%, #134887 0%, #0B2D5B 45%, #071E3D 100%); color: #fff; }
+        .s-rinci .promo-badge { background: rgba(244,183,64,.16); color: #F4B740; border: 1px solid rgba(244,183,64,.5); }
+        .rinci-merek { display: flex; align-items: center; gap: 12px; }
+        .rinci-merek img { border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+        .rinci-tagline { color: #F4B740; font-weight: 700; font-size: 14px; letter-spacing: .04em; margin: -2px 0 8px !important; }
+        .rinci-lain { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px !important; }
+        .rinci-lain span { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.88); }
+        .s-rinci .promo-sub { color: rgba(255,255,255,.88); }
+        .rinci-fitur { display: grid; gap: 10px; margin-top: 14px; }
+        @media (min-width: 1024px) { .rinci-fitur { grid-template-columns: repeat(3, 1fr); } .rinci-fitur .rinci-chip { flex-direction: column; align-items: flex-start; } }
+        .rinci-chip { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 11px 14px; }
+        .rinci-chip i { width: 34px; height: 34px; flex: none; border-radius: 10px; background: #00B894; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+        .rinci-chip b { display: block; font-size: 14px; } .rinci-chip small { display: block; font-size: 12.5px; opacity: .82; }
+        .hp { width: 210px; margin: 0 auto; background: #0b1b2b; border-radius: 34px; padding: 10px; box-shadow: 0 24px 50px -20px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+        .hp-layar { background: #f8fafc; border-radius: 26px; padding: 18px 14px; color: #0f172a; }
+        .hp-kartu { border-radius: 14px; padding: 12px; margin-top: 10px; background: #fff; border: 1px solid #e2e8f0; font-size: 11px; font-weight: 700; }
+        .hp-garis { height: 8px; border-radius: 99px; background: #e2e8f0; margin-top: 8px; overflow: hidden; }
+        .hp-garis span { display: block; height: 100%; border-radius: 99px; }
+        .hp-bars { display: flex; gap: 6px; align-items: flex-end; height: 46px; margin-top: 8px; }
+        .hp-bars span { flex: 1; background: #F4B740; border-radius: 4px; }
+        @media (max-width: 767px) { .s-rinci .hp { display: none; } .ic-cat, .ic-orang { display: none; } .ic-hiburan i { font-size: 15px; } .ic-kartu { padding: 16px; } .promo-list { font-size: 13.5px; } }
+        @media (prefers-reduced-motion: reduce) { .promo-track { transition: none; } }
+        /* Banner utama di paling atas: lebar penuh, setinggi hero, isi sejajar container situs */
+        .promo-atas .promo-viewport { border-radius: 0; box-shadow: none; }
+        .promo-atas .promo-slide { min-height: 500px; padding: 36px 16px 96px; padding-inline: max(16px, calc((100% - 1536px) / 2 + 16px)); }
+        @media (min-width: 768px) { .promo-atas .promo-slide { min-height: 600px; padding: 48px 0 104px; padding-inline: max(32px, calc((100% - 1536px) / 2 + 32px)); } }
+        .promo-atas .promo-dots { bottom: 76px; }
+        .promo-atas .promo-nav { background: rgba(255,255,255,.9); }
+        .promo-atas .promo-nav.kiri { left: 16px; } .promo-atas .promo-nav.kanan { right: 16px; }
+        @media (min-width: 1024px) { .promo-atas .promo-nav { display: flex; } }
+        /* Slide hero */
+        .s-hero { background: #061e34 url('/assets/img/hero.webp') 70% center / cover no-repeat; grid-template-columns: 1fr !important; }
+        @media (min-width: 768px) { .s-hero { background-position: center; } }
+        .s-hero::before { inset: 0; width: auto; height: auto; border-radius: 0; background: linear-gradient(90deg, rgba(6,30,52,.92) 0%, rgba(6,30,52,.75) 40%, rgba(6,30,52,.15) 75%, rgba(6,30,52,0) 100%); right: 0; top: 0; }
+        @media (max-width: 767px) { .s-hero::before { background: linear-gradient(180deg, rgba(6,30,52,.55) 0%, rgba(6,30,52,.85) 100%); } }
+        .s-hero::after { display: none; }
+
+
+        /* ===== Section Beranda baru (CSS biasa, tidak bergantung Tailwind) ===== */
+        .bx { box-sizing: border-box; }
+        .bx *, .bx *::before, .bx *::after { box-sizing: border-box; }
+        .bx h2, .bx h3, .bx p, .bx ul, .bx ol { margin: 0; }
+        .bx ul, .bx ol { padding: 0; list-style: none; }
+        .bx a { text-decoration: none; }
+        .bx-wrap { max-width: 1536px; margin: 0 auto; padding: 0 16px; }
+        @media (min-width: 768px) { .bx-wrap { padding: 0 32px; } }
+        .bx-sec { padding: 72px 0; scroll-margin-top: 110px; }
+        @media (max-width: 767px) { .bx-sec { padding: 52px 0; } }
+        .bx-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #F18613; }
+        .bx-eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 3px; background: #F18613; }
+        .bx-h2 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.15; font-weight: 800; color: #08385B; margin-top: 10px !important; letter-spacing: -.01em; }
+        .bx-h2 em { font-style: normal; color: #F18613; }
+        .bx-lead { font-size: 17px; line-height: 1.7; color: #475569; margin-top: 16px !important; max-width: 40rem; }
+        .bx-btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .2s, box-shadow .2s; cursor: pointer; border: 0; font-family: inherit; }
+        .bx-btn:hover { transform: translateY(-2px); }
+        .bx-btn:focus-visible, .bx-tab:focus-visible, .bx-jalur button:focus-visible { outline: 3px solid #F18613; outline-offset: 3px; }
+        .bx-btn.utama { background: #F18613; color: #fff; box-shadow: 0 10px 24px -10px rgba(241,134,19,.7); }
+        .bx-btn.garis { background: #fff; color: #08385B; border: 1.5px solid #cbd5e1; }
+
+        /* 1. Gabung */
+        .bx-gabung { display: grid; gap: 40px; align-items: center; }
+        @media (min-width: 1024px) { .bx-gabung { grid-template-columns: 1.05fr .95fr; gap: 64px; } }
+        .bx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+        .bx-chips span { font-size: 13px; font-weight: 700; color: #08385B; background: #fff; border: 1px solid #e2e8f0; padding: 7px 14px; border-radius: 999px; }
+        .bx-aksi { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+        .bx-paket { position: relative; background: linear-gradient(160deg, #08385B, #0e4c7a); border-radius: 28px; padding: 26px; color: #fff; box-shadow: 0 30px 60px -30px rgba(8,56,91,.6); overflow: hidden; }
+        .bx-paket::after { content: ""; position: absolute; right: -70px; top: -70px; width: 220px; height: 220px; border-radius: 50%; border: 34px solid rgba(241,134,19,.18); }
+        .bx-paket-atas { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: relative; }
+        .bx-paket-atas b { font-size: 18px; }
+        .bx-paket-atas span { font-size: 12px; font-weight: 700; background: rgba(255,255,255,.14); padding: 6px 12px; border-radius: 999px; }
+        .bx-kursi { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 22px; position: relative; }
+        .bx-kursi div { background: rgba(255,255,255,.08); border: 1.5px dashed rgba(255,255,255,.3); border-radius: 16px; aspect-ratio: 1 / 1.15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); }
+        .bx-kursi div i { font-size: 18px; }
+        .bx-kursi .isi { background: rgba(255,255,255,.16); border-style: solid; border-color: rgba(255,255,255,.35); color: #fff; }
+        .bx-kursi .kamu { background: #F18613; border: 0; color: #fff; box-shadow: 0 10px 20px -8px rgba(241,134,19,.8); }
+        .bx-paket-bawah { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; }
+        .bx-paket-bawah div { background: #fff; color: #08385B; border-radius: 16px; padding: 14px; }
+        .bx-paket-bawah small { display: block; font-size: 11.5px; color: #64748b; font-weight: 600; }
+        .bx-paket-bawah b { font-size: 17px; }
+        .bx-ilus-ket { font-size: 11px; color: rgba(255,255,255,.6); margin-top: 12px !important; position: relative; }
+
+        /* 2. Manfaat */
+        .bx-bg-lembut { background: linear-gradient(180deg, #f1f6fb 0%, #ffffff 100%); }
+        .bx-manfaat { display: grid; gap: 28px; margin-top: 36px; align-items: start; }
+        @media (min-width: 1024px) { .bx-manfaat { grid-template-columns: .95fr 1.05fr; gap: 48px; } }
+        .bx-tabs { display: grid; gap: 10px; counter-reset: tab; }
+        .bx-tab { width: 100%; text-align: left; display: grid; grid-template-columns: 44px 1fr 20px; gap: 14px; align-items: center; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 18px; padding: 14px 16px; cursor: pointer; font-family: inherit; color: #08385B; transition: border-color .2s, box-shadow .2s, transform .2s; }
+        .bx-tab:hover { border-color: #08385B; }
+        .bx-tab .no { width: 44px; height: 44px; border-radius: 14px; background: #eef3f8; color: #08385B; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .bx-tab b { display: block; font-size: 16px; }
+        .bx-tab small { display: none; font-size: 13.5px; line-height: 1.55; color: #475569; margin-top: 4px; }
+        .bx-tab .panah { color: #94a3b8; transition: transform .2s; }
+        .bx-tab[aria-selected="true"] { border-color: #F18613; box-shadow: 0 14px 30px -18px rgba(241,134,19,.7); }
+        .bx-tab[aria-selected="true"] .no { background: #F18613; color: #fff; }
+        .bx-tab[aria-selected="true"] small { display: block; }
+        .bx-tab[aria-selected="true"] .panah { color: #F18613; transform: rotate(90deg); }
+        @media (min-width: 1024px) { .bx-tab[aria-selected="true"] .panah { transform: none; } }
+        .bx-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 28px; padding: 28px; min-height: 420px; box-shadow: 0 30px 60px -40px rgba(8,56,91,.45); position: relative; overflow: hidden; }
+        @media (min-width: 1024px) { .bx-panel { position: sticky; top: 110px; padding: 36px; } }
+        .bx-panel[hidden] { display: none; }
+        .bx-panel h3 { font-size: 22px; font-weight: 800; color: #08385B; }
+        .bx-panel > p { font-size: 15px; line-height: 1.65; color: #475569; margin-top: 8px !important; }
+        .bx-ilus { margin-top: 24px; }
+        .bx-catatan { font-size: 12.5px; color: #64748b; line-height: 1.55; margin-top: 18px !important; padding-top: 14px; border-top: 1px dashed #e2e8f0; }
+        .bx-bintang { color: #F18613; font-weight: 800; }
+        @keyframes bxMuncul { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        .bx-panel.aktif .bx-ilus > * { animation: bxMuncul .45s ease both; }
+        .bx-panel.aktif .bx-ilus > *:nth-child(2) { animation-delay: .08s; } .bx-panel.aktif .bx-ilus > *:nth-child(3) { animation-delay: .16s; } .bx-panel.aktif .bx-ilus > *:nth-child(4) { animation-delay: .24s; }
+        @media (prefers-reduced-motion: reduce) { .bx-panel.aktif .bx-ilus > * { animation: none; } }
+        /* ilustrasi: hemat */
+        .il-struk { background: #08385B; color: #fff; border-radius: 18px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .il-struk small { display: block; font-size: 12px; opacity: .75; } .il-struk b { font-size: 20px; }
+        .il-panah { text-align: center; color: #F18613; font-size: 13px; font-weight: 800; margin: 12px 0 !important; letter-spacing: .04em; }
+        .il-bagi { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 8px; }
+        .il-bagi div { background: #fff7ed; border: 1.5px solid #fed7aa; border-radius: 14px; padding: 12px 6px; text-align: center; font-size: 11px; color: #9a3412; font-weight: 700; }
+        .il-bagi div b { display: block; font-size: 14px; color: #08385B; margin-top: 2px; }
+        .il-bagi .kamu { background: #F18613; border-color: #F18613; color: #fff; } .il-bagi .kamu b { color: #fff; }
+        /* ilustrasi: privat */
+        .il-profil { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .il-profil div { border-radius: 18px; padding: 16px 8px; text-align: center; background: #f1f5f9; color: #94a3b8; font-size: 12px; font-weight: 700; position: relative; }
+        .il-profil div i { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 auto 8px; border-radius: 16px; background: #e2e8f0; font-size: 20px; color: #94a3b8; }
+        .il-profil .kamu { background: #eaf3ff; color: #08385B; outline: 2px solid #08385B; }
+        .il-profil .kamu i { background: #08385B; color: #fff; }
+        .il-profil .kunci { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; margin: 0; border-radius: 999px; background: #fff; font-size: 10px; color: #64748b; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+        .il-pin { margin-top: 14px; display: flex; align-items: center; gap: 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 16px; padding: 12px 14px; font-size: 13px; color: #7c2d12; }
+        .il-pin span { letter-spacing: .4em; font-weight: 800; color: #08385B; font-size: 16px; }
+        /* ilustrasi: resmi */
+        .il-sertif { border: 2px solid #08385B; border-radius: 22px; padding: 20px; position: relative; background: repeating-linear-gradient(135deg, #fff 0 12px, #f8fafc 12px 24px); }
+        .il-sertif .cap { position: absolute; right: 18px; top: -18px; width: 64px; height: 64px; border-radius: 50%; background: #F18613; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 10px 20px -8px rgba(241,134,19,.8); }
+        .il-sertif b { font-size: 17px; color: #08385B; }
+        .il-sertif li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #334155; margin-top: 10px; line-height: 1.5; }
+        .il-sertif li i { color: #16a34a; margin-top: 4px; }
+        .il-platform { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .il-platform span { font-size: 12px; font-weight: 700; background: #08385B; color: #fff; padding: 6px 12px; border-radius: 999px; }
+        /* ilustrasi: pengingat */
+        .il-kalender { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; }
+        .il-tgl { border-radius: 20px; overflow: hidden; text-align: center; box-shadow: 0 14px 30px -16px rgba(8,56,91,.6); background: #fff; border: 1px solid #e2e8f0; }
+        .il-tgl small { display: block; background: #F18613; color: #fff; font-weight: 800; font-size: 12px; padding: 6px; letter-spacing: .1em; }
+        .il-tgl b { display: block; font-size: 52px; color: #08385B; line-height: 1.1; padding: 8px 0 2px; }
+        .il-tgl span { display: block; font-size: 11px; color: #64748b; padding-bottom: 10px; font-weight: 600; }
+        .il-notif { display: grid; gap: 10px; }
+        .il-notif div { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 10px 12px; box-shadow: 0 8px 18px -14px rgba(8,56,91,.5); }
+        .il-notif i { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+        .il-notif b { display: block; font-size: 13px; color: #08385B; } .il-notif small { display: block; font-size: 12px; color: #64748b; line-height: 1.4; }
+        @media (max-width: 520px) { .il-kalender { grid-template-columns: 1fr; } .il-tgl { max-width: 130px; } }
+        /* ilustrasi: dukungan */
+        .il-chat { display: grid; gap: 10px; background: #eef3f8; border-radius: 22px; padding: 18px; }
+        .il-chat p { max-width: 82%; font-size: 14px; line-height: 1.5; padding: 10px 14px; border-radius: 18px; }
+        .il-chat .saya { justify-self: end; background: #08385B; color: #fff; border-bottom-right-radius: 6px; }
+        .il-chat .elmin { justify-self: start; background: #fff; color: #334155; border-bottom-left-radius: 6px; box-shadow: 0 4px 12px -8px rgba(0,0,0,.3); }
+        .il-chat .elmin b { display: block; font-size: 11px; color: #F18613; margin-bottom: 2px; }
+        .il-ketik { justify-self: start; display: inline-flex; gap: 4px; background: #fff; padding: 10px 14px; border-radius: 18px; }
+        .il-ketik span { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; animation: bxKetik 1.2s infinite ease-in-out; }
+        .il-ketik span:nth-child(2) { animation-delay: .15s; } .il-ketik span:nth-child(3) { animation-delay: .3s; }
+        @keyframes bxKetik { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+        /* 3. Cara langganan */
+        .bx-cara-atas { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; }
+        .bx-jalur { display: inline-flex; background: #eef3f8; padding: 5px; border-radius: 999px; gap: 4px; }
+        .bx-jalur button { border: 0; background: transparent; font-family: inherit; font-weight: 700; font-size: 14px; color: #475569; padding: 10px 18px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+        .bx-jalur button[aria-pressed="true"] { background: #08385B; color: #fff; box-shadow: 0 8px 18px -10px rgba(8,56,91,.8); }
+        .bx-langkah { display: grid; gap: 14px; margin-top: 28px !important; counter-reset: langkah; }
+        @media (min-width: 640px) { .bx-langkah { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { .bx-langkah { grid-template-columns: repeat(var(--kolom, 6), 1fr); } }
+        .bx-langkah[hidden] { display: none; }
+        .bx-tiket { position: relative; background: #fff; border: 1px solid #e2e8f0; border-radius: 22px; padding: 22px 18px 20px; counter-increment: langkah; overflow: hidden; }
+        .bx-tiket::before { content: counter(langkah, decimal-leading-zero); position: absolute; right: 12px; top: 4px; font-size: 54px; font-weight: 800; color: #f1f5f9; line-height: 1; z-index: 0; }
+        .bx-tiket > * { position: relative; }
+        .bx-tiket i.ik { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 19px; color: #fff; background: #08385B; }
+        .bx-tiket:nth-child(even) i.ik { background: #F18613; }
+        .bx-tiket b { display: block; font-size: 15.5px; color: #08385B; margin-top: 14px; line-height: 1.35; }
+        .bx-tiket small { display: block; font-size: 13px; color: #64748b; line-height: 1.5; margin-top: 6px; }
+        .bx-tiket.akhir { background: linear-gradient(160deg, #F18613, #f5a142); border: 0; }
+        .bx-tiket.akhir::before { color: rgba(255,255,255,.18); }
+        .bx-tiket.akhir i.ik { background: #fff; color: #F18613; }
+        .bx-tiket.akhir b, .bx-tiket.akhir small { color: #fff; }
+        @media (min-width: 1024px) {
+          .bx-tiket:not(:last-child)::after { content: ""; position: absolute; right: -14px; top: 40px; width: 14px; height: 2px; background: repeating-linear-gradient(90deg, #cbd5e1 0 4px, transparent 4px 7px); }
+          .bx-langkah { gap: 14px; } .bx-tiket { overflow: visible; }
+          .bx-tiket::before { right: 12px; }
+        }
+        .bx-cara-bawah { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: #08385B; color: #fff; border-radius: 22px; padding: 18px 22px; }
+        .bx-cara-bawah p { font-size: 14.5px; line-height: 1.55; max-width: 46rem; }
+
+        /* 6. Eltic & Rinciarta */
+        .bx-eltic-atas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+        .bx-eltic-atas img { height: 54px; width: auto; }
+        .bx-rinci { margin-top: 30px; display: grid; gap: 36px; background: radial-gradient(120% 140% at 100% 0%, #134887 0%, #0B2D5B 50%, #071E3D 100%); border-radius: 32px; padding: 36px 24px; color: #fff; overflow: hidden; position: relative; }
+        @media (min-width: 1024px) { .bx-rinci { grid-template-columns: 1.2fr .8fr; padding: 52px; align-items: center; } }
+        .bx-rinci::after { content: ""; position: absolute; left: -90px; bottom: -120px; width: 300px; height: 300px; border-radius: 50%; border: 46px solid rgba(244,183,64,.08); }
+        .bx-rinci-merek { display: flex; align-items: center; gap: 14px; }
+        .bx-rinci-merek img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+        .bx-rinci-merek b { display: block; font-size: 30px; } .bx-rinci-merek span { color: #F4B740; font-weight: 700; font-size: 14px; letter-spacing: .04em; }
+        .bx-rinci > div > p { font-size: 16px; line-height: 1.7; color: rgba(255,255,255,.85); margin-top: 18px !important; max-width: 40rem; }
+        .bx-rinci-fitur { display: grid; gap: 12px; margin-top: 24px; }
+        @media (min-width: 640px) { .bx-rinci-fitur { grid-template-columns: repeat(2, 1fr); } }
+        .bx-rinci-fitur div { display: grid; grid-template-columns: 40px 1fr; gap: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 14px; }
+        .bx-rinci-fitur i { width: 40px; height: 40px; border-radius: 12px; background: #00B894; display: flex; align-items: center; justify-content: center; color: #fff; }
+        .bx-rinci-fitur div:nth-child(3n+2) i { background: #F4B740; color: #0B2D5B; }
+        .bx-rinci-fitur b { font-size: 14.5px; display: block; } .bx-rinci-fitur small { font-size: 12.5px; color: rgba(255,255,255,.78); line-height: 1.5; display: block; margin-top: 2px; }
+        .bx-rinci-aksi { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+        .bx-rinci .hp { width: 250px; }
+        .bx-rinci-catat { font-size: 12.5px; color: rgba(255,255,255,.7); margin-top: 12px !important; }
+
+        /* 7-8. Logo mitra & keluarga */
+        .bx-logo-baris { display: grid; gap: 20px; margin-top: 8px; }
+        @media (min-width: 1024px) { .bx-logo-baris { grid-template-columns: 1fr 1.4fr; } }
+        .bx-logo-kotak { background: #fff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 22px 24px; }
+        .bx-logo-kotak h3 { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #64748b; }
+        .bx-logo-isi { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 34px; margin-top: 16px; }
+        .bx-logo-isi img { height: 48px; width: auto; object-fit: contain; filter: saturate(.95); transition: transform .2s; }
+        .bx-logo-isi img:hover { transform: scale(1.04); }
+        .bx-logo-isi .gopay { display: flex; align-items: center; gap: 10px; font-weight: 800; color: #0f172a; font-size: 15px; }
+        .bx-logo-isi .gopay img { border-radius: 12px; }
+
+        /* Layanan Elmirats Group (Eltic) */
+        .bx-karya { margin-top: 22px; background: #fff; border: 1px solid #e2e8f0; border-radius: 32px; padding: 32px 24px; display: grid; gap: 28px; position: relative; overflow: hidden; }
+        @media (min-width: 1024px) { .bx-karya { grid-template-columns: .9fr 1.1fr; padding: 44px 48px; align-items: center; gap: 44px; } }
+        .bx-karya::before { content: ""; position: absolute; right: -60px; bottom: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(15,181,201,.14), rgba(15,181,201,0) 70%); }
+        .bx-karya > * { position: relative; min-width: 0; }
+        .bx-karya h3 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.2; font-weight: 800; color: #08385B; margin-top: 10px !important; }
+        .bx-karya h3 em { font-style: normal; color: #0fa3b8; }
+        .bx-karya > div > p { font-size: 15.5px; line-height: 1.7; color: #475569; margin-top: 14px !important; }
+        .bx-karya .bx-eyebrow { color: #0fa3b8; } .bx-karya .bx-eyebrow::before { background: #0fa3b8; }
+        .bx-karya-grid { display: grid; gap: 12px; }
+        @media (min-width: 640px) { .bx-karya-grid { grid-template-columns: repeat(2, 1fr); } }
+        .bx-karya-grid div { border: 1.5px solid #e2e8f0; border-radius: 20px; padding: 18px; transition: border-color .2s, transform .2s, box-shadow .2s; background: #fff; }
+        .bx-karya-grid div:hover { border-color: #0fa3b8; transform: translateY(-3px); box-shadow: 0 16px 30px -20px rgba(15,163,184,.6); }
+        .bx-karya-grid i { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; background: linear-gradient(135deg, #0fa3b8, #2563eb); }
+        .bx-karya-grid div:nth-child(even) i { background: linear-gradient(135deg, #F18613, #f5a142); }
+        .bx-karya-grid b { display: block; font-size: 15.5px; color: #08385B; margin-top: 12px; }
+        .bx-karya-grid small { display: block; font-size: 13px; color: #64748b; line-height: 1.5; margin-top: 4px; }
+        .bx-karya-tag { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .bx-karya-tag span { font-size: 11.5px; font-weight: 700; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; padding: 3px 9px; border-radius: 999px; }
+        .bx-karya-kontak { font-size: 13px; color: #64748b; margin-top: 12px !important; }
+        .bx-karya-kontak b { color: #08385B; }
+        /* perbaikan lebar & HP */
+        .bx-manfaat > *, .bx-gabung > *, .bx-rinci > * { min-width: 0; }
+        .il-profil .kunci i { display: inline; width: auto; height: auto; margin: 0; background: none; font-size: 10px; color: #64748b; border-radius: 0; }
+        .il-profil .kunci { display: flex; align-items: center; justify-content: center; }
+        @media (max-width: 639px) {
+          .bx-tiket { display: grid; grid-template-columns: 44px 1fr; gap: 4px 14px; align-items: start; padding: 14px 16px; border-radius: 18px; }
+          .bx-tiket i.ik { grid-row: span 2; width: 44px; height: 44px; }
+          .bx-tiket b { margin-top: 2px; } .bx-tiket small { margin-top: 0; }
+          .bx-tiket::before { font-size: 34px; top: 8px; }
+          .bx-langkah { gap: 10px; }
+          .bx-kursi { gap: 6px; } .bx-kursi div { font-size: 9.5px; text-align: center; }
+          .il-bagi { grid-template-columns: repeat(var(--m, 3), 1fr); } .il-bagi div b { font-size: 13px; }
+          .il-profil { gap: 8px; } .il-profil div i { width: 42px; height: 42px; }
+          .bx-panel { padding: 22px 18px; min-height: 0; }
+          .bx-tab { grid-template-columns: 40px 1fr 16px; padding: 12px 14px; } .bx-tab .no { width: 40px; height: 40px; }
+        }
+
+        /* Overlapping Info Cards */
+        .info-cards-container {
+            margin-top: -60px;
+            z-index: 20;
+            position: relative;
+        }
+
+        /* Accordion Transitions */
+        .accordion-content {
+            transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, padding 0.4s ease;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.open {
+            max-height: 500px;
+            opacity: 1;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        .accordion-icon {
+            transition: transform 0.3s ease;
+        }
+        .accordion-icon.open {
+            transform: rotate(180deg);
+        }
+
+        /* Footer Overlay */
+        .footer-overlay {
+            background-color: rgba(10, 15, 25, 0.85); /* Dark overlay */
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Top Bar (Bank Aceh Style) -->
+    <div class="bg-navy text-white text-xs md:text-sm py-2 hidden md:block">
+        <div class="container mx-auto px-4 md:px-8 flex justify-between items-center">
+            <span class="text-slate-300"><i class="fa-solid fa-circle-check text-orange mr-1"></i> Layanan Streaming Premium Resmi & Terkelola</span>
+            <div class="flex items-center gap-6">
+                <a href="mailto:Elcastment@gmail.com" class="hover:text-orange transition-colors"><i class="fa-regular fa-envelope mr-1"></i> Kirimkan Kritik & Saran</a>
+                <a href="tel:087792299896" class="hover:text-orange transition-colors font-bold"><i class="fa-solid fa-phone mr-1"></i> 087792299896</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 md:px-8 py-4 flex justify-between items-center">
+            <!-- Brand -->
+            <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('beranda')">
+                <img src="/assets/img/logo-elcastment-kecil.webp" alt="Logo El-Castment" class="h-11 w-11 object-contain">
+                <div class="leading-tight">
+                    <span class="block text-2xl font-extrabold text-navy tracking-tight">Elcastment</span>
+                    <span class="block text-[11px] font-semibold text-orange -mt-0.5">Elmirats Broadcast &amp; Entertainment</span>
+                </div>
+            </div>
+
+            <!-- Desktop Menu -->
+            <nav class="hidden lg:flex items-center gap-6 font-semibold text-slate-600">
+                <button onclick="switchTab('beranda')" class="nav-link hover:text-orange text-navy transition-colors">Beranda</button>
+                <button onclick="switchTab('layanan')" class="nav-link hover:text-orange transition-colors">Layanan Kami</button>
+                <button onclick="switchTab('ketentuan')" class="nav-link hover:text-orange transition-colors">Ketentuan Pengguna</button>
+                <button onclick="switchTab('faq')" class="nav-link hover:text-orange transition-colors">FAQ</button>
+                <button onclick="switchTab('bantuan')" class="nav-link hover:text-orange transition-colors">Bantuan</button>
+            </nav>
+
+            <!-- Action Button -->
+            <div class="hidden lg:block">
+                <div class="flex items-center gap-3">
+                <a href="/masuk" id="btn-masuk" class="text-navy font-bold px-4 py-2.5 rounded-full border-2 border-navy/20 hover:border-navy transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>
+                </a>
+                <a href="/daftar" id="btn-daftar" class="bg-orange text-white px-6 py-2.5 rounded-full font-bold shadow-lg shadow-orange/30 hover:-translate-y-0.5 transition-all btn-bubble flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square"></i> Daftar
+                </a>
+                <button type="button" id="btn-keluar" hidden class="text-red-700 font-bold px-4 py-2.5 rounded-full border-2 border-red-200 hover:bg-red-50 transition-colors items-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
+                </div>
+            </div>
+
+            <!-- Mobile Menu Toggle -->
+            <button id="mobile-menu-btn" class="lg:hidden text-navy text-2xl">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100 absolute w-full shadow-lg">
+            <div class="flex flex-col p-4 font-semibold text-slate-600 gap-4">
+                <button onclick="switchTab('beranda'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Beranda</button>
+                <button onclick="switchTab('layanan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Layanan Kami</button>
+                <button onclick="switchTab('ketentuan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Ketentuan Pengguna</button>
+                <button onclick="switchTab('faq'); closeMobileMenu()" class="text-left nav-link hover:text-orange">FAQ</button>
+                <button onclick="switchTab('bantuan'); closeMobileMenu()" class="text-left nav-link hover:text-orange">Bantuan</button>
+                <a href="/masuk" id="btn-masuk-hp" class="border-2 border-navy/20 text-navy text-center px-4 py-2 rounded-lg font-bold">Masuk</a>
+                <a href="/daftar" class="bg-orange text-white text-center px-4 py-2 rounded-lg font-bold">Daftar Sekarang</a>
+                <button type="button" id="btn-keluar-hp" hidden class="border-2 border-red-200 text-red-700 text-center px-4 py-2 rounded-lg font-bold"><i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow">
+
+        <!-- ==================== SECTION: BERANDA ==================== -->
+        <div id="section-beranda" class="page-section animate-fade-in block">
+            
+            <!-- Banner utama: hero + promo (slide) -->
+            <section aria-label="Sorotan Elcastment">
+                <div class="promo promo-atas" id="promo" aria-roledescription="carousel">
+                    <div class="promo-viewport">
+                        <div class="promo-track" id="promo-track">
+                            <!-- Slide 1: Hero utama -->
+                            <article class="promo-slide s-hero" data-slide="hero" aria-roledescription="slide" aria-label="Elcastment">
+                                <div class="text-white" style="max-width:46rem">
+                                    <h1 class="text-4xl md:text-6xl font-extrabold mb-4 leading-tight">Kepercayaan & <br><span class="text-orange">Kenyamanan Streaming</span></h1>
+                                    <p class="text-lg md:text-xl max-w-2xl mb-8 text-slate-200">Elmirats Broadcast and Entertainment (Elcastment) hadir memberikan akses legal, stabil, dan terorganisir untuk layanan premium keluarga Anda.</p>
+                                    <div class="flex gap-4">
+                                        <button type="button" onclick="switchTab('layanan')" class="bg-orange text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-orange/40 hover:bg-orange/90 transition-colors flex items-center gap-2">
+                                            Jelajahi Layanan <i class="fa-solid fa-arrow-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
+
+
+                            <!-- Slide 2: Canva (nama, harga & promo diambil dari Admin > Layanan & Harga) -->
+                            <article class="promo-slide s-canva" data-slide="canva" aria-roledescription="slide" aria-label="Promo Canva">
+                                <div>
+                                    <span class="promo-badge"><i class="fa-solid fa-gift"></i> Promo pelanggan baru</span>
+                                    <h2 class="promo-judul" data-canva-judul>Canva Bisnis</h2>
+                                    <p class="promo-sub" data-canva-ket>Bulan pertama cuma</p>
+                                    <p class="promo-harga"><b data-canva-harga>Rp1.000</b><span data-canva-coret class="harga-coret"></span></p>
+                                    <p class="promo-kecil" data-canva-catatan>Bulan berikutnya mengikuti harga normal. Kuota promo terbatas.</p>
+                                    <div class="promo-aksi">
+                                        <a href="/daftar" data-canva-daftar class="promo-btn" style="background:#F18613;color:#fff">Ambil Promo <i class="fa-solid fa-arrow-right"></i></a>
+                                        <button type="button" data-detail="" data-canva-detail class="promo-btn" style="background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.55)">Lihat Detail</button>
+                                    </div>
+                                </div>
+                                <div class="canva-grid" aria-hidden="true">
+                                    <div class="canva-tile"><i class="fa-solid fa-swatchbook"></i><p>Template premium<small>Konten, presentasi &amp; promosi</small></p></div>
+                                    <div class="canva-tile"><i class="fa-solid fa-wand-magic-sparkles"></i><p>Fitur AI Magic Studio<small>Desain jadi lebih cepat</small></p></div>
+                                    <div class="canva-tile"><i class="fa-solid fa-palette"></i><p>Brand Kit<small>Logo, warna &amp; font brand</small></p></div>
+                                    <div class="canva-tile"><i class="fa-solid fa-scissors"></i><p>Hapus latar foto<small>Cukup sekali klik</small></p></div>
+                                </div>
+                            </article>
+
+                            <!-- Slide 3: iCloud+ Pre-Order -->
+                            <article class="promo-slide s-icloud" data-slide="icloud" data-terang="1" aria-roledescription="slide" aria-label="Pre-Order iCloud+ 2 TB">
+                                <div>
+                                    <div style="display:flex;align-items:center;gap:12px"><img src="/assets/img/logo-icloud.webp" alt="" width="52" height="52" style="border-radius:14px;box-shadow:0 6px 16px rgba(8,56,91,.18)"><span class="promo-badge"><i class="fa-regular fa-clock"></i> Pre-Order dibuka</span></div>
+                                    <h2 class="promo-judul">iCloud+ 2 TB Sharing</h2>
+                                    <p class="ic-sub">Penyimpanan + hiburan Apple dalam satu paket</p>
+                                    <p class="promo-harga"><b data-icloud-harga style="font-size:clamp(44px,6vw,60px)">Rp35.000</b><span>/ orang / bulan</span></p>
+                                    <ul class="promo-list">
+                                        <li><i class="fa-solid fa-hard-drive"></i><span><b>2 TB bersama maks. <span data-anggota>6</span> orang</b>, batas wajar <span data-gb>±330 GB</span> per orang. Apple ID masing-masing, foto &amp; file tetap privat.</span></li>
+                                        <li><i class="fa-solid fa-film"></i><span><b>Sudah termasuk Apple TV, Apple Arcade</b> (200+ game) dan <b>Apple Music Select</b>*. Tanpa biaya tambahan.</span></li>
+                                        <li><i class="fa-solid fa-hourglass-half"></i><span>Ikut PO gratis. Tagihan dikirim setelah <span data-anggota>6</span> peserta terkumpul dan grup dibuka.</span></li>
+                                    </ul>
+                                    <div class="promo-aksi">
+                                        <a href="/daftar?tunggu=1&amp;paket=iCloud%2B" data-icloud-daftar class="promo-btn" style="background:#08385B;color:#fff">Ikut Pre-Order <i class="fa-solid fa-arrow-right"></i></a>
+                                        <button type="button" data-detail="iCloud+" class="promo-btn" style="background:#fff;color:#08385B;border:1.5px solid #08385B">Lihat Detail</button>
+                                    </div>
+                                    <p class="promo-kecil" style="color:#64748b">*Apple Music Select berisi stasiun musik pilihan tanpa iklan, bukan seluruh katalog lagu.</p>
+                                </div>
+                                <div class="ic-kartu" aria-hidden="true">
+                                    <p class="ic-atas"><span style="display:flex;align-items:center;gap:8px"><img src="/assets/img/logo-icloud.webp" alt="" width="30" height="30" style="border-radius:8px">Penyimpanan keluarga</span><span>2 TB</span></p>
+                                    <div class="ic-bar"><span style="background:#0a84ff"></span><span style="background:#34aadc"></span><span style="background:#5ac8fa"></span><span style="background:#F18613"></span><span style="background:#ffb35c"></span><span style="background:#08385B"></span></div>
+                                    <div class="ic-orang">
+                                        <div><i class="fa-solid fa-user" style="background:#0a84ff"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#34aadc"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#5ac8fa"></i>330 GB</div>
+                                        <div><i class="fa-solid fa-user" style="background:#F18613"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#ffb35c"></i>330 GB</div><div><i class="fa-solid fa-user" style="background:#08385B"></i>330 GB</div>
+                                    </div>
+                                    
+                                    <div class="ic-hiburan">
+                                        <div><i class="fa-solid fa-tv"></i><b>Apple TV</b><small>Film &amp; serial</small></div>
+                                        <div><i class="fa-solid fa-gamepad"></i><b>Arcade</b><small>200+ game</small></div>
+                                        <div><i class="fa-solid fa-radio"></i><b>Music Select</b><small>Stasiun pilihan*</small></div>
+                                        <div><i class="fa-solid fa-user-shield"></i><b>Privasi</b><small>Relai &amp; email</small></div>
+                                    </div>
+                                    <div class="ic-po"><span>Peserta PO</span><b data-icloud-po style="font-size:15px">Kuota 6 orang</b></div>
+                                </div>
+                            </article>
+
+                            <!-- Slide 4: Rinciarta (link bawaan rinciarta.vercel.app; bisa diganti lewat Settings file Billing: RinciartaURL) -->
+                            <article class="promo-slide s-rinci" data-slide="rinciarta" aria-roledescription="slide" aria-label="Aplikasi Rinciarta">
+                                <div>
+                                    <div class="rinci-merek"><img src="/assets/img/logo-rinciarta.webp" alt="" width="52" height="52"><div><span class="promo-badge"><i class="fa-solid fa-mobile-screen"></i> Aplikasi rekomendasi</span></div></div>
+                                    <h2 class="promo-judul">Rinciarta</h2>
+                                    <p class="rinci-tagline">Teratur dan Terukur</p>
+                                    <p class="promo-sub">Satu aplikasi untuk semua catatan keuangan Kakak: arus kas, utang piutang, serta tabungan &amp; investasi saling terhubung.</p>
+                                    <div class="rinci-fitur">
+                                        <div class="rinci-chip"><i class="fa-solid fa-wallet"></i><span><b>Cashflow &amp; dompet</b><small>Catat pemasukan &amp; pengeluaran di banyak dompet, rekening, dan kantong</small></span></div>
+                                        <div class="rinci-chip"><i class="fa-solid fa-handshake"></i><span><b>Utang piutang</b><small>Tagih lewat WhatsApp lengkap dengan link QRIS sesuai nominal</small></span></div>
+                                        <div class="rinci-chip"><i class="fa-solid fa-chart-line"></i><span><b>Tabungan &amp; investasi</b><small>Pantau aset, harga crypto &amp; valas ter-update otomatis</small></span></div>
+                                    </div>
+                                    <p class="rinci-lain"><span>Split Bill dari foto struk</span><span>Langganan &amp; tagihan</span><span>Laporan PDF</span><span>Enkripsi ujung-ke-ujung</span></p>
+                                    <div class="promo-aksi">
+                                        <a href="https://rinciarta.vercel.app" data-rinci-link target="_blank" rel="noopener" class="promo-btn" style="background:#F4B740;color:#0B2D5B">Coba Rinciarta <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                    </div>
+                                    <p class="promo-kecil" style="color:rgba(255,255,255,.75)">Bisa coba Mode Demo tanpa daftar. Akun baru dapat uji coba Premium 14 hari, tanpa data pembayaran.</p>
+                                </div>
+                                <div class="hp" aria-hidden="true">
+                                    <div class="hp-layar">
+                                        <div style="display:flex;align-items:center;gap:8px"><img src="/assets/img/logo-rinciarta.webp" alt="" width="30" height="30" style="border-radius:8px"><div><p style="font-size:13px;font-weight:800;color:#0B2D5B;line-height:1.1">Rinciarta</p><p style="font-size:9.5px;color:#64748b">Ringkasan bulan ini</p></div></div>
+                                        <div class="hp-kartu" style="background:#0B2D5B;color:#fff;border:0">Arus kas<div class="hp-bars"><span style="height:40%"></span><span style="height:70%"></span><span style="height:55%"></span><span style="height:90%;background:#00B894"></span><span style="height:65%"></span></div></div>
+                                        <div class="hp-kartu">Utang piutang<div class="hp-garis"><span style="width:62%;background:#0B2D5B"></span></div></div>
+                                        <div class="hp-kartu">Target tabungan<div class="hp-garis"><span style="width:78%;background:#F4B740"></span></div></div>
+                                        <div class="hp-kartu">Investasi<div class="hp-garis"><span style="width:45%;background:#00B894"></span></div></div>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                    <button type="button" class="promo-nav kiri" data-promo="-1" aria-label="Slide sebelumnya"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button type="button" class="promo-nav kanan" data-promo="1" aria-label="Slide berikutnya"><i class="fa-solid fa-chevron-right"></i></button>
+                    <div class="promo-dots" id="promo-dots"></div>
+                </div>
+            </section>
+
+
+            <!-- Overlapping Info Cards -->
+            <section class="container mx-auto px-4 md:px-8 info-cards-container mb-16">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                    <!-- Card 1 -->
+                    <div onclick="switchTab('layanan')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-navy hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-navy/10 text-navy rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-navy group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-film"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">Layanan Kami</h3>
+                    </div>
+                    <!-- Card 2 -->
+                    <div onclick="switchTab('ketentuan')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-navy hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-navy/10 text-navy rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-navy group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-file-contract"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">Ketentuan</h3>
+                    </div>
+                    <!-- Card 3 -->
+                    <div onclick="switchTab('faq')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-orange hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-orange/10 text-orange rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-orange group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-comments"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">FAQ</h3>
+                    </div>
+                    <!-- Card 4 -->
+                    <div onclick="switchTab('bantuan')" class="bg-white p-6 rounded-xl shadow-lg border border-slate-100 flex flex-col items-center justify-center text-center cursor-pointer hover:-translate-y-1 hover:border-orange hover:shadow-xl transition-all group">
+                        <div class="w-14 h-14 bg-orange/10 text-orange rounded-full flex items-center justify-center text-2xl mb-4 group-hover:bg-orange group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-headset"></i>
+                        </div>
+                        <h3 class="font-bold text-navy">Pusat Bantuan</h3>
+                    </div>
+                </div>
+            </section>
+
+
+
+            <!-- ===== Gabung bersama Keluarga Elcastment ===== -->
+            <section class="bx bx-sec" id="keluarga" aria-labelledby="judul-keluarga" style="padding-top:24px">
+                <div class="bx-wrap bx-gabung">
+                    <div>
+                        <span class="bx-eyebrow">Langganan bareng, lebih hemat</span>
+                        <h2 class="bx-h2" id="judul-keluarga">Gabung bersama <em>Keluarga Elcastment</em></h2>
+                        <p class="bx-lead">Nikmati layanan hiburan dan digital premium lewat paket keluarga resmi yang dipakai bersama. Biayanya dibagi rata, akunnya legal, dan semuanya dikelola Elmin. Kamu cukup duduk manis dan menikmati, tanpa was-was akun bermasalah.</p>
+                        <div class="bx-chips" id="bx-chips" aria-label="Layanan yang tersedia">
+                            <span>Netflix</span><span>YouTube Premium</span><span>Spotify</span><span>Apple Music</span><span>Canva</span><span>iCloud+</span>
+                        </div>
+                        <div class="bx-aksi">
+                            <button type="button" class="bx-btn utama" onclick="switchTab('layanan')">Lihat Layanan Kami <i class="fa-solid fa-arrow-right"></i></button>
+                            <a href="#cara-langganan" class="bx-btn garis">Cara Langganan</a>
+                        </div>
+                    </div>
+                    <div class="bx-paket" aria-hidden="true">
+                        <div class="bx-paket-atas"><b><i class="fa-solid fa-people-roof" style="color:#F18613;margin-right:8px"></i>1 Paket Keluarga</b><span>Dikelola Elmin</span></div>
+                        <div class="bx-kursi">
+                            <div class="kamu"><i class="fa-solid fa-user"></i>Kamu</div>
+                            <div class="isi"><i class="fa-solid fa-user"></i>Anggota</div>
+                            <div class="isi"><i class="fa-solid fa-user"></i>Anggota</div>
+                            <div class="isi"><i class="fa-solid fa-user"></i>Anggota</div>
+                            <div><i class="fa-solid fa-plus"></i>Kursi kosong</div>
+                        </div>
+                        <div class="bx-paket-bawah">
+                            <div><small>Tagihan paket</small><b>Dibagi rata</b></div>
+                            <div><small>Yang kamu bayar</small><b style="color:#F18613">Bagianmu saja</b></div>
+                        </div>
+                        <p class="bx-ilus-ket">Ilustrasi: satu paket keluarga resmi dipakai beberapa anggota, masing-masing dengan aksesnya sendiri.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Yang kamu dapatkan ===== -->
+            <section class="bx bx-sec bx-bg-lembut" aria-labelledby="judul-manfaat">
+                <div class="bx-wrap">
+                    <span class="bx-eyebrow">Kenapa Elcastment</span>
+                    <h2 class="bx-h2" id="judul-manfaat">Yang kamu dapatkan di <em>Keluarga Elcastment</em></h2>
+                    <div class="bx-manfaat">
+                        <div class="bx-tabs" role="tablist" aria-label="Manfaat" aria-orientation="vertical">
+                            <button type="button" class="bx-tab" role="tab" id="tab-hemat" aria-controls="pnl-hemat" aria-selected="true"><span class="no"><i class="fa-solid fa-piggy-bank"></i></span><span><b>Hemat biaya</b><small>Biaya langganan dibagi rata ke semua anggota grup. Kamu cukup bayar bagianmu.</small></span><i class="fa-solid fa-chevron-right panah"></i></button>
+                            <button type="button" class="bx-tab" role="tab" id="tab-privat" aria-controls="pnl-privat" aria-selected="false" tabindex="-1"><span class="no"><i class="fa-solid fa-user-lock"></i></span><span><b>Privat <span class="bx-bintang">*</span></b><small>Hanya kamu yang bisa masuk ke akunmu. Teman satu grup pun tidak bisa.</small></span><i class="fa-solid fa-chevron-right panah"></i></button>
+                            <button type="button" class="bx-tab" role="tab" id="tab-resmi" aria-controls="pnl-resmi" aria-selected="false" tabindex="-1"><span class="no"><i class="fa-solid fa-certificate"></i></span><span><b>Langganan resmi</b><small>Lewat jalur resmi tiap platform, harga mengikuti ketentuan masing-masing.</small></span><i class="fa-solid fa-chevron-right panah"></i></button>
+                            <button type="button" class="bx-tab" role="tab" id="tab-ingat" aria-controls="pnl-ingat" aria-selected="false" tabindex="-1"><span class="no"><i class="fa-solid fa-bell"></i></span><span><b>Pengingat pembayaran</b><small>Setiap tanggal 25, pengingat dikirim ke email dan WhatsApp kamu.</small></span><i class="fa-solid fa-chevron-right panah"></i></button>
+                            <button type="button" class="bx-tab" role="tab" id="tab-bantu" aria-controls="pnl-bantu" aria-selected="false" tabindex="-1"><span class="no"><i class="fa-solid fa-headset"></i></span><span><b>Dukungan teknis</b><small>Elmin siap membantu, ngobrolnya santai seperti dengan sahabat sendiri.</small></span><i class="fa-solid fa-chevron-right panah"></i></button>
+                        </div>
+                        <div>
+                            <div class="bx-panel aktif" role="tabpanel" id="pnl-hemat" aria-labelledby="tab-hemat">
+                                <h3>Bayar bagianmu, nikmati semuanya</h3>
+                                <p>Satu tagihan paket keluarga dibagi rata ke semua anggota grup. Kamu mendapat fitur premium yang sama dengan biaya yang jauh lebih ringan.</p>
+                                <div class="bx-ilus">
+                                    <div class="il-struk"><div><small data-hemat-nama>Harga resmi paket keluarga</small><b data-hemat-resmi>1 tagihan</b></div><i class="fa-solid fa-receipt" style="font-size:26px;color:#F18613"></i></div>
+                                    <p class="il-panah"><i class="fa-solid fa-arrow-down"></i> DIBAGI <span data-hemat-n>5</span> ANGGOTA</p>
+                                    <div class="il-bagi" data-hemat-bagi style="--n:5"><div class="kamu">Kamu<b>1/5</b></div><div>Anggota<b>1/5</b></div><div>Anggota<b>1/5</b></div><div>Anggota<b>1/5</b></div><div>Anggota<b>1/5</b></div></div>
+                                </div>
+                                <p class="bx-catatan" data-hemat-catatan>Harga per orang sudah termasuk biaya admin untuk pengelolaan akun, pengingat, dan bantuan.</p>
+                            </div>
+                            <div class="bx-panel" role="tabpanel" id="pnl-privat" aria-labelledby="tab-privat" hidden>
+                                <h3>Akunmu, hanya untukmu</h3>
+                                <p>Setiap anggota memakai akses masing-masing. Riwayat tontonan, playlist, file, dan rekomendasimu tidak tercampur dengan anggota lain, dan teman satu grup pun tidak bisa masuk ke akunmu.</p>
+                                <div class="bx-ilus">
+                                    <div class="il-profil">
+                                        <div class="kamu"><i class="fa-solid fa-user"></i>Kamu</div>
+                                        <div><span class="kunci"><i class="fa-solid fa-lock"></i></span><i class="fa-solid fa-user"></i>Anggota</div>
+                                        <div><span class="kunci"><i class="fa-solid fa-lock"></i></span><i class="fa-solid fa-user"></i>Anggota</div>
+                                        <div><span class="kunci"><i class="fa-solid fa-lock"></i></span><i class="fa-solid fa-user"></i>Anggota</div>
+                                    </div>
+                                    <div class="il-pin"><i class="fa-solid fa-key" style="color:#F18613;font-size:18px"></i><div>Profil Netflix dikunci PIN <span>••••</span></div></div>
+                                </div>
+                                <p class="bx-catatan"><span class="bx-bintang">*</span> Khusus Netflix: tiap anggota mendapat profil sendiri yang dikunci PIN. Admin tetap mengetahui PIN untuk keperluan pengelolaan dan bantuan, dan tidak membagikannya ke anggota lain.</p>
+                            </div>
+                            <div class="bx-panel" role="tabpanel" id="pnl-resmi" aria-labelledby="tab-resmi" hidden>
+                                <h3>Resmi dari platformnya langsung</h3>
+                                <p>Elcastment berlangganan lewat jalur resmi setiap platform. Karena itu harga dan aturannya mengikuti ketentuan resmi masing-masing, termasuk bila platform menyesuaikan tarifnya.</p>
+                                <div class="bx-ilus">
+                                    <div class="il-sertif">
+                                        <span class="cap"><i class="fa-solid fa-check"></i></span>
+                                        <b>Langganan resmi &amp; legal</b>
+                                        <ul>
+                                            <li><i class="fa-solid fa-circle-check"></i>Dibayar langsung ke platform lewat paket keluarga/tim resmi</li>
+                                            <li><i class="fa-solid fa-circle-check"></i>Harga mengikuti tarif resmi platform</li>
+                                            <li><i class="fa-solid fa-circle-check"></i>Bukan akun ilegal, hasil crack, atau akun curian</li>
+                                        </ul>
+                                        <div class="il-platform" id="bx-platform"><span>Netflix</span><span>YouTube</span><span>Spotify</span><span>Apple</span><span>Canva</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bx-panel" role="tabpanel" id="pnl-ingat" aria-labelledby="tab-ingat" hidden>
+                                <h3>Tidak ada lagi lupa bayar</h3>
+                                <p>Setiap tanggal 25, sistem Elcastment otomatis mengirim pengingat ke email dan WhatsApp kamu, lengkap dengan nominal dan QRIS. Tinggal scan, beres.</p>
+                                <div class="bx-ilus">
+                                    <div class="il-kalender">
+                                        <div class="il-tgl"><small>SETIAP BULAN</small><b>25</b><span>Pengingat terkirim</span></div>
+                                        <div class="il-notif">
+                                            <div><i class="fa-solid fa-envelope" style="background:#08385B"></i><span><b>Email · Tagihan bulan ini</b><small>Nominal, kode unik &amp; QRIS siap dibayar</small></span></div>
+                                            <div><i class="fa-brands fa-whatsapp" style="background:#16a34a"></i><span><b>WhatsApp · Pesan dari Elmin</b><small>Pengingat singkat + link Bayar Tagihan</small></span></div>
+                                            <div><i class="fa-solid fa-receipt" style="background:#F18613"></i><span><b>Email · E-receipt</b><small>Bukti bayar dikirim setelah diverifikasi</small></span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bx-panel" role="tabpanel" id="pnl-bantu" aria-labelledby="tab-bantu" hidden>
+                                <h3>Elmin selalu siap membantu</h3>
+                                <p>Ada kendala login, profil, atau pembayaran? Chat Elmin saja. Elmin selalu berusaha sigap setiap kali kamu butuh, dan ngobrolnya santai seperti dengan sahabat sendiri.</p>
+                                <div class="bx-ilus">
+                                    <div class="il-chat">
+                                        <p class="saya">Elmin, aku nggak bisa masuk ke akunku nih 😥</p>
+                                        <p class="elmin"><b>Elmin</b>Halo Kak! Tenang, Elmin bantu cek ya. Boleh kirim tangkapan layarnya?</p>
+                                        <p class="saya">Udah bisa! Makasih banyak Elmin 🙏</p>
+                                        <span class="il-ketik" aria-hidden="true"><span></span><span></span><span></span></span>
+                                    </div>
+                                </div>
+                                <div class="bx-aksi"><a class="bx-btn utama" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?phone=6287792299896&amp;text=Halo%20Elmin%2C%20saya%20butuh%20bantuan.">Chat Elmin <i class="fa-brands fa-whatsapp"></i></a></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Cara Langganan ===== -->
+            <section class="bx bx-sec" id="cara-langganan" aria-labelledby="judul-cara">
+                <div class="bx-wrap">
+                    <div class="bx-cara-atas">
+                        <div>
+                            <span class="bx-eyebrow">Mudah &amp; cepat</span>
+                            <h2 class="bx-h2" id="judul-cara">Cara <em>berlangganan</em></h2>
+                            <p class="bx-lead">Pilih jalurnya sesuai ketersediaan slot layanan yang kamu inginkan.</p>
+                        </div>
+                        <div class="bx-jalur" role="group" aria-label="Pilih jalur">
+                            <button type="button" aria-pressed="true" data-jalur="tersedia"><i class="fa-solid fa-circle-check"></i> Slot tersedia</button>
+                            <button type="button" aria-pressed="false" data-jalur="antre"><i class="fa-regular fa-clock"></i> Slot penuh / PO</button>
+                        </div>
+                    </div>
+                    <ol class="bx-langkah" data-langkah="tersedia" style="--kolom:6">
+                        <li class="bx-tiket"><i class="fa-solid fa-film ik"></i><b>Buka menu Layanan Kami</b><small>Lihat semua layanan, harga, dan sisa slot.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-pen-to-square ik"></i><b>Pilih layanan &amp; isi formulir</b><small>Cukup nama, email, dan nomor WhatsApp.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-qrcode ik"></i><b>Bayar sesuai tagihan</b><small>Scan QRIS, transfer tepat sesuai nominal (sudah termasuk kode unik).</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-user-check ik"></i><b>Elmin memverifikasi</b><small>Pembayaran dicocokkan, tanpa perlu konfirmasi manual.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-envelope-open-text ik"></i><b>Detail akses dikirim</b><small>Informasi langganan masuk ke email kamu.</small></li>
+                        <li class="bx-tiket akhir"><i class="fa-solid fa-champagne-glasses ik"></i><b>Selamat menikmati!</b><small>Hiburan premium siap dinikmati.</small></li>
+                    </ol>
+                    <ol class="bx-langkah" data-langkah="antre" style="--kolom:7" hidden>
+                        <li class="bx-tiket"><i class="fa-solid fa-film ik"></i><b>Buka menu Layanan Kami</b><small>Layanan yang penuh ditandai Waiting List atau Pre-Order.</small></li>
+                        <li class="bx-tiket"><i class="fa-regular fa-clock ik"></i><b>Isi formulir Waiting List</b><small>Gratis, kamu belum perlu membayar apa pun.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-people-group ik"></i><b>Elmin mengumpulkan anggota</b><small>Sampai kuota grup terpenuhi.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-bell ik"></i><b>Dapat kabar &amp; tagihan</b><small>Lalu bayar sesuai nominal di email.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-user-check ik"></i><b>Elmin memverifikasi</b><small>Pembayaran kamu dicocokkan.</small></li>
+                        <li class="bx-tiket"><i class="fa-solid fa-envelope-open-text ik"></i><b>Detail akses dikirim</b><small>Informasi langganan masuk ke email kamu.</small></li>
+                        <li class="bx-tiket akhir"><i class="fa-solid fa-champagne-glasses ik"></i><b>Selamat menikmati!</b><small>Selamat bergabung di grup baru.</small></li>
+                    </ol>
+                    <div class="bx-cara-bawah">
+                        <p><i class="fa-solid fa-circle-info" style="color:#F18613;margin-right:6px"></i>Sudah jadi pelanggan? Tagihan berikutnya datang otomatis setiap tanggal 25, dan kamu bisa membayarnya dari menu Bayar Tagihan.</p>
+                        <button type="button" class="bx-btn utama" onclick="switchTab('layanan')">Mulai Berlangganan <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tentang Kami -->
+            <section class="bg-white border-y border-slate-100 py-16 md:py-20 mb-16" id="tentang-kami">
+                <div class="container mx-auto px-4 md:px-8 max-w-6xl">
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-16 items-center">
+                        <div class="lg:col-span-2 flex justify-center">
+                            <img src="/assets/img/logo-elcastment.webp" alt="Logo El-Castment" class="w-56 md:w-72 h-auto">
+                        </div>
+                        <div class="lg:col-span-3">
+                            <span class="inline-block text-xs font-bold uppercase tracking-widest text-orange mb-3">Tentang Kami</span>
+                            <h2 class="text-3xl md:text-4xl font-extrabold text-navy mb-4 leading-tight">Mengenal Elcastment</h2>
+                            <div class="w-16 h-1 bg-orange rounded-full mb-6"></div>
+                            <p class="text-slate-600 leading-relaxed text-base md:text-lg">
+                                <strong class="text-navy">Elmirats Broadcast and Entertainment (Elcastment)</strong> adalah unit layanan terpadu di bawah naungan <strong class="text-navy">Elmirats Group</strong>, salah satu Holding dari <strong class="text-navy">Ar-Rizki Darussalam</strong> yang berfokus pada Teknologi Informasi, Multimedia, dan Digitalisasi. Kami mengelola sistem patungan layanan <em>streaming</em> premium (seperti Netflix, Spotify, YouTube, dan lainnya) secara profesional untuk memastikan akses yang legal, stabil, dan terorganisir bagi setiap anggota.
+                            </p>
+                            <div class="flex items-center gap-6 mt-8 pt-6 border-t border-slate-100">
+                                <img src="/assets/img/logo-arda.webp" alt="Logo Ar-Rizki Darussalam" class="h-16 w-auto">
+                                <img src="/assets/img/logo-elmirats.webp" alt="Logo Elmirats Group" class="h-14 w-auto">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Nilai Utama -->
+            <section class="container mx-auto px-4 md:px-8 mb-20">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-extrabold text-navy">Nilai Utama Kami</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full"></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-shadow">
+                        <i class="fa-solid fa-circle-check text-5xl text-orange mb-6"></i>
+                        <h3 class="text-xl font-bold text-navy mb-3">Akun Resmi</h3>
+                        <p class="text-slate-600 leading-relaxed">Berlangganan lewat jalur resmi tiap platform, jadi akun stabil dan aman dipakai jangka panjang.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-shadow">
+                        <i class="fa-solid fa-gears text-5xl text-navy mb-6"></i>
+                        <h3 class="text-xl font-bold text-navy mb-3">Dikelola Profesional</h3>
+                        <p class="text-slate-600 leading-relaxed">Tagihan, slot, pengingat, dan bantuan teknis diurus Elmin secara rutin dan rapi.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-shadow">
+                        <i class="fa-solid fa-chart-line text-5xl text-orange mb-6"></i>
+                        <h3 class="text-xl font-bold text-navy mb-3">Hemat Biaya</h3>
+                        <p class="text-slate-600 leading-relaxed">Fitur premium yang sama dengan biaya patungan yang jauh lebih ringan.</p>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ===== Lainnya dari Eltic: Rinciarta ===== -->
+            <section class="bx bx-sec" aria-labelledby="judul-eltic">
+                <div class="bx-wrap">
+                    <div class="bx-eltic-atas">
+                        <div>
+                            <span class="bx-eyebrow">Lainnya dari Elmirats Group</span>
+                            <h2 class="bx-h2" id="judul-eltic">Karya lain dari <em>Eltic</em></h2>
+                            <p class="bx-lead">Elmirats Technology &amp; Innovation Center (Eltic) juga mengembangkan aplikasi untuk membantu keseharianmu.</p>
+                        </div>
+                        <img src="/assets/img/logo-eltic.webp" alt="Eltic, Elmirats Technology &amp; Innovation Center" width="365" height="81" loading="lazy">
+                    </div>
+                    <div class="bx-rinci">
+                        <div>
+                            <div class="bx-rinci-merek"><img src="/assets/img/logo-rinciarta.webp" alt="" width="64" height="64" loading="lazy"><div><b>Rinciarta</b><span>Teratur dan Terukur</span></div></div>
+                            <p>Aplikasi pencatatan keuangan yang terintegrasi: arus kas harian, utang piutang, serta tabungan dan investasi saling terhubung. Satu tempat untuk melihat kondisi keuanganmu secara utuh, dari dompet di saku sampai aset jangka panjang.</p>
+                            <div class="bx-rinci-fitur">
+                                <div><i class="fa-solid fa-wallet"></i><span><b>Cashflow &amp; banyak dompet</b><small>Catat pemasukan &amp; pengeluaran di dompet, rekening, dan kantong.</small></span></div>
+                                <div><i class="fa-solid fa-handshake"></i><span><b>Utang piutang</b><small>Tagih lewat WhatsApp lengkap dengan link QRIS sesuai nominal.</small></span></div>
+                                <div><i class="fa-solid fa-chart-line"></i><span><b>Tabungan &amp; investasi</b><small>Pantau target dan aset, harga crypto &amp; valas ter-update otomatis.</small></span></div>
+                                <div><i class="fa-solid fa-receipt"></i><span><b>Split Bill dari struk</b><small>Foto struk, bagi tagihan ke teman dengan mudah.</small></span></div>
+                                <div><i class="fa-solid fa-calendar-check"></i><span><b>Langganan &amp; tagihan</b><small>Ingat tanggal bayar rutin sebelum jatuh tempo.</small></span></div>
+                                <div><i class="fa-solid fa-shield-halved"></i><span><b>Laporan PDF &amp; enkripsi</b><small>Laporan siap unduh, data dienkripsi ujung-ke-ujung.</small></span></div>
+                            </div>
+                            <div class="bx-rinci-aksi">
+                                <a href="https://rinciarta.vercel.app" data-rinci-link target="_blank" rel="noopener" class="bx-btn" style="background:#F4B740;color:#0B2D5B">Coba Rinciarta <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            </div>
+                            <p class="bx-rinci-catat">Bisa coba Mode Demo tanpa daftar. Akun baru mendapat uji coba Premium 14 hari, tanpa data pembayaran.</p>
+                        </div>
+                        <div class="hp" aria-hidden="true">
+                            <div class="hp-layar">
+                                <div style="display:flex;align-items:center;gap:8px"><img src="/assets/img/logo-rinciarta.webp" alt="" width="30" height="30" style="border-radius:8px" loading="lazy"><div><p style="font-size:13px;font-weight:800;color:#0B2D5B;line-height:1.1;margin:0">Rinciarta</p><p style="font-size:9.5px;color:#64748b;margin:0">Ringkasan bulan ini</p></div></div>
+                                <div class="hp-kartu" style="background:#0B2D5B;color:#fff;border:0">Arus kas<div class="hp-bars"><span style="height:40%"></span><span style="height:70%"></span><span style="height:55%"></span><span style="height:90%;background:#00B894"></span><span style="height:65%"></span></div></div>
+                                <div class="hp-kartu">Utang piutang<div class="hp-garis"><span style="width:62%;background:#0B2D5B"></span></div></div>
+                                <div class="hp-kartu">Target tabungan<div class="hp-garis"><span style="width:78%;background:#F4B740"></span></div></div>
+                                <div class="hp-kartu">Investasi<div class="hp-garis"><span style="width:45%;background:#00B894"></span></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layanan Elmirats Group lewat Eltic -->
+                    <div class="bx-karya">
+                        <div>
+                            <span class="bx-eyebrow">Layanan Elmirats Group</span>
+                            <h3>Punya ide? Biar <em>Elmirats Group</em> yang mewujudkannya</h3>
+                            <p>Selain Elcastment, Elmirats Group melalui Eltic juga siap membantu kebutuhan digital dan kreatif kamu, untuk pribadi, usaha, komunitas, maupun acara. Mulai dari membangun aplikasi dan website sampai mendesain dan mencetak kebutuhan promosimu. Website yang sedang kamu buka ini salah satu hasil karyanya.</p>
+                            <div class="bx-aksi">
+                                <a class="bx-btn" style="background:#0fa3b8;color:#fff;box-shadow:0 10px 24px -10px rgba(15,163,184,.7)" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?phone=6287792299896&amp;text=Halo%20Eltic%2C%20saya%20ingin%20konsultasi%20tentang%20pembuatan%20">Konsultasi via WhatsApp <i class="fa-brands fa-whatsapp"></i></a>
+                                <a class="bx-btn garis" href="mailto:Elcastment@gmail.com?subject=Konsultasi%20Layanan%20Elmirats%20Group">Kirim Email <i class="fa-regular fa-envelope"></i></a>
+                            </div>
+                        </div>
+                        <div class="bx-karya-grid">
+                            <div><i class="fa-solid fa-mobile-screen-button"></i><b>Aplikasi</b><small>Aplikasi web &amp; mobile yang dirancang sesuai alur kerja usahamu.</small></div>
+                            <div><i class="fa-solid fa-globe"></i><b>Website</b><small>Profil usaha, toko online, sampai sistem langganan dan pembayaran.</small></div>
+                            <div><i class="fa-solid fa-pen-nib"></i><b>Desain grafis</b><small>Logo, identitas brand, konten media sosial, dan materi promosi.</small></div>
+                            <div><i class="fa-solid fa-print"></i><b>Percetakan digital</b><small>Cetak kebutuhan promosi, kantor, dan acara dengan hasil rapi.</small>
+                                <p class="bx-karya-tag"><span>Banner</span><span>Stiker</span><span>Seminar kit</span><span>Gift kit</span><span>Hampers</span><span>dan lainnya</span></p></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Mitra pembayaran & Keluarga Elmirats ===== -->
+            <section class="bx" style="padding-bottom:24px" aria-label="Mitra dan keluarga Elmirats">
+                <div class="bx-wrap bx-logo-baris">
+                    <div class="bx-logo-kotak">
+                        <h3>Layanan pembayaran disediakan oleh</h3>
+                        <div class="bx-logo-isi">
+                            <span class="gopay"><img src="/assets/img/logo-gopay-merchant.webp" alt="" width="48" height="48" loading="lazy">GoPay Merchant</span>
+                            <img src="/assets/img/logo-midtrans.webp" alt="Midtrans" style="height:30px" loading="lazy">
+                        </div>
+                    </div>
+                    <div class="bx-logo-kotak">
+                        <h3>Keluarga besar Elmirats</h3>
+                        <div class="bx-logo-isi">
+                            <img src="/assets/img/logo-eltic.webp" alt="Eltic, Elmirats Technology &amp; Innovation Center" style="height:54px" loading="lazy">
+                            <img src="/assets/img/logo-elcastment.webp" alt="Elcastment, Elmirats Broadcast &amp; Entertainment" style="height:84px" loading="lazy">
+                            <img src="/assets/img/logo-elgrava.webp" alt="Elgrava, Shape Your Vision" style="height:84px" loading="lazy">
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ==================== SECTION: LAYANAN KAMI ==================== -->
+        <div id="section-layanan" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-navy">Layanan Streaming Premium</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full mb-4"></div>
+                    <p class="text-slate-600 max-w-2xl mx-auto">Pilih grup patungan sesuai kebutuhan hiburan kamu secara legal dan terkelola.</p>
+                </div>
+
+                <div id="grid-layanan" class="flex flex-wrap justify-center gap-6">
+                    <!-- Netflix -->
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
+                        <div class="h-2 bg-[#e50914]"></div>
+                        <div class="p-6 flex-grow">
+                            <img src="/assets/img/logo-netflix.svg" alt="Netflix" class="h-12 w-auto mb-4">
+                            <h3 class="text-xl font-bold text-navy mb-1">Netflix Premium</h3>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="Netflix">Rp52.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="Netflix"></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Kualitas Ultra HD (4K)</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Dipakai di HP, Laptop, TV</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tonton bersamaan hingga 4 layar</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Akun dijaga admin</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <button type="button" data-detail="Netflix" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=Netflix" data-pilih="Netflix" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                    <!-- YouTube -->
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
+                        <div class="h-2 bg-[#ff0000]"></div>
+                        <div class="p-6 flex-grow">
+                            <i class="fa-brands fa-youtube text-5xl text-[#ff0000] mb-4"></i>
+                            <h3 class="text-xl font-bold text-navy mb-1">YouTube Premium</h3>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="YouTube">Rp45.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="YouTube"></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tanpa iklan di semua video</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Download & background play</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Termasuk YouTube Music</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Perpanjangan otomatis</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <button type="button" data-detail="YouTube" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=YouTube" data-pilih="YouTube" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                    <!-- Spotify -->
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
+                        <div class="h-2 bg-[#1db954]"></div>
+                        <div class="p-6 flex-grow">
+                            <i class="fa-brands fa-spotify text-5xl text-[#1db954] mb-4"></i>
+                            <h3 class="text-xl font-bold text-navy mb-1">Spotify Premium</h3>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="Spotify">Rp25.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="Spotify"></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Tanpa iklan</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Download lagu offline</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Playlist pribadi</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Admin urus perpanjangan</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <button type="button" data-detail="Spotify" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=Spotify" data-pilih="Spotify" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                    <!-- Apple Music -->
+                    <div class="kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
+                        <div class="h-2 bg-slate-900"></div>
+                        <div class="p-6 flex-grow">
+                            <i class="fa-brands fa-apple text-5xl text-slate-900 mb-4"></i>
+                            <h3 class="text-xl font-bold text-navy mb-1">Apple Music Family</h3>
+                            <p class="text-orange font-extrabold text-lg mb-1"><span data-harga="Apple Music">Rp20.000</span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>
+                            <p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="Apple Music"></p>
+                            <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>100+ juta lagu tanpa iklan</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Audio Spasial & Lossless</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>iOS, Android, Windows</li>
+                                <li><i class="fa-solid fa-check text-green-500 mr-2"></i>Perpustakaan pribadi</li>
+                            </ul>
+                        </div>
+                        <div class="p-6 pt-0 mt-auto">
+                            <button type="button" data-detail="Apple Music" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>
+                            <a href="/daftar?paket=Apple%20Music" data-pilih="Apple Music" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== SECTION: KETENTUAN PENGGUNA ==================== -->
+        <div id="section-ketentuan" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8 max-w-4xl">
+                <div class="bg-white p-8 md:p-12 rounded-3xl shadow-lg border border-slate-100">
+                    <h2 class="text-3xl font-extrabold text-navy border-b-2 border-orange inline-block pb-2 mb-8">Ketentuan Pengguna</h2>
+                    
+                    <div class="space-y-8">
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-money-bill-wave"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">1. Metode Pembayaran</h3>
+                                <p class="text-slate-600 leading-relaxed">Pembayaran dilakukan hanya melalui QRIS El-Castment atau transfer ke <strong>Bank Jago Syariah (Rekening: 508904931961) atas nama Rizki Pratama</strong>.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-regular fa-calendar-check"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">2. Batas Waktu Pembayaran</h3>
+                                <p class="text-slate-600 leading-relaxed">Periode pembayaran adalah setiap <strong>tanggal 25 hingga tanggal terakhir bulan berjalan</strong>. Contoh: Tagihan bulan Juli wajib dibayarkan paling lambat tanggal 31 Juli.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-orange/10 text-orange rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-circle-exclamation"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">3. Denda Keterlambatan</h3>
+                                <p class="text-slate-600 leading-relaxed">Pelanggan diberikan masa tenggang pembayaran selama 3 (tiga) hari setelah jatuh tempo. Apabila hingga berakhirnya masa tenggang pembayaran belum diterima, maka akan dikenakan <strong>denda keterlambatan sebesar Rp1.000 per hari</strong> hingga maksimal sebesar nilai tagihan bulanan yang belum dibayarkan.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">4. Periode Tagihan</h3>
+                                <p class="text-slate-600 leading-relaxed">El-Castment menggunakan satu siklus tagihan yang sama untuk seluruh pelanggan. Tanggal jatuh tempo pembayaran tidak mengikuti tanggal pendaftaran pelanggan, melainkan mengikuti periode tagihan yang berlaku di El-Castment. Pendaftaran pelanggan baru melalui sistem dibuka setiap tanggal 25 hingga akhir bulan.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-navy/10 text-navy rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-envelope-circle-check"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">5. Verifikasi Pembayaran</h3>
+                                <p class="text-slate-600 leading-relaxed">Bayar <strong>tepat</strong> sesuai nominal di email tagihan, yang sudah termasuk <strong>kode unik</strong> (angka kecil di akhir nominal sesuai User ID Kakak). Dengan kode unik, Admin bisa langsung mengenali pembayaran Kakak, jadi <strong>tidak perlu konfirmasi manual</strong>. Admin memverifikasi pembayaran maksimal 1x24 jam, lalu email invoice otomatis dikirimkan. Jika nominal yang dibayar berbeda atau ada kendala, hubungi admin dan lampirkan bukti bayar.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="mt-1 w-10 h-10 shrink-0 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-user-xmark"></i></div>
+                            <div>
+                                <h3 class="text-lg font-bold text-navy mb-2">6. Ketentuan Berhenti Berlangganan</h3>
+                                <p class="text-slate-600 leading-relaxed">Mohon menginformasikan kepada admin minimal <strong>7 hari sebelum tagihan periode berikutnya diterbitkan</strong> atau maksimal pada tanggal 18. Apabila pemberitahuan kurang dari 7 hari atau setelah tagihan diterbitkan, maka tagihan periode tersebut tetap berlaku dan wajib diselesaikan.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== SECTION: FAQ ==================== -->
+        <div id="section-faq" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8 max-w-4xl">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-navy">Pertanyaan Umum (FAQ)</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full"></div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- FAQ Item 1 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Apa itu Elcastment?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Elmirats Broadcast and Entertainment (Elcastment) adalah unit layanan terpadu di bawah naungan <strong>Elmirats Group</strong>, salah satu Holding dari <strong>Ar-Rizki Darussalam</strong> yang berfokus pada Teknologi Informasi, Multimedia, dan Digitalisasi. Kami mengelola sistem patungan layanan <em>streaming</em> premium (seperti Netflix, Spotify, YouTube, dan lainnya) secara profesional untuk memastikan akses yang legal, stabil, dan terorganisir bagi setiap anggota.
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 2 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Layanan apa saja yang tersedia di Elcastment?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Saat ini, kami menyediakan layanan <em>streaming</em> premium untuk <strong>Netflix, YouTube, Spotify, serta Apple Music</strong>. Kedepannya, kami terus mengembangkan layanan ke aplikasi produktivitas dan kreatif.
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 3 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Berapa harga langganan untuk masing-masing layanan?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Harga yang kami tawarkan sudah bersifat <em>all-in</em>. Berikut daftar harganya:
+                            <ul class="list-disc pl-5 mt-2 space-y-1">
+                                <li><strong>Netflix:</strong> Rp52.000,-</li>
+                                <li><strong>YouTube:</strong> Rp45.000,-</li>
+                                <li><strong>Spotify:</strong> Rp25.000,-</li>
+                                <li><strong>Apple Music:</strong> Rp20.000,-</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Item 4 -->
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                            <span class="font-bold text-navy text-lg">Bagaimana jika saya terlambat melakukan pembayaran?</span>
+                            <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content px-5 bg-white text-slate-600">
+                            Kami memberikan tenggat waktu pembayaran selama <strong>3 hari</strong> setelah tanggal jatuh tempo. Jika pembayaran tetap belum diterima, akan dikenakan <strong>denda sebesar Rp1.000,- per hari</strong>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== SECTION: BANTUAN (NEW) ==================== -->
+        <div id="section-bantuan" class="page-section hidden animate-fade-in py-12">
+            <div class="container mx-auto px-4 md:px-8 max-w-5xl">
+                
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-navy">Pusat Bantuan</h2>
+                    <div class="w-16 h-1 bg-orange mx-auto mt-4 rounded-full mb-4"></div>
+                    <p class="text-slate-600 max-w-2xl mx-auto">Temukan solusi untuk kendala yang sering terjadi pada layanan streaming Anda.</p>
+                </div>
+
+                <!-- Bagian Umum (Accordion) -->
+                <div class="mb-12">
+                    <h3 class="text-2xl font-bold text-navy mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-info text-orange"></i> Umum</h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Bantuan Item 1 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa masuk ke akun Netflix</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Jika akun Netflix keluar atau IP tidak terdaftar dalam akun keluarga, pilih tonton sementara dan hubungi Elmin untuk meminta kode sementara.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 2 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa menonton di Netflix</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Jika terkena limit penggunaan, maka mohon maaf untuk solusinya silakan coba kembali secara berkala.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 3 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa bergabung ke paket Spotify Family</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Untuk: anggota paket Family.<br>
+                                Anggota paket bisa mengubah paket sekali setiap 12 bulan.<br>
+                                Untuk bergabung, kamu harus masuk ke akun Spotify-mu sendiri dan menerima undangan di alamat email.<br>
+                                Kamu harus tinggal serumah dengan pengelola paket.<br>
+                                Masukkan alamat rumah yang sama dengan pengelola paket saat bergabung ke paket.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 4 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Undangan Spotify tidak berfungsi</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Cobalah membuka link dalam jendela incognito/pribadi di browser-mu.<br>
+                                Undangan kedaluwarsa saat dipakai oleh anggota lain. Minta Elmin mengirim link baru untukmu agar bisa mencoba lagi.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 5 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Alamat Spotify tidak ditemukan?</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Kamu hanya bisa memilih alamat di negara yang sama dengan tempat metode pembayaranmu diterbitkan.<br>
+                                Kalau alamat tidak otomatis terisi, masukkan alamat lengkap, lalu pilih Cari.<br>
+                                Kalau kamu tetap tidak bisa menemukannya, pilih gedung, nama jalan, ataupun ruang atau bangunan publik terdekat. Jangan memakai alamat orang lain.
+                            </div>
+                        </div>
+
+                        <!-- Bantuan Item 6 -->
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <button onclick="toggleAccordion(this)" class="w-full text-left p-5 flex justify-between items-center focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors">
+                                <span class="font-bold text-navy">Tidak bisa bergabung ke paket YouTube Family</span>
+                                <i class="fa-solid fa-chevron-down text-orange accordion-icon"></i>
+                            </button>
+                            <div class="accordion-content px-5 bg-white text-slate-600">
+                                Untuk bergabung, kamu harus masuk ke akun Google/YouTube-mu sendiri dan menerima undangan di alamat email. Pastikan kamu belum pernah bergabung dengan paket family lain dalam 12 bulan terakhir.<br>
+                                Gunakan akun lain jika kamu sudah pernah bergabung dengan paket family lainnya kurang dari 12 bulan.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bagian Berdasarkan Layanan (Grid) -->
+                <div>
+                    <h3 class="text-2xl font-bold text-navy mb-6 flex items-center gap-2"><i class="fa-solid fa-layer-group text-orange"></i> Berdasarkan Layanan</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                        <a href="https://help.netflix.com/id" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-[#e50914] transition-all">
+                            <img src="/assets/img/logo-netflix.svg" alt="Netflix" class="h-10 w-auto">
+                            <span class="font-bold text-slate-700">Netflix</span>
+                        </a>
+                        <a href="https://support.spotify.com/id-id/" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-[#1db954] transition-all">
+                            <i class="fa-brands fa-spotify text-4xl text-[#1db954]"></i>
+                            <span class="font-bold text-slate-700">Spotify</span>
+                        </a>
+                        <a href="https://support.google.com/youtube/?hl=id#topic=9257498" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-[#ff0000] transition-all">
+                            <i class="fa-brands fa-youtube text-4xl text-[#ff0000]"></i>
+                            <span class="font-bold text-slate-700">YouTube</span>
+                        </a>
+                        <a href="https://support.apple.com/id-id" target="_blank" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center gap-3 hover:-translate-y-1 hover:shadow-md hover:border-slate-900 transition-all">
+                            <i class="fa-brands fa-apple text-4xl text-slate-900"></i>
+                            <span class="font-bold text-slate-700">Apple Music</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Contact Message -->
+                <div class="mt-12 bg-navy/5 p-6 rounded-2xl text-center border border-navy/10">
+                    <p class="text-slate-700 font-medium">Jika masih ada pertanyaan silakan hubungi Elmin di <a href="tel:087792299896" class="text-orange font-bold hover:underline">087792299896</a></p>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Floating WhatsApp Button -->
+    <a href="https://api.whatsapp.com/send/?phone=6287792299896&text=Halo%20Admin%20Elcastment,%20saya%20butuh%20bantuan" target="_blank" class="fixed bottom-6 right-6 bg-[#25d366] text-white w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-lg hover:scale-110 transition-transform z-50">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+
+    <!-- ==================== FOOTER (Bank Aceh Style) ==================== -->
+    <footer class="relative text-white mt-20 pt-16 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80');">
+        <!-- Overlay Gelap -->
+        <div class="absolute inset-0 footer-overlay"></div>
+        
+        <div class="container mx-auto px-4 md:px-8 relative z-10 pb-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-16">
+                
+                <!-- Kolom 1: Brand & Logos -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                    <!-- Logo (Text Fallback) -->
+                    <div class="flex items-center gap-2 mb-4 border-b-2 border-orange pb-2">
+                        <img src="/assets/img/logo-elcastment-kecil.webp" alt="" class="h-9 w-9 bg-white rounded-md p-1">
+                        <span class="text-3xl font-extrabold text-white tracking-tight">Elcastment</span>
+                    </div>
+                    
+                    <p class="text-sm text-slate-300 font-medium mb-6">
+                        Managed Premium Subscriptions<br>
+                        Member of Elmirats Group | Ar-Rizki Darussalam
+                    </p>
+
+                    <!-- Logo Grup -->
+                    <div class="flex items-center gap-3 rounded-xl p-3 bg-white shadow-lg">
+                        <img src="/assets/img/logo-arda.webp" alt="Ar-Rizki Darussalam" class="h-14 w-auto">
+                        <img src="/assets/img/logo-elmirats.webp" alt="Elmirats Group" class="h-12 w-auto">
+                        <img src="/assets/img/logo-elcastment.webp" alt="El-Castment" class="h-14 w-auto">
+                    </div>
+                </div>
+
+                <!-- Kolom 2: Alamat -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                    <h3 class="text-xl font-bold mb-4 uppercase tracking-wider text-white">Headquarters</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Adrilianto Group<br>
+                        Jl. Lipat Kajang - Sibolga, Uruk Ndeas, Gampong Siatas, Mukim Silatong, Kecamatan Simpang Kanan, Kabupaten Aceh Singkil, Provinsi Aceh. 23784.
+                    </p>
+                    <h3 class="text-xl font-bold mt-6 mb-4 uppercase tracking-wider text-white">Jakarta</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Jl. Mampang Prapatan XVI, Kelurahan Tegal Parang, Kecamatan Mampang Prapatan, Kota Adm. Jakarta Selatan, Provinsi DKI Jakarta. 12790.
+                    </p>
+                </div>
+
+                <!-- Kolom 3: Kontak -->
+                <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                    <h3 class="text-xl font-bold mb-4 uppercase tracking-wider text-white">Hubungi Elmin</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-2">
+                        Elcastment Contact Center
+                    </p>
+                    <p class="text-sm text-white font-semibold">
+                        <a href="mailto:Elcastment@gmail.com" class="hover:text-orange transition-colors">Elcastment@gmail.com</a> | 
+                        <a href="tel:087792299896" class="hover:text-orange transition-colors underline decoration-orange underline-offset-4">087792299896</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="relative z-10 bg-black/60 py-4 border-t border-white/10">
+            <div class="container mx-auto px-4 text-center text-sm text-slate-400">
+                © <span data-tahun>2026</span> Elmirats Broadcast &amp; Entertainment. All rights reserved.
+                <p class="text-xs text-slate-500 mt-1">Dikembangkan oleh Elmirats Technology &amp; Innovation Center (Eltic)</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // SPA Navigation Logic
+        function switchTab(tabName) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.page-section');
+            sections.forEach(sec => {
+                sec.classList.add('hidden');
+                sec.classList.remove('block');
+            });
+
+            // Remove active state from all links
+            const links = document.querySelectorAll('.nav-link');
+            links.forEach(link => {
+                link.classList.remove('text-orange');
+                if(!link.classList.contains('text-left')) { // Don't override mobile specific classes totally
+                    link.classList.add('text-navy');
+                }
+            });
+
+            // Show target section
+            const targetSection = document.getElementById('section-' + tabName);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('block');
+            }
+
+            // Add active state to clicked links (handling both desktop and mobile links)
+            links.forEach(link => {
+                if (link.getAttribute('onclick').includes(`'${tabName}'`)) {
+                    link.classList.remove('text-navy');
+                    link.classList.add('text-orange');
+                }
+            });
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Accordion Logic
+        function toggleAccordion(button) {
+            const content = button.nextElementSibling;
+            const icon = button.querySelector('.accordion-icon');
+            const allContents = document.querySelectorAll('.accordion-content');
+            const allIcons = document.querySelectorAll('.accordion-icon');
+
+            // Optional: Close other open accordions
+            allContents.forEach(c => {
+                if (c !== content && c.classList.contains('open')) {
+                    c.classList.remove('open');
+                }
+            });
+            allIcons.forEach(i => {
+                if (i !== icon && i.classList.contains('open')) {
+                    i.classList.remove('open');
+                }
+            });
+
+            // Toggle current accordion
+            content.classList.toggle('open');
+            icon.classList.toggle('open');
+        }
+
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        function closeMobileMenu() {
+            mobileMenu.classList.add('hidden');
+        }
+
+        // Initialize active state on load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Buka tab dari alamat, mis. /?tab=ketentuan
+            const tabAwal = new URLSearchParams(location.search).get('tab');
+            if (tabAwal && document.getElementById('section-' + tabAwal)) { switchTab(tabAwal); return; }
+            // Set Beranda as default active visually
+            const defaultLinks = document.querySelectorAll('.nav-link');
+            defaultLinks.forEach(link => {
+                if (link.getAttribute('onclick').includes("'beranda'")) {
+                    link.classList.remove('text-navy');
+                    link.classList.add('text-orange');
+                }
+            });
+        });
+    </script>
+    <script>
+        // Bila sudah login, tombol "Masuk" menjadi "Akun Saya"
+        fetch('/api/auth', { credentials: 'same-origin' }).then(r => r.json()).then(s => {
+            if (!s || !s.masuk) return;
+            const tujuan = s.admin ? '/admin' : '/akun';
+            ['btn-keluar', 'btn-keluar-hp'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.hidden = false;
+                if (id === 'btn-keluar') b.classList.add('flex');
+                b.onclick = () => fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-elcastment': '1' }, body: JSON.stringify({ aksi: 'keluar' }) })
+                    .catch(() => {}).then(() => { location.href = '/'; });
+            });
+            ['btn-masuk', 'btn-masuk-hp'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.href = tujuan;
+                const span = el.querySelector('span');
+                if (span) span.textContent = s.admin ? 'Admin' : 'Akun Saya'; else el.textContent = s.admin ? 'Admin' : 'Akun Saya';
+            });
+        }).catch(() => {});
+    </script>
+
+    <!-- ==================== MODAL DETAIL LAYANAN ==================== -->
+    <div id="detail-layanan" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="dl-judul">
+        <div class="absolute inset-0 bg-slate-900/60" data-tutup-detail></div>
+        <div class="absolute inset-x-0 bottom-0 md:inset-0 md:m-auto md:max-w-lg md:h-fit max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl md:rounded-3xl shadow-2xl">
+            <div class="sticky top-0 bg-white flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+                <h2 id="dl-judul" class="text-xl font-extrabold text-navy"></h2>
+                <button type="button" data-tutup-detail class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Tutup"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="dl-isi" class="px-6 py-5 text-sm text-slate-700 space-y-5"></div>
+            <div class="sticky bottom-0 bg-white px-6 pb-6 pt-2"><a id="dl-daftar" href="/daftar" class="block w-full text-center bg-orange text-white py-3.5 rounded-full font-bold">Lanjut ke Pendaftaran</a></div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const UMUM = 'Mengikuti ketentuan umum Elcastment (<a href="/?tab=ketentuan" class="text-orange font-semibold underline">lihat di sini</a>)';
+        const JADWAL = ['Pembayaran paling lambat <strong>tanggal 25 setiap bulan</strong>', 'Admin akan memperpanjang langganan setiap <strong>tanggal 25–30</strong>'];
+        const DETAIL = {
+            'Netflix': { judul: 'Netflix Premium', resmi: 'Rp186.000/bulan (termasuk PPN 11%)', slot: '5 user', dasar: 'Rp186.000 ÷ 5 = <strong>Rp37.200</strong>', adminLabel: 'Biaya admin', admin: 'Rp15.000', total: 'Rp52.200/bulan → dibulatkan jadi <strong>Rp52.000/bulan</strong>',
+                fitur: ['Kualitas Ultra HD (4K)', 'Bisa dipakai di HP, Laptop, TV', 'Tonton bersamaan hingga 4 layar', 'Akun dijaga oleh admin'],
+                ketentuan: [UMUM, 'Dilarang mengganti profil lain tanpa izin.', 'Jangan ubah password atau email akun utama.'] },
+            'YouTube': { judul: 'YouTube Premium Family', resmi: 'Rp154.290/bulan (termasuk PPN 11%)', slot: '5 user', dasar: 'Rp154.290 ÷ 5 = <strong>Rp30.858</strong>', adminLabel: 'Biaya admin', admin: 'Rp15.000', total: 'Rp45.858/bulan → dibulatkan jadi <strong>Rp45.000/bulan</strong>',
+                fitur: ['Tanpa iklan di semua video', 'Bisa download dan putar di background', 'Termasuk YouTube Music Premium', 'Akun dijaga & diperpanjang otomatis oleh admin'],
+                ketentuan: [UMUM, 'Gunakan akun email yang belum pernah terdaftar di Plan Family lainnya kurang dari 1 tahun.'] },
+            'Spotify': { judul: 'Spotify Premium Family', resmi: 'Rp94.900/bulan', slot: '4 akun', dasar: 'Rp94.900 ÷ 4 = <strong>Rp23.725</strong>', adminLabel: 'Biaya admin dan pembulatan', admin: 'Rp1.275', total: '<strong>Rp25.000/bulan</strong>',
+                fitur: ['Tanpa iklan', 'Bisa download lagu', 'Playlist pribadi', 'Admin kirim undangan & urus pembayaran'],
+                ketentuan: [UMUM, 'Gunakan email yang belum pernah terdaftar di plan family lainnya kurang dari 1 tahun.'] },
+            'Apple Music': { judul: 'Apple Music Family', resmi: 'Rp99.000/bulan', slot: '6 akun', dasar: 'Rp99.000 ÷ 6 = <strong>Rp16.500</strong>', adminLabel: 'Biaya admin dan pembulatan', admin: 'Rp3.500', total: '<strong>Rp20.000/bulan</strong>',
+                fitur: ['Lebih dari 100 juta lagu, tanpa iklan dan dapat diunduh untuk didengarkan secara offline', 'Audio Spasial dan kualitas audio lossless', 'Akses eksklusif ke musisi dan daftar putar pilihan', 'Berfungsi di iOS, Android, Windows, Sonos, smart TV, dan lainnya', 'Setiap orang mendapatkan perpustakaan, rekomendasi, dan daftar putar mereka sendiri'],
+                ketentuan: [UMUM, 'Ketentuan penggunaan Apple Music mengacu pada ketentuan resmi Apple Music.'] }
+        };
+        let LIVE = {};
+        const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const isPO = (p) => !!p && p.kapasitas === 0; // Slot 0 = belum ada grup: Pre-Order sampai kuota terkumpul
+        const teksSlot = (p) => !p ? '' : isPO(p) ? 'Pre-Order · ' + (p.antre || 0) + (p.kuota ? '/' + p.kuota : '') + ' peserta' : p.sisa === null || p.sisa === undefined ? '' : p.sisa === 0 ? 'Slot penuh' + (p.antre ? ' · ' + p.antre + (p.kuota ? '/' + p.kuota : '') + ' di waiting list' : '') : 'Sisa ' + p.sisa + ' slot';
+        const linkAntre = (nama) => '/daftar?tunggu=1&paket=' + encodeURIComponent(nama);
+        const modal = document.getElementById('detail-layanan');
+        let pemicu = null;
+
+        function buka(nama) {
+            const d0 = DETAIL[nama]; if (!d0) return;
+            const live = LIVE[nama];
+            // Isian dari Admin > Layanan & Harga (Fitur, Ketentuan, Harga resmi) menggantikan isi bawaan bila diisi.
+            const d = Object.assign({}, d0);
+            const k = live && (live.kuota || live.kapasitas);
+            if (live && live.fitur && live.fitur.length) d.fitur = live.fitur.map(esc);
+            if (live && live.ketentuan && live.ketentuan.length) d.ketentuan = [UMUM].concat(live.ketentuan.map(esc));
+            if (live && live.resmi && k) {
+                const per = live.resmi / k;
+                d.resmi = rupiah(live.resmi) + '/bulan';
+                d.dasar = rupiah(live.resmi) + ' ÷ ' + k + ' = <strong>' + rupiah(per) + '</strong>';
+                d.admin = rupiah(Math.max(0, live.harga - per)); d.total = '<strong>' + rupiah(live.harga) + '/bulan</strong>';
+            }
+            const baris = (label, isi) => '<div class="flex justify-between gap-4 py-2 border-b border-slate-100"><span class="text-slate-500">' + label + '</span><span class="text-right text-slate-800">' + isi + '</span></div>';
+            document.getElementById('dl-judul').textContent = d.judul;
+            document.getElementById('dl-isi').innerHTML =
+                '<div class="bg-navy/5 rounded-2xl p-4 flex items-center justify-between gap-3"><div><p class="text-xs text-slate-500">' + (live && live.promoAktif ? (esc(live.labelPromo) || 'Harga promo') + ' bulan pertama' : 'Harga per orang') + '</p><p class="text-2xl font-extrabold text-navy">' +
+                (live && live.promoAktif ? '<span class="text-base font-normal text-slate-400 line-through mr-1">' + rupiah(live.harga) + '</span>' + rupiah(live.hargaDaftar) : live ? rupiah(live.harga) : '') + '<span class="text-sm font-normal text-slate-500"> / bulan</span></p></div>' +
+                '<span class="text-xs font-bold px-3 py-1.5 rounded-full ' + (isPO(live) ? 'bg-orange/10 text-orange' : live && live.sisa === 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800') + '">' + (live ? (teksSlot(live) || 'Tersedia') : 'Sedang tutup') + '</span></div>' +
+                '<section><h3 class="font-bold text-navy mb-1">Rincian Harga</h3>' + baris('Harga resmi', d.resmi) + baris('Jumlah slot', live && live.kuota ? live.kuota + ' akun' : d.slot) +
+                baris('Biaya dasar per orang', d.dasar) + baris('+ ' + d.adminLabel, d.admin) + baris('Total per orang', d.total) +
+                (live && live.promoAktif ? baris('<span class="text-orange font-bold">' + (esc(live.labelPromo) || 'Promo') + '</span>', '<strong class="text-orange">' + rupiah(live.hargaDaftar) + '</strong> bulan pertama' + (live.promoSampai ? '<br><span class="text-xs text-slate-500">daftar s/d ' + esc(live.promoSampai) + '</span>' : '')) : '') + '</section>' +
+                '<section><h3 class="font-bold text-navy mb-2">Fitur</h3><ul class="space-y-1.5">' + d.fitur.map((f) => '<li class="flex gap-2"><i class="fa-solid fa-check text-green-600 mt-1"></i><span>' + f + '</span></li>').join('') + '</ul></section>' +
+                '<section><h3 class="font-bold text-navy mb-2"><i class="fa-regular fa-calendar mr-1"></i> Jadwal Pembayaran</h3><ul class="list-disc pl-5 space-y-1">' + JADWAL.map((j) => '<li>' + j + '</li>').join('') + '</ul></section>' +
+                '<section><h3 class="font-bold text-navy mb-2"><i class="fa-solid fa-gear mr-1"></i> Ketentuan Pengguna</h3><ol class="list-decimal pl-5 space-y-1">' + d.ketentuan.map((k) => '<li>' + k + '</li>').join('') + '</ol></section>';
+            const tombol = document.getElementById('dl-daftar');
+            const tersedia = live && live.sisa !== 0;
+            const po = isPO(live);
+            tombol.href = tersedia ? '/daftar?paket=' + encodeURIComponent(nama) : linkAntre(nama);
+            tombol.textContent = tersedia ? 'Lanjut ke Pendaftaran' : po ? 'Ikut Pre-Order' : 'Gabung Waiting List';
+            modal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+            modal.querySelector('[data-tutup-detail].w-10').focus();
+        }
+        function tutup() { modal.classList.add('hidden'); document.body.style.overflow = ''; if (pemicu) pemicu.focus(); }
+        const pasangDetail = (akar) => akar.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', () => { pemicu = b; buka(b.dataset.detail); }));
+        pasangDetail(document);
+        modal.querySelectorAll('[data-tutup-detail]').forEach((b) => b.addEventListener('click', tutup));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) tutup(); });
+
+        // Layanan baru dari Admin -> Layanan & Harga: kartu dibuat otomatis (logo, fitur, warna dari sheet Paket_Pricing).
+        const esc = (t) => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const inisial = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+        function kartuBaru(p) {
+            const warna = p.warna || '#08385B';
+            const fitur = (p.fitur && p.fitur.length ? p.fitur : ['Akun dijaga admin', 'Perpanjangan diurus admin']).slice(0, 4);
+            const logo = p.logo
+                ? '<img src="' + esc(p.logo) + '" alt="' + esc(p.paket) + '" class="h-12 w-auto max-w-[160px] object-contain mb-4" loading="lazy">'
+                : '<span class="w-12 h-12 rounded-xl text-white font-extrabold text-lg flex items-center justify-center mb-4" style="background:' + warna + '">' + esc(inisial(p.paket)) + '</span>';
+            const el = document.createElement('div');
+            el.className = 'kartu-layanan bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100 flex flex-col w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]';
+            el.innerHTML = '<div class="h-2" style="background:' + warna + '"></div><div class="p-6 flex-grow">' + logo +
+                '<h3 class="text-xl font-bold text-navy mb-1">' + esc(p.judul || p.paket) + '</h3>' +
+                '<p class="text-orange font-extrabold text-lg mb-1"><span data-harga="' + esc(p.paket) + '"></span> <span class="text-sm text-slate-500 font-normal">/ bulan</span></p>' +
+                '<p class="text-xs font-bold mb-4 min-h-[1rem]" data-slot="' + esc(p.paket) + '"></p>' +
+                '<ul class="text-sm text-slate-600 space-y-2 mb-6">' + fitur.map((f) => '<li><i class="fa-solid fa-check text-green-500 mr-2"></i>' + esc(f) + '</li>').join('') + '</ul></div>' +
+                '<div class="p-6 pt-0 mt-auto"><button type="button" data-detail="' + esc(p.paket) + '" class="block w-full text-center border-2 border-navy text-navy py-2.5 rounded-full font-bold mb-2 hover:bg-navy/5 transition">Lihat Detail</button>' +
+                '<a href="/daftar?paket=' + encodeURIComponent(p.paket) + '" data-pilih="' + esc(p.paket) + '" class="block w-full text-center bg-navy text-white py-3 rounded-full font-bold hover:bg-opacity-90 transition">Pilih Paket</a></div>';
+            const k = p.kapasitas, perOrang = p.resmi && k ? p.resmi / k : 0;
+            DETAIL[p.paket] = { judul: esc(p.judul || p.paket), resmi: p.resmi ? rupiah(p.resmi) + '/bulan' : '-', slot: k ? k + ' akun' : '-',
+                dasar: perOrang ? rupiah(p.resmi) + ' ÷ ' + k + ' = <strong>' + rupiah(perOrang) + '</strong>' : '-', adminLabel: 'Biaya admin dan pembulatan',
+                admin: perOrang ? rupiah(Math.max(0, p.harga - perOrang)) : '-', total: '<strong>' + rupiah(p.harga) + '/bulan</strong>',
+                fitur: (p.fitur && p.fitur.length ? p.fitur : fitur).map(esc), ketentuan: [UMUM] };
+            document.getElementById('grid-layanan').appendChild(el);
+            pasangDetail(el);
+        }
+
+        // Harga & sisa slot terbaru dari sheet
+        fetch('/api/paket').then((r) => r.json()).then((j) => {
+            (j.paket || []).forEach((p) => { LIVE[p.paket] = p; if (!DETAIL[p.paket]) kartuBaru(p); });
+            Object.keys(DETAIL).forEach((nama) => {
+                const p = LIVE[nama];
+                const h = document.querySelector('[data-harga="' + nama + '"]');
+                if (h && p) {
+                    if (p.promoAktif) {
+                        h.innerHTML = '<span class="text-sm font-normal text-slate-400 line-through mr-1">' + rupiah(p.harga) + '</span>' + rupiah(p.hargaDaftar);
+                        const tag = document.createElement('p');
+                        tag.className = 'text-xs font-bold text-orange -mt-0.5 mb-1';
+                        tag.textContent = '🎉 ' + (p.labelPromo || 'Promo') + ': bulan pertama' + (p.promoSampai ? ', daftar s/d ' + p.promoSampai : '');
+                        h.closest('p').after(tag);
+                    } else h.textContent = rupiah(p.harga);
+                }
+                const s = document.querySelector('[data-slot="' + nama + '"]');
+                if (s) { s.textContent = p ? teksSlot(p) : 'Sedang tutup'; s.className = 'text-xs font-bold mb-4 min-h-[1rem] ' + (isPO(p) ? 'text-orange' : !p || p.sisa === 0 ? 'text-red-700' : 'text-green-700'); }
+                const a = document.querySelector('[data-pilih="' + nama + '"]');
+                if (a && !p) { a.textContent = 'Sedang Tutup'; a.href = 'https://api.whatsapp.com/send/?phone=6287792299896&text=' + encodeURIComponent('Halo Elmin, saya ingin bertanya tentang ' + nama); a.classList.replace('bg-navy', 'bg-slate-500'); }
+                else if (a && p.sisa === 0) { a.innerHTML = '<i class="fa-regular fa-clock mr-1"></i> ' + (isPO(p) ? 'Ikut Pre-Order' : 'Gabung Waiting List'); a.href = linkAntre(nama); a.classList.replace('bg-navy', 'bg-orange'); }
+            });
+            window.dispatchEvent(new CustomEvent('elc-paket', { detail: { live: LIVE, detail: DETAIL, iklan: j.iklan || {} } }));
+        }).catch(() => { window.dispatchEvent(new CustomEvent('elc-paket', { detail: { live: {}, iklan: {}, gagal: true } })); });
+    })();
+    </script>
+
+    <script>
+    // ===== Banner promo: geser otomatis (6 detik), tombol, titik, swipe, keyboard; isi dinamis dari /api/paket
+    (function () {
+        const akar = document.getElementById('promo'); if (!akar) return;
+        const track = document.getElementById('promo-track'), dots = document.getElementById('promo-dots'), viewport = akar.querySelector('.promo-viewport');
+        window.addEventListener('resize', () => { if (slides[i]) viewport.style.height = slides[i].offsetHeight + 'px'; });
+        window.addEventListener('load', () => { if (slides[i]) viewport.style.height = slides[i].offsetHeight + 'px'; });
+        const WA = 'https://api.whatsapp.com/send/?phone=6287792299896&text=';
+        const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const diam = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const semua = [...track.querySelectorAll('.promo-slide')];
+        semua.forEach((s) => { s.dataset.nama = s.getAttribute('aria-label'); });
+        let slides = [], i = 0, timer = null, jeda = false;
+
+        function susun() {
+            slides = semua.filter((s) => !s.hidden);
+            dots.innerHTML = slides.map((s, k) => '<button type="button" class="promo-dot" data-ke="' + k + '" aria-label="Slide ' + (k + 1) + ': ' + s.dataset.nama + '"></button>').join('');
+            slides.forEach((s, k) => s.setAttribute('aria-label', (k + 1) + ' dari ' + slides.length + ': ' + s.dataset.nama));
+            akar.querySelectorAll('.promo-nav, .promo-dots').forEach((e) => { e.style.visibility = slides.length > 1 ? '' : 'hidden'; });
+            akar.hidden = !slides.length;
+            ke(Math.min(i, Math.max(0, slides.length - 1)));
+        }
+        function ke(n) {
+            if (!slides.length) return;
+            i = (n + slides.length) % slides.length;
+            const pos = semua.indexOf(slides[i]);
+            // slide tersembunyi tidak ikut dihitung lebarnya
+            track.style.transform = 'translateX(' + (-100 * slides.slice(0, i).length) + '%)';
+            semua.forEach((s) => { const aktif = s === slides[i]; s.toggleAttribute('inert', !aktif); s.setAttribute('aria-hidden', aktif ? 'false' : 'true'); });
+            dots.querySelectorAll('.promo-dot').forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
+            akar.dataset.terang = slides[i].dataset.terang || '0';
+            viewport.style.height = slides[i].offsetHeight + 'px';
+            return pos;
+        }
+        function jalan() { clearInterval(timer); if (!diam && !jeda && slides.length > 1) timer = setInterval(() => ke(i + 1), 6000); }
+        akar.addEventListener('click', (e) => {
+            const nav = e.target.closest('[data-promo]'), dot = e.target.closest('[data-ke]');
+            if (nav) { ke(i + Number(nav.dataset.promo)); jalan(); }
+            if (dot) { ke(Number(dot.dataset.ke)); jalan(); }
+        });
+        akar.addEventListener('focusin', () => { jeda = true; jalan(); });
+        akar.addEventListener('focusout', (e) => { if (!akar.contains(e.relatedTarget)) { jeda = false; jalan(); } });
+        akar.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { ke(i + 1); jalan(); } if (e.key === 'ArrowLeft') { ke(i - 1); jalan(); } });
+        let x0 = null;
+        track.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        track.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) { ke(i + (dx < 0 ? 1 : -1)); jalan(); } x0 = null; });
+        document.addEventListener('visibilitychange', () => { jeda = document.hidden; jalan(); });
+
+        const q = (s, sel) => s.querySelector(sel);
+        window.addEventListener('elc-paket', (ev) => {
+            const live = ev.detail.live || {}, iklan = ev.detail.iklan || {};
+            // Slide 1: Canva
+            const sc = q(track, '[data-slide="canva"]');
+            const nama = Object.keys(live).find((n) => /canva/i.test(n));
+            if (!nama && !ev.detail.gagal) sc.hidden = true; // layanan Canva ditutup: slide disembunyikan
+            if (nama) {
+                const p = live[nama];
+                q(sc, '[data-canva-judul]').textContent = p.judul || nama;
+                q(sc, '[data-canva-detail]').dataset.detail = nama;
+                const daftar = q(sc, '[data-canva-daftar]');
+                if (p.promoAktif) {
+                    q(sc, '[data-canva-ket]').textContent = (p.labelPromo ? p.labelPromo + ' · ' : '') + 'Bulan pertama cuma';
+                    q(sc, '[data-canva-harga]').textContent = rupiah(p.hargaDaftar);
+                    q(sc, '[data-canva-coret]').textContent = rupiah(p.harga);
+                    q(sc, '[data-canva-catatan]').textContent = 'Bulan berikutnya ' + rupiah(p.harga) + '/bulan.' + (p.promoSampai ? ' Daftar sampai ' + p.promoSampai + '.' : ' Kuota promo terbatas.');
+                } else {
+                    q(sc, '.promo-badge').innerHTML = '<i class="fa-solid fa-palette"></i> Desain jadi lebih mudah';
+                    q(sc, '[data-canva-ket]').textContent = 'Patungan resmi, cukup';
+                    q(sc, '[data-canva-harga]').textContent = rupiah(p.harga);
+                    const c = q(sc, '[data-canva-coret]'); c.textContent = '/ bulan'; c.classList.remove('harga-coret');
+                    q(sc, '[data-canva-catatan]').textContent = 'Semua fitur premium, akun dijaga admin.';
+                    daftar.innerHTML = 'Daftar Sekarang <i class="fa-solid fa-arrow-right"></i>';
+                }
+                daftar.href = (p.sisa === 0 ? '/daftar?tunggu=1&paket=' : '/daftar?paket=') + encodeURIComponent(nama);
+            }
+            // Slide 2: iCloud+ (Slot 0 di Admin = Pre-Order)
+            const si = q(track, '[data-slide="icloud"]'), namaIc = Object.keys(live).find((n) => /icloud/i.test(n)) || 'iCloud+', pi = live[namaIc];
+            const nIc = encodeURIComponent(namaIc);
+            si.querySelectorAll('[data-detail]').forEach((b) => { b.dataset.detail = namaIc; if (!pi) b.hidden = true; });
+            const tIcloud = q(si, '[data-icloud-daftar]');
+            if (pi) {
+                q(si, '[data-icloud-harga]').textContent = rupiah(pi.harga);
+                // Pembagian penyimpanan mengikuti Kuota grup: 2 TB (2.000 GB) ÷ jumlah anggota
+                const n = Math.min(6, Math.max(1, pi.kuota || 6)), gb = Math.floor(2000 / n / 10) * 10;
+                const bar = q(si, '.ic-bar'), orang = q(si, '.ic-orang');
+                bar.style.gridTemplateColumns = orang.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+                [...bar.children].forEach((e, k) => { e.hidden = k >= n; });
+                [...orang.children].forEach((e, k) => { e.hidden = k >= n; e.lastChild.textContent = gb + ' GB'; });
+                si.querySelectorAll('[data-gb]').forEach((e) => { e.textContent = '±' + gb + ' GB'; });
+                si.querySelectorAll('[data-anggota]').forEach((e) => { e.textContent = n; });
+                if (pi.kapasitas === 0 || pi.sisa === 0) {
+                    tIcloud.href = '/daftar?tunggu=1&paket=' + nIc;
+                    q(si, '[data-icloud-po]').textContent = (pi.antre || 0) + ' / ' + (pi.kuota || 6) + ' orang';
+                } else {
+                    tIcloud.href = '/daftar?paket=' + nIc; tIcloud.innerHTML = 'Daftar Sekarang <i class="fa-solid fa-arrow-right"></i>';
+                    q(si, '.promo-badge').innerHTML = '<i class="fa-solid fa-check"></i> Grup sudah dibuka';
+                    q(si, '[data-icloud-po]').textContent = pi.sisa ? 'Sisa ' + pi.sisa + ' slot' : 'Tersedia';
+                }
+            }
+            // Slide 3: Rinciarta
+            q(track, '[data-rinci-link]').href = iklan.rinciarta || 'https://rinciarta.vercel.app';
+            susun(); jalan();
+        });
+        susun(); jalan();
+    })();
+    </script>
+
+    <script>
+    // ===== Section Beranda baru: tab manfaat, jalur cara langganan, isi dari data layanan
+    (function () {
+        const tabs = [...document.querySelectorAll('.bx-tab')];
+        function pilih(t, fokus) {
+            tabs.forEach((x) => {
+                const on = x === t, p = document.getElementById(x.getAttribute('aria-controls'));
+                x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1;
+                p.hidden = !on; p.classList.toggle('aktif', on);
+            });
+            if (fokus) t.focus();
+            // di HP, panel muncul di bawah daftar: gulir ke panel
+            if (window.innerWidth < 1024 && fokus === undefined) document.getElementById(t.getAttribute('aria-controls')).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        tabs.forEach((t, k) => {
+            t.addEventListener('click', () => pilih(t));
+            t.addEventListener('keydown', (e) => {
+                const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+                if (d) { e.preventDefault(); pilih(tabs[(k + d + tabs.length) % tabs.length], true); }
+            });
+        });
+        document.querySelectorAll('.bx-jalur button').forEach((b) => b.addEventListener('click', () => {
+            document.querySelectorAll('.bx-jalur button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+            document.querySelectorAll('[data-langkah]').forEach((ol) => { ol.hidden = ol.dataset.langkah !== b.dataset.jalur; });
+        }));
+        const rupiah = (n) => 'Rp' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        window.addEventListener('elc-paket', (ev) => {
+            const live = ev.detail.live || {}, daftar = Object.values(live), iklan = ev.detail.iklan || {};
+            if (iklan.rinciarta) document.querySelectorAll('.bx [data-rinci-link]').forEach((a) => { a.href = iklan.rinciarta; });
+            if (!daftar.length) return;
+            // chip layanan = layanan yang benar-benar dibuka di Admin
+            document.getElementById('bx-chips').innerHTML = daftar.map((p) => '<span>' + esc(p.judul || p.paket) + '</span>').join('');
+            // contoh hemat: pakai layanan yang punya harga resmi & kuota grup (utamakan Netflix)
+            // Hanya layanan yang hitungannya wajar: harga per orang × kuota ≈ harga resmi (90%–160%, sudah termasuk biaya admin).
+            // Layanan berharga promo/khusus (mis. Canva Rp1.000) tidak dipakai sebagai contoh.
+            const wajar = (p) => p.resmi > 0 && p.kuota > 1 && p.harga > 0 && !p.promoAktif && p.harga * Math.min(6, p.kuota) >= p.resmi * 0.9 && p.harga * Math.min(6, p.kuota) <= p.resmi * 1.6;
+            const urut = (p) => /netflix/i.test(p.paket) ? 0 : /spotify|youtube/i.test(p.paket) ? 1 : 2;
+            // Harga resmi & kuota belum diisi di Admin? Pakai rincian bawaan di Lihat Detail (mis. Netflix Rp186.000 ÷ 5 user).
+            const angka = (t) => Number(String(t || '').replace(/<[^>]*>/g, '').match(/Rp\s?([\d.]+)/) ? String(t).replace(/<[^>]*>/g, '').match(/Rp\s?([\d.]+)/)[1].replace(/\./g, '') : 0);
+            const lengkap = daftar.map((p) => {
+                const d = (ev.detail.detail || {})[p.paket] || {};
+                return Object.assign({}, p, { judul: p.judul || d.judul, resmi: p.resmi || angka(d.resmi), kuota: p.kuota || parseInt(String(d.slot || ''), 10) || 0 });
+            });
+            const c = lengkap.filter(wajar).sort((a, b) => urut(a) - urut(b))[0];
+            const pnl = document.getElementById('pnl-hemat');
+            if (c) {
+                const n = Math.min(6, c.kuota);
+                pnl.querySelector('[data-hemat-nama]').textContent = 'Harga resmi ' + (c.judul || c.paket) + ' / bulan';
+                pnl.querySelector('[data-hemat-resmi]').textContent = rupiah(c.resmi);
+                pnl.querySelector('[data-hemat-n]').textContent = n;
+                const bagi = pnl.querySelector('[data-hemat-bagi]'); bagi.style.setProperty('--n', n); bagi.style.setProperty('--m', n === 4 ? 2 : 3);
+                bagi.innerHTML = Array.from({ length: n }, (_, k) => '<div' + (k ? '' : ' class="kamu"') + '>' + (k ? 'Anggota' : 'Kamu') + '<b>' + rupiah(c.harga) + '</b></div>').join('');
+                pnl.querySelector('[data-hemat-catatan]').textContent = 'Contoh ' + (c.judul || c.paket) + ': ' + rupiah(c.resmi) + ' ÷ ' + n + ' anggota. ' + rupiah(c.harga) + '/bulan per orang sudah termasuk biaya admin untuk pengelolaan akun, pengingat, dan bantuan.';
+            } else {
+                pnl.querySelector('[data-hemat-resmi]').textContent = '1 tagihan';
+            }
+        });
+    })();
+    </script>
+    <script>document.querySelectorAll("[data-tahun]").forEach(function (e) { e.textContent = new Date().getFullYear(); });</script>
+</body>
+</html>
