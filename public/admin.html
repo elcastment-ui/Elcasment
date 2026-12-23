@@ -140,6 +140,8 @@
       '<div class="px-3 pb-3 space-y-2 text-sm"><p class="text-xs text-slate-600">Untuk pembayaran yang buktinya dikirim lewat WA atau pelanggan lupa konfirmasi. Paid Until, riwayat & e-receipt diproses seperti biasa.</p>' +
       '<div class="grid grid-cols-2 gap-2"><div>' + lbl("md" + k, "Durasi") + '<select id="md' + k + '" class="' + inp + '">' + D.durasi.map((d) => '<option value="' + d + '">' + d + " bulan</option>").join("") + "</select></div>" +
       '<div><p class="text-xs text-slate-500">Total · Paid Until baru</p><p class="font-bold text-navy" id="mt' + k + '"></p><p class="text-xs text-slate-600" id="mp' + k + '"></p></div></div>' +
+      '<div>' + lbl("mn" + k, "Nominal diterima (opsional)") + '<input id="mn' + k + '" inputmode="numeric" class="' + inp + '" placeholder="kosongkan bila sama dengan total"></div>' +
+      '<p class="text-xs text-slate-500">Isi bila yang masuk berbeda dari total, mis. dengan kode unik atau harga lama. Nominal ini yang tertulis di e-receipt dan dihitung di Keuangan.</p>' +
       '<div>' + lbl("mc" + k, "Catatan (opsional)") + '<input id="mc' + k + '" class="' + inp + '" placeholder="mis. bukti via WA"></div>' +
       (p.status === "Suspend" ? '<label class="flex items-center gap-2"><input type="checkbox" id="ma' + k + '" checked class="w-4 h-4"> Aktifkan kembali (Suspend → Active)</label>' : "") +
       '<button data-manual="' + k + '" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl">Verifikasi Pembayaran</button></div></details>';
@@ -154,8 +156,9 @@
     const b = ev.target.closest("[data-manual]");
     if (!b) return;
     const k = b.dataset.manual, p = MANUAL[k], d = Number($("md" + k).value);
-    aksi(b, { aksi: "verifikasi_manual", baris: p.baris, id: p.id, durasi: d, catatan: $("mc" + k).value.trim(), aktifkan: $("ma" + k) ? $("ma" + k).checked : false },
-         "Verifikasi manual " + p.id + " (" + p.nama + ") " + d + " bulan = " + ELC.rupiah(p.harga * d) + "?\nPaid Until baru: " + p.pratinjau[d] + "\nE-receipt dikirim ke pelanggan.");
+    const nom = Number(($("mn" + k).value || "").replace(/[^\d]/g, "")) || 0;
+    aksi(b, { aksi: "verifikasi_manual", baris: p.baris, id: p.id, durasi: d, nominal: nom || "", catatan: $("mc" + k).value.trim(), aktifkan: $("ma" + k) ? $("ma" + k).checked : false },
+         "Verifikasi manual " + p.id + " (" + p.nama + ") " + d + " bulan = " + ELC.rupiah(nom || p.harga * d) + "?\nPaid Until baru: " + p.pratinjau[d] + "\nE-receipt dikirim ke pelanggan.");
   });
 
   // ======================================================== Keuangan (kartu ringkasan)
@@ -168,6 +171,7 @@
       (j ? '<p class="text-sm mt-3 bg-white/10 rounded-xl px-3 py-2"><i class="fa-regular fa-calendar mr-1"></i>Auto-debet berikutnya: <b>' + E(j.layanan) + " " + E(ELC.rupiah(j.biaya)) + "</b> pada " + E(j.tanggal) + "</p>" : "") +
       (k.akanTerpotong ? '<p class="text-sm mt-2 rounded-xl px-3 py-2 ' + (k.perkiraanAkhir < 0 ? "bg-red-500/25" : "bg-white/10") + '">' + (k.perkiraanAkhir < 0 ? '<i class="fa-solid fa-triangle-exclamation mr-1"></i>' : "") +
         "Sisa setelah semua auto-debet periode ini: <b>" + E(uang(k.perkiraanAkhir)) + "</b>" + (k.perkiraanAkhir < 0 ? " (masih kurang, menunggu pembayaran pelanggan)" : "") + "</p>" : "") +
+      (k.lebihAwal ? '<p class="text-sm mt-2 bg-white/10 rounded-xl px-3 py-2"><i class="fa-regular fa-clock mr-1"></i>Sudah dibayar lebih awal untuk periode berikutnya: <b>' + E(ELC.rupiah(k.lebihAwal)) + "</b> (" + k.transaksiLebihAwal + " transaksi). Masuk saldo mulai tanggal 25.</p>" : "") +
       (!k.pengeluaran.length ? '<button data-tab-ke="keuangan" class="text-sm mt-3 underline font-semibold">Atur biaya langganan &amp; tanggal auto-debet</button>' : "") + "</div>" +
       '<div class="grid grid-cols-2 gap-3">' +
       '<div class="bg-white rounded-2xl border border-slate-100 p-4"><p class="text-xs text-slate-500">Pendapatan bulan ini</p><p class="text-xl font-extrabold text-navy mt-0.5">' + E(ELC.rupiah(k.pendapatanBulanIni)) + '</p><p class="text-xs text-slate-500 mt-0.5">' + k.transaksiBulanIni + " transaksi terverifikasi sejak " + E(k.periodeMulai) + "</p></div>" +
@@ -264,13 +268,14 @@
         CARI = r.hasil;
         wadah.innerHTML = r.hasil.length ? r.hasil.map((h, i) => '<div class="border border-slate-200 rounded-xl p-3 text-sm">' +
           (h.tipe === "pelanggan"
-            ? '<p><b>' + E(h.id) + "</b> · " + E(h.nama) + " · " + E(h.paket) + '</p><p class="text-slate-600 mt-0.5">' + h.durasi + " bln × " + E(ELC.rupiah(h.harga)) + " + kode " + h.kode + " · Paid Until " + E(h.paidUntil) + " → <b>" + E(h.sampai) + "</b>" + (h.status === "Suspend" ? " · status Suspend akan diaktifkan" : "") + "</p>" +
+            ? '<p><b>' + E(h.id) + "</b> · " + E(h.nama) + " · " + E(h.paket) + '</p><p class="text-slate-600 mt-0.5">' + h.durasi + " bln × " + E(ELC.rupiah(h.harga)) + (h.tanpaKode ? " (tanpa kode unik)" : " + kode " + h.kode) + " · Paid Until " + E(h.paidUntil) + " → <b>" + E(h.sampai) + "</b>" + (h.status === "Suspend" ? " · status Suspend akan diaktifkan" : "") + "</p>" +
+              (h.tanpaKode ? '<p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-2 py-1 mt-1">⚠️ Nominal tanpa kode unik, jadi bisa saja milik pelanggan lain dengan harga sama. Pastikan dulu (mis. nama di notifikasi GoPay / chat WA).</p>' : "") +
               '<button type="button" data-cn="' + i + '" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl mt-2">Verifikasi ' + h.durasi + " bulan &amp; kirim e-receipt</button>"
-            : '<p><b>Pendaftar ' + E(h.id) + "</b> · " + E(h.nama) + " · " + E(h.paket) + '</p><p class="text-slate-600 mt-0.5">' + E(ELC.rupiah(h.total)) + " + kode " + h.kode + '. Isi link/akun lalu aktifkan di tab Pendaftar.</p><button type="button" data-tab-ke="pendaftar" class="w-full border-2 border-navy text-navy font-bold py-2.5 rounded-xl mt-2">Buka Pendaftar</button>') +
+            : '<p><b>Pendaftar ' + E(h.id) + "</b> · " + E(h.nama) + " · " + E(h.paket) + '</p><p class="text-slate-600 mt-0.5">' + E(ELC.rupiah(h.total)) + (h.tanpaKode ? " (tanpa kode unik)" : " + kode " + h.kode) + '. Isi link/akun lalu aktifkan di tab Pendaftar.</p><button type="button" data-tab-ke="pendaftar" class="w-full border-2 border-navy text-navy font-bold py-2.5 rounded-xl mt-2">Buka Pendaftar</button>') +
           "</div>").join("") : '<p class="text-sm text-slate-600">' + E(r.pesan) + "</p>";
         wadah.querySelectorAll("[data-cn]").forEach((b) => b.onclick = () => {
           const h = CARI[b.dataset.cn];
-          aksi(b, { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: h.durasi, catatan: "Cocok nominal " + r.nominal, aktifkan: h.status === "Suspend" },
+          aksi(b, { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: h.durasi, nominal: r.nominal, catatan: "Cocok nominal " + r.nominal, aktifkan: h.status === "Suspend" },
             "Verifikasi " + h.id + " (" + h.nama + ") " + h.durasi + " bulan?\nPaid Until baru: " + h.sampai + "\nE-receipt dikirim ke pelanggan.");
         });
       } catch (e) { wadah.innerHTML = ""; ELC.pesan($("galat"), e.message); }
@@ -415,6 +420,9 @@
         '</select></div><button data-status="' + i + '" class="bg-navy text-white font-bold px-4 py-2.5 rounded-xl">Simpan</button></div>' +
         '<div class="flex gap-2 items-end"><div class="flex-1">' + lbl("cp" + i, "Paid Until") + '<input id="cp' + i + '" type="date" class="' + inp + '" value="' + E(p.paidKey) + '"></div>' +
         '<button data-paid="' + i + '" class="bg-navy text-white font-bold px-4 py-2.5 rounded-xl">Simpan</button></div>' +
+        '<label class="flex items-start gap-2 text-sm"><input type="checkbox" id="cb' + i + '" class="w-4 h-4 mt-0.5"> <span>Ini perpanjangan karena bayar: catat pembayaran &amp; kirim e-receipt<br><span class="text-xs text-slate-500">Tanpa centang, hanya mengoreksi tanggal (tanpa riwayat & e-receipt). Tanggal boleh sama bila hanya ingin mengirim e-receipt yang terlewat.</span></span></label>' +
+        '<div id="cbx' + i + '" class="hidden grid grid-cols-2 gap-2"><div>' + lbl("cbd" + i, "Jumlah bulan") + '<select id="cbd' + i + '" class="' + inp + '">' + D.durasi.map((d) => '<option value="' + d + '">' + d + " bulan</option>").join("") + "</select></div>" +
+        "<div>" + lbl("cbn" + i, "Nominal diterima") + '<input id="cbn' + i + '" inputmode="numeric" class="' + inp + '" placeholder="mis. 100009"></div></div>' +
         '<fieldset class="border border-slate-200 rounded-xl p-3 grid grid-cols-2 gap-2"><legend class="text-xs font-bold text-slate-600 px-1">Data pelanggan</legend>' +
         '<div class="col-span-2">' + lbl("cn" + i, "Nama") + '<input id="cn' + i + '" class="' + inp + '" value="' + E(p.nama) + '"></div>' +
         '<div class="col-span-2">' + lbl("ce" + i, "Email (juga untuk login)") + '<input id="ce' + i + '" type="email" class="' + inp + '" value="' + E(p.email) + '"></div>' +
@@ -430,10 +438,17 @@
       const ket = s === "Suspend" ? "\nEmail penangguhan akan dikirim." : s === "Inactive" ? "\nEmail Goodbye akan dikirim (jika belum pernah)." : "";
       aksi(b, { aksi: "status", baris: p.baris, id: p.id, status: s }, "Ubah status " + p.id + " (" + p.nama + "): " + p.status + " → " + s + "?" + ket);
     });
+    document.querySelectorAll('[id^="cb"][type="checkbox"]').forEach((c) => c.onchange = () => $("cbx" + c.id.slice(2)).classList.toggle("hidden", !c.checked));
     document.querySelectorAll("[data-paid]").forEach((b) => b.onclick = () => {
-      const p = D.pelanggan[Number(b.dataset.paid)], t = $("cp" + b.dataset.paid).value;
+      const i = b.dataset.paid, p = D.pelanggan[Number(i)], t = $("cp" + i).value;
       if (!t) return;
-      aksi(b, { aksi: "paiduntil", baris: p.baris, id: p.id, tanggal: t }, "Ubah Paid Until " + p.id + " dari " + p.paidUntil + " menjadi " + t.split("-").reverse().join("/") + "?");
+      const tgl = t.split("-").reverse().join("/");
+      if ($("cb" + i).checked) {
+        const d = Number($("cbd" + i).value), nom = Number(($("cbn" + i).value || "").replace(/[^\d]/g, "")) || p.harga * d;
+        return aksi(b, { aksi: "paiduntil", baris: p.baris, id: p.id, tanggal: t, catatBayar: true, durasi: d, nominal: nom, aktifkan: p.status === "Suspend" },
+          "Perpanjang " + p.id + " (" + p.nama + ") sampai " + tgl + "?\nPembayaran " + d + " bulan = " + ELC.rupiah(nom) + " dicatat & e-receipt dikirim.");
+      }
+      aksi(b, { aksi: "paiduntil", baris: p.baris, id: p.id, tanggal: t }, "Ubah Paid Until " + p.id + " dari " + p.paidUntil + " menjadi " + tgl + "?\n(Hanya koreksi tanggal: tidak ada e-receipt.)");
     });
     document.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => {
       const i = b.dataset.edit, p = D.pelanggan[Number(i)];
@@ -572,6 +587,24 @@
   }
 
   // ======================================================== Keuangan (pengaturan)
+  // Mutasi = isi Payment_History (pembayaran terverifikasi), terbaru di atas.
+  function panelMutasi(k) {
+    const m = k.mutasi || [];
+    return '<div class="bg-white rounded-2xl border border-slate-100 p-4 text-sm"><h2 class="font-bold text-navy">Mutasi pembayaran</h2>' +
+      '<p class="text-xs text-slate-500 mb-2">Semua pembayaran terverifikasi (dari Payment_History), terbaru di atas. "Periode" = periode tagihan tempat pembayaran dihitung.</p>' +
+      (m.length ? '<input id="mutasi-cari" class="' + inp + ' mb-2" placeholder="Cari ID, nama, atau nominal" aria-label="Cari mutasi"><div id="mutasi-list" class="divide-y divide-slate-100">' +
+        m.map((x) => '<div class="py-2 flex justify-between gap-3" data-teks="' + E((x.id + " " + x.nama + " " + x.paket + " " + x.nominal + " " + x.invoice).toLowerCase()) + '"><div class="min-w-0"><p class="font-semibold text-navy truncate">' + E(x.id + " · " + x.nama) + "</p>" +
+          '<p class="text-xs text-slate-500">' + E(x.waktu + " · " + x.paket + " · " + x.durasi + " bln · s/d " + x.paidUntil) + "</p>" +
+          '<p class="text-xs mt-0.5"><span class="text-slate-500">Periode ' + E(x.periode) + "</span>" + (x.lebihAwal ? ' <span class="bg-amber-100 text-amber-800 rounded px-1.5 py-0.5 font-semibold">bayar lebih awal</span>' : "") +
+          (x.pemilik ? ' <span class="bg-slate-100 text-slate-600 rounded px-1.5 py-0.5">akun pemilik, tidak dihitung</span>' : "") + "</p></div>" +
+          '<p class="font-bold text-navy whitespace-nowrap">' + E(ELC.rupiah(x.nominal)) + "</p></div>").join("") + "</div>"
+        : '<p class="text-slate-500">Belum ada pembayaran.</p>') + "</div>";
+  }
+  document.addEventListener("input", (ev) => {
+    if (ev.target.id !== "mutasi-cari") return;
+    const q = ev.target.value.trim().toLowerCase().replace(/[.\s]/g, "");
+    document.querySelectorAll("#mutasi-list [data-teks]").forEach((r) => { r.hidden = !!q && r.dataset.teks.replace(/[.\s]/g, "").indexOf(q) < 0; });
+  });
   function renderKeuangan() {
     const k = D.keuangan, p = D.pengaturan;
     const el = document.querySelector('[data-panel="keuangan"]');
@@ -603,7 +636,7 @@
         '<p class="flex justify-between text-navy"><span class="font-bold">Saldo saat ini</span><b>' + E(uang(k.saldo)) + "</b></p>" +
         '<p class="flex justify-between text-slate-500"><span>Akan terpotong</span><span>−' + E(ELC.rupiah(k.akanTerpotong)) + "</span></p>" +
         '<p class="flex justify-between ' + (k.perkiraanAkhir < 0 ? "text-red-700" : "text-slate-700") + '"><span>Sisa setelah semua auto-debet</span><b>' + E(uang(k.perkiraanAkhir)) + "</b></p></div>"
-        : '<p class="text-slate-500">Belum ada biaya langganan.</p>') + "</div>";
+        : '<p class="text-slate-500">Belum ada biaya langganan.</p>') + "</div>" + panelMutasi(k);
     const kumpul = () => [...el.querySelectorAll("[data-keluar]")].map((r) => ({
       layanan: r.querySelector('[data-f="layanan"]').value.trim(), biaya: Number(r.querySelector('[data-f="biaya"]').value.replace(/\D/g, "")) || 0,
       tanggal: Number(r.querySelector('[data-f="tanggal"]').value), aktif: r.querySelector('[data-f="aktif"]').checked })).filter((x) => x.layanan);

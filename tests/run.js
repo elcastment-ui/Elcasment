@@ -1102,7 +1102,9 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: String(52000 + kReg) } });
     eq(r.json.hasil.length, 1); eq(r.json.hasil[0].tipe, "pendaftar"); eq(r.json.hasil[0].id, "ELREG-20261128090000");
     r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "45000" } });
-    eq(r.json.hasil.length, 0, "tanpa kode unik tidak cocok saat kode aktif"); ok(/Tidak ada tagihan yang cocok/.test(r.json.pesan));
+    ok(r.json.hasil.some((x) => x.id === "EL0024" && x.durasi === 1 && x.tanpaKode && x.kode === 0), "tanpa kode unik tetap muncul, ditandai");
+    r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "45001" } });
+    eq(r.json.hasil.length, 0); ok(/Nominal diterima/.test(r.json.pesan));
     eq((await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "abc" } })).statusCode, 400);
     const histAwal = E.sheet("bill", "Payment_History").rows.length;
     r = await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: h.durasi, catatan: "Cocok nominal 135024", aktifkan: false } });
@@ -1233,6 +1235,69 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(bm[5], 25000, "iuran bulanan normal");
     const h = E.sheet("bill", "Payment_History").rows.slice(-1)[0];
     eq(h[2], "EL0030"); eq(h[6], 15000, "bulan pertama tercatat harga promo");
+  });
+
+  await test("55 Bayar 4 bulan (kode unik & tanpa kode), nominal diterima di e-receipt, perpanjang manual + e-receipt", async () => {
+    const E = dunia({ kodeUnik: "Ya" });
+    await E.masuk("admin@elc.test");
+    // 4 x 45.000 + kode 24 = 180.024
+    let r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "180.024" } });
+    eq(r.statusCode, 200, r.body);
+    const h = r.json.hasil[0];
+    eq(h.id, "EL0024"); eq(h.durasi, 4); eq(h.kode, 24); eq(!!h.tanpaKode, false); eq(h.sampai, "25/03/2027");
+    r = await E.panggil("admin", { body: { aksi: "cari_nominal", nominal: "180000" } });
+    ok(r.json.hasil.some((x) => x.id === "EL0024" && x.durasi === 4 && x.tanpaKode), "4 bulan tanpa kode");
+    // admin lihat pilihan 1..12
+    eq(JSON.stringify((await E.panggil("admin")).json.durasi), JSON.stringify([1,2,3,4,5,6,7,8,9,10,11,12]));
+    // verifikasi 4 bulan dengan nominal diterima
+    r = await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: 4, nominal: 180024, catatan: "Cocok nominal 180024" } });
+    eq(r.statusCode, 200, r.body);
+    let hist = E.sheet("bill", "Payment_History").rows.slice(-1)[0];
+    eq(hist[5], 4); eq(hist[6], 180024, "riwayat = nominal masuk");
+    ok(/180\.024/.test(E.email[E.email.length - 1].html), "e-receipt menulis nominal masuk");
+    eq(D.tampil(D.parseTanggal(E.sel("bill", "Billing_Master", 2, 7))), "25/03/2027");
+    eq((await E.panggil("admin", { body: { aksi: "verifikasi_manual", baris: h.baris, id: h.id, durasi: 1, nominal: "500" } })).statusCode, 400);
+    // perpanjang manual lewat Paid Until TANPA centang: tidak ada riwayat/e-receipt
+    const nEmail = E.email.length, nHist = E.sheet("bill", "Payment_History").rows.length;
+    r = await E.panggil("admin", { body: { aksi: "paiduntil", baris: h.baris, id: h.id, tanggal: "2027-04-25" } });
+    eq(r.statusCode, 200, r.body); eq(E.email.length, nEmail); eq(E.sheet("bill", "Payment_History").rows.length, nHist);
+    // dengan centang (tanggal sama = kirim e-receipt yang terlewat)
+    r = await E.panggil("admin", { body: { aksi: "paiduntil", baris: h.baris, id: h.id, tanggal: "2027-04-25", catatBayar: true, durasi: 1, nominal: 45024 } });
+    eq(r.statusCode, 200, r.body); ok(/E-receipt terkirim/.test(r.json.pesan), r.json.pesan);
+    eq(E.email.length, nEmail + 1); ok(/E-Receipt/.test(E.email[E.email.length - 1].subject)); ok(/25\/04\/2027/.test(E.email[E.email.length - 1].html));
+    hist = E.sheet("bill", "Payment_History").rows.slice(-1)[0];
+    eq(hist[6], 45024); eq(D.tampil(D.parseTanggal(hist[7])), "25/04/2027");
+    eq((await E.panggil("admin", { body: { aksi: "paiduntil", baris: h.baris, id: h.id, tanggal: "2027-04-25", catatBayar: true, durasi: 0 } })).statusCode, 400);
+  });
+
+  await test("56 Keuangan: bayar lebih awal masuk periode yang dibayar; mutasi tercatat", async () => {
+    const K = require(ROOT + "/lib/keuangan");
+    const S = (t) => D.dateKeSerial(D.parseTanggal(t));
+    const hist = [["h"],
+      [S("2026-12-01"), "INV-A", "EL002", "A", "Netflix", 1, 45000, S("2026-12-25")],   // bayar periode ini
+      [S("2026-12-23"), "INV-B", "EL003", "B", "Netflix", 1, 45024, S("2027-01-25")],   // bayar lebih awal (periode 25 Des)
+      [S("2026-12-23"), "INV-C", "EL009", "C", "YouTube", 4, 100009, S("2027-04-25")],  // 4 bulan, mulai 25 Des
+      [S("2026-12-10"), "INV-D", "EL004", "D", "Spotify", 1, 25000, S("2026-12-25")],   // bayar telat periode lalu -> periode ini
+      [S("2026-12-05"), "INV-E", "EL001", "Pemilik", "Netflix", 1, 45000, S("2027-01-25")]];
+    const k = K.hitungKeuangan({ hist, pengeluaran: [], settings: { OwnerUserId: "EL001" }, now: new Date("2026-12-23T12:00:00+07:00") });
+    eq(k.pendapatanBulanIni, 70000, "hanya periode 25 Nov–24 Des"); eq(k.transaksiBulanIni, 2);
+    eq(k.lebihAwal, 145033); eq(k.transaksiLebihAwal, 2);
+    eq(k.mutasi.length, 5); ok(k.mutasi.find((m) => m.id === "EL009").lebihAwal); ok(k.mutasi.find((m) => m.id === "EL001").pemilik);
+    eq(k.mutasi.find((m) => m.id === "EL003").periode, "25 Des 2026");
+    // setelah tanggal 25 masuk periode baru
+    const k2 = K.hitungKeuangan({ hist, pengeluaran: [], settings: { OwnerUserId: "EL001" }, now: new Date("2026-12-26T12:00:00+07:00") });
+    eq(k2.pendapatanBulanIni, 145033); eq(k2.lebihAwal, 0);
+  });
+
+  await test("57 /api/paket: link iklan Rinciarta dari Settings (hanya https)", async () => {
+    let E = dunia();
+    let r = await E.panggil("paket");
+    eq(r.statusCode, 200); eq(r.json.iklan.rinciarta, ""); ok(Array.isArray(r.json.paket));
+    const set = E.sheet("bill", "Settings").rows;
+    set.push(["RinciartaURL", "https://rinciarta.example/app"]);
+    eq((await E.panggil("paket")).json.iklan.rinciarta, "https://rinciarta.example/app");
+    set[set.length - 1][1] = "javascript:alert(1)";
+    eq((await E.panggil("paket")).json.iklan.rinciarta, "", "bukan https ditolak");
   });
 
   await test("26 Logout menghapus cookie", async () => {

@@ -316,6 +316,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const kartu = page.locator(".kartu-layanan", { hasText: "Canva Pro Team" });
     ok(/Rp25\.000/.test(await kartu.textContent()) && /Sisa 5 slot/.test(await kartu.textContent()) && /Background remover/.test(await kartu.textContent()), await kartu.textContent());
     ok(/^data:image\//.test(await kartu.locator("img").getAttribute("src")), "logo tampil");
+    // Gambar kartu memakai loading="lazy": tampilkan tab Layanan & gulir ke kartunya dulu (Beranda kini lebih panjang karena banner).
+    await page.evaluate(() => window.switchTab && switchTab("layanan"));
+    await kartu.locator("img").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => { const i = [...document.querySelectorAll(".kartu-layanan img")].find((x) => /^data:image\//.test(x.src)); return i && i.complete; });
     ok((await kartu.locator("img").evaluate((i) => i.naturalWidth)) > 0, "gambar logo termuat");
     await kartu.locator("[data-detail]").click();
     const d = await page.textContent("#dl-isi");

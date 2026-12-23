@@ -29,6 +29,22 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V3.0: Banner promo Beranda, iCloud+ Pre-Order, Rinciarta
+- **Banner slide** di Beranda (di bawah kartu menu), geser otomatis 7 detik, bisa digeser jari/tombol/titik, berhenti saat disentuh/di-hover. Tinggi mengikuti isi & lebar layar (rasio dinamis).
+  1. **Canva**: nama, harga promo, harga normal & tanggal promo diambil otomatis dari layanan Canva di Admin → Layanan & Harga. Tanpa promo aktif, slide menampilkan harga normal. Layanan Canva ditutup = slide disembunyikan.
+  2. **iCloud+ 2 TB Sharing (PO)**: penjelasan pembagian penyimpanan, jumlah peserta PO langsung dari waiting list, pembagian GB per orang = 2 TB ÷ Kuota grup.
+  3. **Rinciarta**: logo & palet aplikasi, tombol ke https://rinciarta.vercel.app (ganti lewat `RinciartaURL` di Settings file Billing bila perlu).
+- **Pre-Order**: layanan dengan **Slot 0** dan Kuota grup terisi = mode PO. Tombol jadi "Ikut Pre-Order", halaman Daftar berjudul Pre-Order. Alurnya sama dengan waiting list (gratis, 🎉 Telegram saat kuota penuh, lalu Buka Grup Baru).
+- Kartu **iCloud+ 2 TB Sharing** di Layanan Kami beserta rincian harga & ketentuan. Agar bisa didaftar, tambahkan di Admin → Layanan & Harga: Nama **iCloud+**, Harga 35000, Slot **0**, Kuota grup 6, Harga resmi 199000.
+
+## Revisi V2.9: Pembayaran tidak biasa (bayar duluan, 4 bulan, perpanjang manual)
+- **Cocokkan pembayaran** mencoba durasi 1–12 bulan (mis. 4 × Rp25.000 + kode 9 = Rp100.009) dan juga nominal **tanpa kode unik** (untuk yang bayar sebelum email tagihan). Hasil tanpa kode ditandai ⚠️ karena bisa milik pelanggan lain dengan harga sama.
+- **Verifikasi manual**: pilihan durasi 1–12 bulan + kolom **Nominal diterima** (opsional). Nominal ini yang ditulis di e-receipt dan dihitung di Keuangan.
+- **Ubah Paid Until** + centang "Ini perpanjangan karena bayar": mencatat Payment_History dan mengirim e-receipt. Tanggal boleh sama dengan sekarang untuk mengirim e-receipt yang terlewat. Tanpa centang = koreksi tanggal saja.
+- Pilihan durasi untuk pelanggan di web tetap 1/3/6/9/12.
+- **Keuangan:** pembayaran dihitung di periode yang DIBAYAR (awal masa = Paid Until baru − durasi). Bayar 23 Des untuk 25 Des–24 Jan masuk periode 25 Des; sebelum tanggal 25 tampil sebagai "Sudah dibayar lebih awal untuk periode berikutnya". Bayar telat tetap di periode tanggal bayar.
+- **Mutasi pembayaran** (Lainnya → Keuangan): daftar Payment_History terbaru dengan pencarian ID/nama/nominal, tanda "bayar lebih awal" dan "akun pemilik".
+
 ## Revisi V2.8: Buka/tutup layanan, deskripsi detail, harga promo
 - **Buka/Tutup Layanan**: tombol di atas form setiap layanan (Admin → Layanan & Harga). Hanya mengubah kolom D, isian lain tetap.
 - **Lihat Detail** bisa diatur dari Admin untuk semua layanan, termasuk 4 layanan bawaan:

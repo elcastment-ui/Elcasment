@@ -3,4 +3,9 @@
 const { handler } = require("../lib/http");
 const data = require("../lib/data");
 
-module.exports = handler(["GET"], async (req) => (req.q && req.q.bayar ? { bayar: await data.statusBayar() } : { paket: await data.paketPublik() }));
+module.exports = handler(["GET"], async (req) => (req.q && req.q.bayar ? { bayar: await data.statusBayar() } : await semua()));
+// Beranda: paket + link banner iklan sekaligus (satu panggilan).
+async function semua() {
+  const [paket, iklan] = await Promise.all([data.paketPublik(), data.iklanPublik()]);
+  return { paket, iklan };
+}

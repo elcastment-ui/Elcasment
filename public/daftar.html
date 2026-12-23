@@ -123,15 +123,17 @@
       '<span class="absolute top-3 right-3 w-4 h-4 rounded border-2 border-slate-300 peer-checked-tanda"></span>' +
       '<span class="block font-bold text-navy">' + ELC.esc(p.paket) + '</span><span class="block text-sm text-slate-600">' + (p.promoAktif ? '<s class="text-slate-400">' + ELC.esc(ELC.rupiah(p.harga)) + "</s> <b class=\"text-orange\">" + ELC.esc(ELC.rupiah(p.hargaDaftar)) + "</b> bulan pertama" : ELC.esc(ELC.rupiah(p.harga)) + " / bulan") + "</span>" +
       (p.promoAktif ? '<span class="block text-xs font-bold text-orange mt-1">🎉 ' + ELC.esc(p.labelPromo || "Promo") + "</span>" : "") +
-      (p.penuh ? '<span class="block text-xs font-bold text-red-700 mt-1">Slot penuh</span>' : p.sisa ? '<span class="block text-xs font-bold text-green-700 mt-1">Sisa ' + p.sisa + ' slot</span>' : "") +
-      '</span>' + (p.penuh ? '<a href="/daftar?tunggu=1&amp;paket=' + encodeURIComponent(p.paket) + '" class="block text-xs font-bold text-orange underline mt-1">Gabung waiting list</a>' : "") + '</label>').join("");
+      (p.penuh && p.kapasitas === 0 ? '<span class="block text-xs font-bold text-orange mt-1">Pre-Order</span>' : p.penuh ? '<span class="block text-xs font-bold text-red-700 mt-1">Slot penuh</span>' : p.sisa ? '<span class="block text-xs font-bold text-green-700 mt-1">Sisa ' + p.sisa + ' slot</span>' : "") +
+      '</span>' + (p.penuh ? '<a href="/daftar?tunggu=1&amp;paket=' + encodeURIComponent(p.paket) + '" class="block text-xs font-bold text-orange underline mt-1">' + (p.kapasitas === 0 ? "Ikut Pre-Order" : "Gabung waiting list") + '</a>' : "") + '</label>').join("");
     // Mode waiting list: ?tunggu=1&paket=X dan X memang penuh.
     const target = ELC.qs("tunggu") === "1" && dipilih.length === 1 ? j.paket.find((p) => p.paket.toLowerCase() === dipilih[0]) : null;
     if (target && target.penuh) {
       ANTRE = target;
-      document.title = "Waiting List " + target.paket + " | Elcastment";
-      document.getElementById("judul").textContent = "Gabung Waiting List " + target.paket;
-      document.getElementById("subjudul").textContent = "Slot " + target.paket + " sedang penuh. Daftar gratis untuk antre, tagihan baru dikirim saat grup baru dibuka.";
+      const po = target.kapasitas === 0; // Slot 0 di Admin = belum ada grup (Pre-Order)
+      document.title = (po ? "Pre-Order " : "Waiting List ") + target.paket + " | Elcastment";
+      document.getElementById("judul").textContent = (po ? "Ikut Pre-Order " : "Gabung Waiting List ") + target.paket;
+      document.getElementById("subjudul").textContent = po ? "Ikut PO gratis. Tagihan baru dikirim setelah peserta terkumpul dan grup dibuka."
+        : "Slot " + target.paket + " sedang penuh. Daftar gratis untuk antre, tagihan baru dikirim saat grup baru dibuka.";
       const info = document.getElementById("antre-info");
       info.innerHTML = "<strong>" + ELC.esc(target.paket) + "</strong> · " + ELC.esc(ELC.rupiah(target.harga)) + " / bulan<br>" +
         (target.antre ? target.antre + (target.kuota ? " dari " + target.kuota : "") + " orang sudah menunggu. Kakak akan di urutan ke-" + (target.antre + 1) + "."
@@ -140,7 +142,8 @@
       info.hidden = false;
       document.getElementById("pilih-paket").hidden = true;
       document.getElementById("baris-total").hidden = true;
-      document.getElementById("kirim").textContent = "Gabung Waiting List";
+      document.getElementById("kirim").textContent = po ? "Ikut Pre-Order" : "Gabung Waiting List";
+      if (po) { const h = document.querySelector("#hasil-antre h1"); if (h) h.textContent = "Kakak terdaftar di Pre-Order!"; }
     }
     wadah.querySelectorAll('input[name="paket"]').forEach((c) => c.addEventListener("change", hitungTotal));
     if (j.paket.some((p) => p.promoAktif)) document.getElementById("label-total").textContent = "Total bulan pertama";
