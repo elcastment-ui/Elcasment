@@ -347,13 +347,22 @@
   function renderPendaftar() {
     const el = document.querySelector('[data-panel="pendaftar"]');
     if (!D.pendaftar.length) { el.innerHTML = kartuAntrean() + '<div class="bg-white rounded-2xl p-6 text-center text-slate-500">Tidak ada pendaftar baru.</div>'; return; }
-    el.innerHTML = kartuAntrean() + D.pendaftar.map((r, i) => {
+    const nGanda = D.pendaftar.filter((r) => r.ganda).length;
+    const toolbar = '<div class="bg-white rounded-2xl border border-slate-100 p-3 mb-3 space-y-2">' +
+      '<div class="flex flex-wrap items-center gap-2 text-sm"><label class="flex items-center gap-2 font-semibold text-navy"><input type="checkbox" id="pt-semua" class="w-4 h-4"> Pilih semua</label>' +
+      (nGanda ? '<button type="button" id="pt-ganda" class="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 text-amber-900">Pilih ' + nGanda + ' yang ganda (sisakan terbaru)</button>' : "") +
+      '<span id="pt-n" class="text-xs text-slate-500 ml-auto">0 dipilih</span></div>' +
+      '<div class="flex gap-2"><input id="pt-alasan" class="' + inp + '" maxlength="120" placeholder="Alasan (opsional), mis. uji coba / pendaftaran ganda" aria-label="Alasan penolakan">' +
+      '<button type="button" id="pt-tolak" class="shrink-0 bg-red-600 text-white font-bold px-4 rounded-xl disabled:opacity-40" disabled>Tolak</button></div>' +
+      '<p class="text-xs text-slate-500">Pendaftaran yang ditolak hilang dari daftar ini (status Batal, alasan dicatat). Tidak ada email yang dikirim ke pendaftar.</p></div>';
+    el.innerHTML = kartuAntrean() + toolbar + D.pendaftar.map((r, i) => {
       const t = r.template;
       const wa = r.wa ? '<a class="text-green-700 font-semibold" target="_blank" rel="noopener" href="https://wa.me/62' + E(String(r.wa).replace(/^0/, "")) + '"><i class="fa-brands fa-whatsapp"></i> ' + E(r.wa) + "</a>" : "";
       return '<article class="bg-white rounded-2xl border border-slate-100 p-4">' +
-        '<div class="flex justify-between gap-3"><div><p class="font-extrabold text-navy">' + E(r.nama) + '</p><p class="text-xs text-slate-500">' + E(r.id + " · " + r.tanggal) + "</p></div>" + ELC.badge(r.status) + "</div>" +
+        '<div class="flex justify-between gap-3"><label class="flex gap-3 items-start cursor-pointer"><input type="checkbox" class="w-4 h-4 mt-1" data-pilih-daftar="' + i + '" aria-label="Pilih ' + E(r.nama) + '"><span><span class="block font-extrabold text-navy">' + E(r.nama) + '</span><span class="block text-xs text-slate-500">' + E(r.id + " · " + r.tanggal) + "</span></span></label>" +
+        '<span class="flex flex-col items-end gap-1">' + ELC.badge(r.status) + (r.ganda ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Ganda</span>' : r.jumlahSama ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Terbaru dari ' + r.jumlahSama + "</span>" : "") + "</span></div>" +
         '<p class="text-sm mt-2"><strong>' + E(r.paket) + "</strong> · " + E(r.hargaTeks) + (r.kode ? '<span class="text-xs text-slate-500"> · kode unik ' + r.kode + " (cek mutasi berakhiran " + String(r.kode).padStart(2, "0") + ")</span>" : "") + '</p><p class="text-sm text-slate-600 break-all">' + E(r.email) + '</p><p class="text-sm">' + wa + "</p>" +
-        (r.status === "Pending" ? '<p class="text-xs mt-2 bg-amber-50 text-amber-900 rounded-lg px-3 py-2">Pelanggan belum menekan konfirmasi bayar. Pastikan pembayaran sudah masuk sebelum mengaktifkan.</p>' : "") +
+        (r.status === "Pending" ? '<p class="text-xs mt-2 bg-amber-50 text-amber-900 rounded-lg px-3 py-2">Belum terverifikasi. Cocokkan dulu dengan mutasi GoPay Merchant (nominal + kode unik) sebelum mengaktifkan.</p>' : "") +
         (r.sudahPelanggan ? '<p class="text-xs mt-2 bg-amber-50 text-amber-900 rounded-lg px-3 py-2">Email ini sudah punya layanan ' + E(r.paket) + " yang belum berhenti. Mungkin pendaftaran ganda.</p>" : "") +
         (!t ? '<p class="text-sm mt-3 text-red-700">Isi email untuk paket ini belum diatur. Buka Lainnya → Layanan &amp; Harga.</p>' :
         '<details class="mt-3"><summary class="cursor-pointer font-bold text-navy text-sm py-2">Aktifkan &amp; kirim akses</summary><div class="space-y-3 pt-2">' +
@@ -365,8 +374,8 @@
           '<div>' + lbl("pd" + i, E(t.labelDetail) + (t.tombol ? " (link https://...)" : "")) + '<textarea id="pd' + i + '" rows="' + (t.tombol ? 2 : 3) + '" class="' + inp + '" placeholder="' + (t.tombol ? "https://..." : "Email: ...&#10;Password: ...") + '"></textarea></div>' +
           '<div>' + lbl("pi" + i, E(t.infoLabel) + " (opsional, menggantikan isi bawaan)") + '<textarea id="pi' + i + '" rows="2" class="' + inp + '" placeholder="' + E(t.infoBawaan || "-") + '"></textarea>' +
           (t.placeholder ? '<p class="text-xs text-red-700 mt-1">Isi bawaan masih [ISI ...]: isi kolom ini atau lengkapi di Layanan &amp; Harga.</p>' : "") + "</div>" +
-          '<div class="grid grid-cols-3 gap-2"><button data-batal="' + i + '" class="border-2 border-slate-200 text-slate-700 font-bold py-2.5 rounded-xl">Batalkan</button>' +
-          '<button data-aktif="' + i + '" class="col-span-2 bg-navy text-white font-bold py-2.5 rounded-xl">Aktifkan &amp; Kirim Email</button></div></div></details>') +
+          '<button data-aktif="' + i + '" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl">Aktifkan &amp; Kirim Email</button></div></details>') +
+        '<div class="mt-3 pt-3 border-t border-slate-100 flex justify-end"><button type="button" data-tolak="' + i + '" class="text-sm font-bold text-red-700 border-2 border-red-200 hover:bg-red-50 px-4 py-2 rounded-xl"><i class="fa-solid fa-ban mr-1"></i>Tolak</button></div>' +
         "</article>";
     }).join("");
     D.pendaftar.forEach((r, i) => { if ($("pg" + i)) $("pg" + i).onchange = () => { $("pbaru" + i).hidden = !!$("pg" + i).value; }; });
@@ -379,10 +388,20 @@
       aksi(b, body, (gabungKe ? "Tambahkan " + r.paket + " ke " + gabungKe + " (" + r.nama + ")?" : "Aktifkan " + r.nama + " sebagai " + body.userId.toUpperCase() + " (" + r.paket + ")?") +
            "\nEmail akses dikirim ke " + r.email + ".");
     });
-    el.querySelectorAll("[data-batal]").forEach((b) => b.onclick = () => {
-      const r = D.pendaftar[Number(b.dataset.batal)];
-      aksi(b, { aksi: "batal", baris: r.baris, regId: r.id }, "Tandai pendaftaran " + r.id + " (" + r.nama + ") sebagai Batal?");
-    });
+    const kotak = () => [...el.querySelectorAll("[data-pilih-daftar]")];
+    const hitung = () => { const n = kotak().filter((c) => c.checked).length; $("pt-n").textContent = n + " dipilih"; $("pt-tolak").disabled = !n; $("pt-tolak").textContent = n ? "Tolak " + n : "Tolak";
+                           $("pt-semua").checked = n > 0 && n === kotak().length; };
+    kotak().forEach((c) => c.onchange = hitung);
+    $("pt-semua").onchange = () => { kotak().forEach((c) => { c.checked = $("pt-semua").checked; }); hitung(); };
+    if ($("pt-ganda")) $("pt-ganda").onclick = () => { kotak().forEach((c) => { c.checked = !!D.pendaftar[Number(c.dataset.pilihDaftar)].ganda; }); hitung(); };
+    const tolak = (b, daftar) => {
+      const alasan = $("pt-alasan").value.trim();
+      aksi(b, { aksi: "tolak_pendaftar", item: daftar.map((r) => ({ baris: r.baris, regId: r.id })), alasan },
+           "Tolak " + daftar.length + " pendaftaran?\n" + daftar.slice(0, 8).map((r) => "• " + r.id + " · " + r.nama + " (" + r.paket + ")").join("\n") + (daftar.length > 8 ? "\n• …" : "") +
+           (alasan ? "\n\nAlasan: " + alasan : "") + "\n\nTidak ada email yang dikirim.");
+    };
+    $("pt-tolak").onclick = () => tolak($("pt-tolak"), kotak().filter((c) => c.checked).map((c) => D.pendaftar[Number(c.dataset.pilihDaftar)]));
+    el.querySelectorAll("[data-tolak]").forEach((b) => b.onclick = () => tolak(b, [D.pendaftar[Number(b.dataset.tolak)]]));
   }
 
   // ======================================================== Pelanggan
@@ -428,6 +447,17 @@
         '<div class="col-span-2">' + lbl("ce" + i, "Email (juga untuk login)") + '<input id="ce' + i + '" type="email" class="' + inp + '" value="' + E(p.email) + '"></div>' +
         "<div>" + lbl("ch" + i, "Iuran/bulan") + '<input id="ch' + i + '" inputmode="numeric" class="' + inp + '" value="' + E(harga) + '"></div>' +
         '<div class="flex items-end"><button data-edit="' + i + '" class="w-full border-2 border-navy text-navy font-bold py-2.5 rounded-xl">Simpan data</button></div></fieldset>' +
+        (p.status === "Inactive" ? "" :
+        '<fieldset class="border border-slate-200 rounded-xl p-3 space-y-2"><legend class="text-xs font-bold text-slate-600 px-1">Layanan pelanggan</legend>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' + D.layanan.map((l, k) => {
+          const punya = (p.layanan || []).some((n) => n.toLowerCase() === l.paket.toLowerCase());
+          return '<label class="flex items-center gap-2 text-sm border border-slate-200 rounded-lg px-2.5 py-2' + (punya ? " bg-navy/5 border-navy/30" : "") + '"><input type="checkbox" class="w-4 h-4" data-lyn="' + i + '" value="' + E(l.paket) + '" data-harga="' + (l.harga || 0) + '"' + (punya ? " checked" : "") + ">" +
+            '<span class="flex-1">' + E(l.paket) + ' <span class="text-xs text-slate-500">' + E(ELC.rupiah(l.harga || 0)) + (l.sisa === 0 && !punya ? " · penuh" : l.sisa != null && !punya ? " · sisa " + l.sisa : "") + (l.tutup ? " · tutup" : "") + "</span></span></label>";
+        }).join("") + "</div>" +
+        '<div class="grid grid-cols-2 gap-2 items-end"><div>' + lbl("cl" + i, "Iuran/bulan baru") + '<input id="cl' + i + '" inputmode="numeric" class="' + inp + '" value="' + E(String(p.harga || "")) + '"></div>' +
+        '<button data-simpan-lyn="' + i + '" class="w-full bg-navy text-white font-bold py-2.5 rounded-xl">Simpan layanan</button></div>' +
+        '<label class="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" id="clp' + i + '" class="w-4 h-4"> Tambahkan walau slot penuh</label>' +
+        '<p class="text-xs text-slate-500">Iuran otomatis = jumlah harga layanan yang dicentang (boleh diubah). Paid Until tidak berubah; iuran baru berlaku untuk tagihan berikutnya. Akses layanan baru dikirim manual ke pelanggan.</p></fieldset>') +
         (p.suspendLog ? '<p class="text-xs text-slate-500 break-all">Catatan suspend: ' + E(p.suspendLog) + "</p>" : "") +
         '<p class="text-xs text-slate-500">Suspend mengirim email penangguhan. Inactive mengirim email Goodbye' + (p.goodbye ? " (sudah pernah terkirim, tidak dikirim lagi)" : "") + ".</p></div></details>";
     }).join("") : '<p class="text-center text-slate-500 py-6">Tidak ada pelanggan yang cocok.</p>';
@@ -449,6 +479,22 @@
           "Perpanjang " + p.id + " (" + p.nama + ") sampai " + tgl + "?\nPembayaran " + d + " bulan = " + ELC.rupiah(nom) + " dicatat & e-receipt dikirim.");
       }
       aksi(b, { aksi: "paiduntil", baris: p.baris, id: p.id, tanggal: t }, "Ubah Paid Until " + p.id + " dari " + p.paidUntil + " menjadi " + tgl + "?\n(Hanya koreksi tanggal: tidak ada e-receipt.)");
+    });
+    document.querySelectorAll("[data-lyn]").forEach((c) => c.onchange = () => {
+      const i = c.dataset.lyn, cek = [...document.querySelectorAll('[data-lyn="' + i + '"]')].filter((x) => x.checked);
+      $("cl" + i).value = cek.reduce((t, x) => t + Number(x.dataset.harga || 0), 0) || "";
+      c.closest("label").classList.toggle("bg-navy/5", c.checked);
+    });
+    document.querySelectorAll("[data-simpan-lyn]").forEach((b) => b.onclick = () => {
+      const i = b.dataset.simpanLyn, p = D.pelanggan[Number(i)];
+      const pilih = [...document.querySelectorAll('[data-lyn="' + i + '"]')].filter((x) => x.checked).map((x) => x.value);
+      if (!pilih.length) { ELC.pesan($("galat"), "Pilih minimal satu layanan. Bila berhenti dari semua layanan, ubah status ke Inactive."); window.scrollTo({ top: 0 }); return; }
+      const harga = Number(($("cl" + i).value || "").replace(/[^\d]/g, "")) || 0;
+      const lama = (p.layanan || []).map((n) => n.toLowerCase());
+      const tambah = pilih.filter((n) => lama.indexOf(n.toLowerCase()) < 0), kurang = (p.layanan || []).filter((n) => !pilih.some((x) => x.toLowerCase() === n.toLowerCase()));
+      aksi(b, { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: pilih, harga, paksa: $("clp" + i).checked },
+        "Ubah layanan " + p.id + " (" + p.nama + ")?" + (tambah.length ? "\n+ Tambah: " + tambah.join(", ") : "") + (kurang.length ? "\n− Kurangi: " + kurang.join(", ") : "") +
+        "\nIuran: " + ELC.rupiah(p.harga) + " → " + ELC.rupiah(harga) + "/bulan\nPaid Until tetap " + p.paidUntil + ".");
     });
     document.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => {
       const i = b.dataset.edit, p = D.pelanggan[Number(i)];

@@ -1371,6 +1371,54 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     process.env.SITE_URL = lama;
   });
 
+  await test("60 Ubah layanan pelanggan (tambah/kurangi, iuran otomatis, slot penuh) & tolak pendaftaran (banyak, ganda, tanpa email)", async () => {
+    const E = dunia();
+    await E.masuk("admin@elc.test");
+    let d = (await E.panggil("admin")).json;
+    let p = d.pelanggan.find((x) => x.id === "EL0024");
+    eq(JSON.stringify(p.layanan), JSON.stringify(["YouTube"]));
+    // tambah Spotify: iuran otomatis 45.000 + 25.000
+    let r = await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: ["YouTube", "Spotify"] } });
+    eq(r.statusCode, 200, r.body); ok(/\+ Spotify/.test(r.json.pesan), r.json.pesan);
+    const row = E.sheet("bill", "Billing_Master").rows[p.baris - 1];
+    eq(row[4], "YouTube, Spotify"); eq(row[5], 70000); eq(D.tampil(D.parseTanggal(row[6])), "25/11/2026", "Paid Until tetap");
+    ok(E.telegram.some((t) => /UBAH LAYANAN/.test(t.text)));
+    // kurangi YouTube, iuran diisi manual
+    r = await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: ["Spotify"], harga: "24.000" } });
+    eq(r.statusCode, 200, r.body); eq(row[4], "Spotify"); eq(row[5], 24000); ok(/− YouTube/.test(r.json.pesan));
+    // kosong ditolak, layanan tak dikenal ditolak, Inactive ditolak
+    eq((await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: [] } })).statusCode, 400);
+    eq((await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: ["Disney"] } })).statusCode, 400);
+    const pi = d.pelanggan.find((x) => x.id === "EL020");
+    eq((await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: pi.baris, id: pi.id, layanan: ["Netflix"] } })).statusCode, 409);
+    // slot penuh: Netflix slot 1 sudah terisi -> tolak, kecuali paksa
+    const pr = E.sheet("onb", "Paket_Pricing").rows; pr[0][4] = "Slot"; pr.find((x) => x[0] === "Netflix")[4] = 0;
+    r = await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: ["Spotify", "Netflix"] } });
+    eq(r.statusCode, 409); ok(/penuh/.test(r.json.error));
+    r = await E.panggil("admin", { body: { aksi: "ubah_layanan", baris: p.baris, id: p.id, layanan: ["Spotify", "Netflix"], paksa: true } });
+    eq(r.statusCode, 200, r.body); eq(row[4], "Spotify, Netflix"); eq(row[5], 77000);
+
+    // ---- tolak pendaftaran
+    const om = E.sheet("onb", "Onboarding_Master").rows;
+    om.push(["ELREG-20261128090500", "Sari", "sari@mail.test", "081200000000", "Netflix", "Pending", "", ser(2026, 11, 28), "", ""]);
+    d = (await E.panggil("admin")).json;
+    const sari = d.pendaftar.filter((x) => x.email === "sari@mail.test");
+    eq(sari.length, 2); eq(sari.filter((x) => x.ganda).length, 1, "satu ditandai ganda");
+    eq(sari.find((x) => x.ganda).id, "ELREG-20261128090000", "yang lama = ganda");
+    const nEmail = E.email.length;
+    const target = [d.pendaftar.find((x) => x.ganda), d.pendaftar.find((x) => x.id === "ELREG-20261110181640")];
+    r = await E.panggil("admin", { body: { aksi: "tolak_pendaftar", item: target.map((x) => ({ baris: x.baris, regId: x.id })), alasan: "Uji coba" } });
+    eq(r.statusCode, 200, r.body); ok(/2 pendaftaran ditolak/.test(r.json.pesan), r.json.pesan);
+    eq(E.email.length, nEmail, "tanpa email");
+    eq(om[1][5], "Batal"); ok(/Ditolak: Uji coba/.test(om[1][9]), "alasan di log");
+    d = (await E.panggil("admin")).json;
+    ok(!d.pendaftar.some((x) => target.some((t) => t.id === x.id)), "hilang dari daftar");
+    // yang sudah Approved tidak bisa ditolak; data berubah -> 409
+    eq((await E.panggil("admin", { body: { aksi: "tolak_pendaftar", item: [{ baris: 4, regId: "EL0099" }] } })).statusCode, 409);
+    eq((await E.panggil("admin", { body: { aksi: "tolak_pendaftar", item: [{ baris: 2, regId: "ELREG-SALAH" }] } })).statusCode, 409);
+    eq((await E.panggil("admin", { body: { aksi: "tolak_pendaftar", item: [] } })).statusCode, 400);
+  });
+
   await test("26 Logout menghapus cookie", async () => {
     const E = dunia();
     await E.masuk("rio@mail.test");

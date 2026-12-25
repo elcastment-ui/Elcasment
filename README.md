@@ -29,6 +29,11 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V3.3: Ubah layanan pelanggan & tolak pendaftaran
+- **Pelanggan → (buka kartu) → Layanan pelanggan**: centang layanan yang dipakai (tambah/kurangi). Iuran otomatis = jumlah harga layanan (boleh diubah). Paid Until tetap; iuran baru berlaku tagihan berikutnya. Slot layanan yang ditambah dicek (bisa dipaksa dengan centang "Tambahkan walau slot penuh"). Layanan yang dilepas memicu notifikasi slot kosong. Telegram 🔁 UBAH LAYANAN. Akses layanan baru tetap dikirim manual.
+- **Pendaftar**: tombol **Tolak** di setiap kartu, centang beberapa lalu **Tolak n**, tombol "Pilih yang ganda (sisakan terbaru)", label **Ganda** / "Terbaru dari n" untuk email + layanan yang sama. Alasan (opsional) dicatat di kolom Log; status jadi Batal; tidak ada email ke pendaftar; slot yang dipesan kosong lagi.
+- Aksi API baru: `ubah_layanan`, `tolak_pendaftar`.
+
 ## Revisi V3.2: Gambar email selalu tampil
 - Logo dan QRIS di email web **ditempel langsung di email** (lampiran inline `cid:`), tidak lagi diambil dari URL situs saat email dibuka. Gambar tetap tampil walau SITE_URL salah tulis, domain sedang pindah, atau aplikasi email memblokir gambar luar. QRIS bernominal dibuat di server (nominal + kode unik sama seperti sebelumnya).
 - `SITE_URL` dirapikan otomatis: tanpa tanda kutip/spasi, `https://` ditambahkan bila lupa, path di belakang dibuang.

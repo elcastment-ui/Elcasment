@@ -177,8 +177,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await page.waitForURL(B + "/admin");
     await page.waitForSelector('[data-panel="ringkasan"]:not([hidden]) .kolom-bar');
     ok((await page.locator(".kolom-bar").count()) === 6, "grafik 6 bulan");
-    await page.locator(".kolom-bar").nth(4).focus();
-    ok(/Okt 26: Rp25\.000 \(1 transaksi\)/.test(await page.textContent("#tip")), "tooltip grafik: " + await page.textContent("#tip"));
+    // Posisi batang bergeser tiap tanggal 25 (periode baru): cari batang "Okt 26" di antara 6 batang.
+    let tipOkt = "";
+    for (let k = 0; k < 6 && !/Okt 26/.test(tipOkt); k++) { await page.locator(".kolom-bar").nth(k).focus(); tipOkt = await page.textContent("#tip"); }
+    ok(/Okt 26: Rp25\.000 \(1 transaksi\)/.test(tipOkt), "tooltip grafik: " + tipOkt);
     await page.click('[data-tab="verifikasi"]');
     await page.waitForSelector("[data-setujui]");
     ok((await page.locator("[data-setujui]").count()) === 2, "2 konfirmasi pending (lama + dari tes tadi)");
@@ -247,7 +249,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const ring = await page.textContent('[data-panel="ringkasan"]');
     ok(/Saldo saat ini/.test(ring) && /Pendapatan bulan ini/.test(ring) && /Laba bersih bulan ini/.test(ring), "tiga kartu keuangan");
     await page.locator("summary:has-text('Kirim pengingat')").first().click();
-    const wa = await page.locator("[data-ingat-wa]").first().getAttribute("href");
+    // Urutan daftar pengingat ikut tanggal hari ini: ambil link milik Budi (EL030).
+    const semuaWa = await page.locator("[data-ingat-wa]").evaluateAll((xs) => xs.map((x) => x.getAttribute("href")));
+    const wa = semuaWa.find((h) => /Kak%20Budi/.test(h)) || semuaWa[0];
     ok(wa.startsWith("https://wa.me/6281234567890?text=") && /Kak%20Budi/.test(wa) && /\*Rp25\.000\*/.test(decodeURIComponent(wa)), "link WA: " + wa.slice(0, 80));
     const n = surat.length;
     await page.locator("[data-ingat-email]").first().click();
