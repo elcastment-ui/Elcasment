@@ -29,6 +29,11 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V3.4: Domain utama www.elcastment.site di semua link
+- Semua link (email, WhatsApp pengingat, QRIS, Bayar Tagihan, Midtrans) memakai **https://www.elcastment.site**. `SITE_URL` kosong atau masih `*.vercel.app` otomatis diganti domain utama; tidak ada lagi alamat cadangan lama di kode.
+- `vercel.json`: halaman di `elcastment.vercel.app` dialihkan permanen (308) ke `www.elcastment.site`, sehingga link lama di email/WA yang sudah terkirim tetap sampai ke domain baru. `/api/*` tidak dialihkan agar webhook & GAS lama tetap jalan.
+- GAS V3.5: `situs_()` memakai domain utama bila SiteURL kosong/alamat lama; link FAQ & Ketentuan di semua template email GAS diganti ke domain baru.
+
 ## Revisi V3.3: Ubah layanan pelanggan & tolak pendaftaran
 - **Pelanggan → (buka kartu) → Layanan pelanggan**: centang layanan yang dipakai (tambah/kurangi). Iuran otomatis = jumlah harga layanan (boleh diubah). Paid Until tetap; iuran baru berlaku tagihan berikutnya. Slot layanan yang ditambah dicek (bisa dipaksa dengan centang "Tambahkan walau slot penuh"). Layanan yang dilepas memicu notifikasi slot kosong. Telegram 🔁 UBAH LAYANAN. Akses layanan baru tetap dikirim manual.
 - **Pendaftar**: tombol **Tolak** di setiap kartu, centang beberapa lalu **Tolak n**, tombol "Pilih yang ganda (sisakan terbaru)", label **Ganda** / "Terbaru dari n" untuk email + layanan yang sama. Alasan (opsional) dicatat di kolom Log; status jadi Batal; tidak ada email ke pendaftar; slot yang dipesan kosong lagi.

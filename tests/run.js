@@ -15,7 +15,7 @@ const setNow = (s) => { NOW = RealDate.parse(s); };
 // ---------- env uji (kunci RSA dibuat saat itu juga)
 const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
 Object.assign(process.env, {
-  SHEET_BILLING_ID: "bill", SHEET_ONBOARDING_ID: "onb", SITE_URL: "https://elcastment.vercel.app/",
+  SHEET_BILLING_ID: "bill", SHEET_ONBOARDING_ID: "onb", SITE_URL: "https://www.elcastment.site/",
   SESSION_SECRET: "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter", GMAIL_USER: "elcastment@gmail.com", GMAIL_APP_PASSWORD: "abcd efgh ijkl mnop",
   ADMIN_EMAILS: "admin@elc.test, Admin2@Elc.test",
   GOOGLE_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: "web@elcastment.iam.gserviceaccount.com", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) })
@@ -80,7 +80,7 @@ function dunia(opsi) {
   // email yang benar-benar dikirim tersimpan di "htmlKirim".
   global.__ELC_MAILER = { sendMail: async (m) => {
     if (E.gagalEmail) throw new Error("SMTP simulasi gagal");
-    const situs = require(ROOT + "/lib/config").siteUrl() || "https://elcastment.vercel.app";
+    const situs = require(ROOT + "/lib/config").siteUrl() || "https://www.elcastment.site";
     const asal = (a) => a.filename === "logo-elcastment.png" ? situs + "/assets/img/logo-elcastment.png"
       : /^qris-(\d+)\.png$/.test(a.filename) ? situs + "/api/qris?n=" + /^qris-(\d+)/.exec(a.filename)[1] : situs + "/assets/img/qris.png";
     let html = m.html || "";
@@ -476,10 +476,10 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     E.sheet("onb", "Paket_Pricing").rows[2][2] = "https://lh3.googleusercontent.com/u/0/d/1vW7YDEcvEDpyZG-Wc8rA13fs-fqVIAZo";
     E.sheet("onb", "Settings").rows.find((x) => x[0] === "QrisURL")[1] = "https://lh3.googleusercontent.com/u/0/d/1HOuvtHmMlayeceLhgTVKXlypIPdMqjtS"; // kondisi sheet asli
     const r = await E.panggil("daftar", { body: { nama: "Uji Gambar", email: "img@mail.test", wa: "081234567890", paket: "Spotify" } });
-    eq(r.json.qris, "https://elcastment.vercel.app/assets/img/qris.png", "link Drive dilewati -> QRIS di web");
+    eq(r.json.qris, "https://www.elcastment.site/assets/img/qris.png", "link Drive dilewati -> QRIS di web");
     const h = E.email[0].html;
-    ok(h.indexOf('src="https://elcastment.vercel.app/assets/img/logo-elcastment.png"') >= 0, "logo dari web");
-    ok(h.indexOf("https://elcastment.vercel.app/?tab=faq") >= 0 && h.indexOf("https://elcastment.vercel.app/?tab=ketentuan") >= 0, "footer ke web baru");
+    ok(h.indexOf('src="https://www.elcastment.site/assets/img/logo-elcastment.png"') >= 0, "logo dari web");
+    ok(h.indexOf("https://www.elcastment.site/?tab=faq") >= 0 && h.indexOf("https://www.elcastment.site/?tab=ketentuan") >= 0, "footer ke web baru");
     ok(h.indexOf("sites.google.com") < 0 && h.indexOf("/u/0/") < 0, "tidak ada link lama");
     const fs = require("fs");
     fs.readdirSync(ROOT + "/emails").forEach((f) => { const s = fs.readFileSync(ROOT + "/emails/" + f, "utf8"); ok(!/sites\.google|googleusercontent\.com\/u\//.test(s), f); });
@@ -487,10 +487,10 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     const G = require(ROOT + "/lib/data")._internal.gambarPublik;
     eq(G("https://drive.google.com/file/d/ABC_123-x/view?usp=sharing"), "https://lh3.googleusercontent.com/d/ABC_123-x");
     eq(G("https://drive.google.com/open?id=XYZ"), "https://lh3.googleusercontent.com/d/XYZ");
-    eq(G("https://elcastment.vercel.app/assets/img/qris.png"), "https://elcastment.vercel.app/assets/img/qris.png");
+    eq(G("https://www.elcastment.site/assets/img/qris.png"), "https://www.elcastment.site/assets/img/qris.png");
     E.sheet("bill", "Settings").rows = E.sheet("bill", "Settings").rows.filter((x) => x[0] !== "QrisURL");
     const k = await E.panggil("konfirmasi", { query: { id: "EL018" } });
-    eq(k.json.qris, "https://elcastment.vercel.app/assets/img/qris.png", "QRIS kosong -> file di web");
+    eq(k.json.qris, "https://www.elcastment.site/assets/img/qris.png", "QRIS kosong -> file di web");
   });
 
   await test("28 Dashboard: pendapatan per bulan dari Payment_History, pelanggan per paket, daftar perlu perhatian", async () => {
@@ -586,9 +586,9 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     let r = await E.panggil("admin", { body: { aksi: "pengaturan", autoSuspendMode: "LIVE" } });
     eq(r.statusCode, 200);
     ok(E.sheet("bill", "Settings").rows.some((x) => x[0] === "AutoSuspendMode" && x[1] === "LIVE"));
-    r = await E.panggil("admin", { body: { aksi: "pengaturan", qrisUrl: "https://elcastment.vercel.app/assets/img/qris.png" } });
-    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "QrisURL")[1], "https://elcastment.vercel.app/assets/img/qris.png");
-    eq(E.sheet("onb", "Settings").rows.find((x) => x[0] === "QrisURL")[1], "https://elcastment.vercel.app/assets/img/qris.png");
+    r = await E.panggil("admin", { body: { aksi: "pengaturan", qrisUrl: "https://www.elcastment.site/assets/img/qris.png" } });
+    eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "QrisURL")[1], "https://www.elcastment.site/assets/img/qris.png");
+    eq(E.sheet("onb", "Settings").rows.find((x) => x[0] === "QrisURL")[1], "https://www.elcastment.site/assets/img/qris.png");
     eq(E.sheet("bill", "Settings").rows.filter((x) => x[0] === "QrisURL").length, 1, "baris diperbarui, bukan ditambah");
     r = await E.panggil("admin", { body: { aksi: "pengaturan", qrisUrl: "javascript:alert(1)" } });
     eq(r.statusCode, 400);
@@ -775,7 +775,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     ok(t.startsWith("Assalamu'alaikum Kak Rizki 👋\n\nSemoga dalam keadaan sehat"), t.slice(0, 60));
     ok(t.indexOf("• Layanan: YouTube\n• User ID: EL0024\n• Tagihan: *Rp45.000*\n• Jatuh tempo: 25 November 2026") >= 0, t);
     ok(t.indexOf("Mohon diselesaikan sebelum *5 Desember 2026* agar layanan tidak ditangguhkan ya Kak. Jika Kakak sudah bayar, abaikan pesan ini ya Kak, Elmin segera memverifikasinya.") >= 0, t);
-    ok(t.indexOf("\n\nLihat tagihan & QRIS di sini:\nhttps://elcastment.vercel.app/konfirmasi?id=EL0024\n\nTerima kasih 🙏\n— Elmin") >= 0, t);
+    ok(t.indexOf("\n\nLihat tagihan & QRIS di sini:\nhttps://www.elcastment.site/konfirmasi?id=EL0024\n\nTerima kasih 🙏\n— Elmin") >= 0, t);
     ok(!/konfirmasi agar tercatat/.test(t), "tidak meminta konfirmasi");
     E.sheet("bill", "Billing_Master").rows[1][3] = "0877-1111-2222";
     p = (await E.panggil("admin")).json.dashboard.perhatian[0];
@@ -811,10 +811,10 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     require("fs").writeFileSync("/tmp/qris-135000.png", r.body);
     eq((await E.panggil("qris", { query: { n: "5" } })).statusCode, 400);
     r = await E.panggil("daftar", { body: { nama: "Budi", email: "budi@mail.test", wa: "081234567890", paket: ["Spotify", "Netflix"] } });
-    eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=77000", "daftar: total 2 layanan");
-    ok(E.email[E.email.length - 1].html.indexOf("https://elcastment.vercel.app/api/qris?n=77000") >= 0, "email rincian memakai QR bernominal");
+    eq(r.json.qris, "https://www.elcastment.site/api/qris?n=77000", "daftar: total 2 layanan");
+    ok(E.email[E.email.length - 1].html.indexOf("https://www.elcastment.site/api/qris?n=77000") >= 0, "email rincian memakai QR bernominal");
     r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
-    eq(r.json.qrisDinamis, true); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25000");
+    eq(r.json.qrisDinamis, true); eq(r.json.qris, "https://www.elcastment.site/api/qris?n=25000");
     await E.masuk("admin@elc.test");
     await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
     ok(E.email[E.email.length - 1].html.indexOf("/api/qris?n=45000") >= 0, "email pengingat bernominal");
@@ -832,7 +832,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     let r = await E.panggil("daftar", { body: { nama: "Budi", email: "budi@mail.test", wa: "081234567890", paket: ["Spotify"] } });
     const k = Q.kodeUnik(r.json.regId);
     ok(k >= 1 && k <= 99); eq(r.json.kode, k); eq(r.json.harga, 25000, "harga tetap"); eq(r.json.nominal, 25000 + k);
-    eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=" + (25000 + k));
+    eq(r.json.qris, "https://www.elcastment.site/api/qris?n=" + (25000 + k));
     ok(E.telegram.slice(-1)[0].text.indexOf("💳 Cek GoPay Merchant: " + D.rupiah(25000 + k) + " (kode unik " + k + ")") >= 0, "Telegram pendaftar baru: " + E.telegram.slice(-1)[0].text);
     const kp = await E.panggil("konfirmasi", { body: { id: r.json.regId } });
     eq(kp.statusCode, 200, kp.body);
@@ -840,7 +840,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     let html = E.email.filter((m) => /Pendaftaran Langganan/.test(m.subject)).slice(-1)[0].html;
     ok(/Nominal Transfer/.test(html) && html.indexOf("Rp " + (25000 + k).toLocaleString("id-ID")) >= 0 && html.indexOf("kode unik Rp" + k) >= 0, "email daftar");
     r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
-    eq(r.json.kode, 18); eq(r.json.harga, 25000); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25018");
+    eq(r.json.kode, 18); eq(r.json.harga, 25000); eq(r.json.qris, "https://www.elcastment.site/api/qris?n=25018");
     r = await E.panggil("konfirmasi", { body: { id: "EL018", durasi: 3 } });
     eq(r.statusCode, 200, r.body);
     const kf = E.sheet("bill", "Billing_Confirmation").rows.slice(-1)[0];
@@ -863,7 +863,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     await E.panggil("admin", { body: { aksi: "pengaturan", kodeUnik: false } });
     eq(E.sheet("bill", "Settings").rows.find((x) => x[0] === "KodeUnik")[1], "Tidak"); eq(E.sheet("onb", "Settings").rows.find((x) => x[0] === "KodeUnik")[1], "Tidak");
     r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
-    eq(r.json.kode, 0); eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=25000");
+    eq(r.json.kode, 0); eq(r.json.qris, "https://www.elcastment.site/api/qris?n=25000");
     j = (await E.panggil("admin")).json;
     ok(j.dashboard.perhatian[0].waTeks.indexOf("Nominal transfer") < 0, "WA tanpa baris kode");
   });
@@ -888,7 +888,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(m.url, "https://app.sandbox.midtrans.com/snap/v1/transactions"); eq(m.auth, "Basic " + Buffer.from(KUNCI_MT + ":").toString("base64"));
     eq(m.body.transaction_details.gross_amount, 135000); ok(/^EL0024-3B-QRIS-\d{14}[0-9A-F]{4}$/.test(m.body.transaction_details.order_id), m.body.transaction_details.order_id);
     eq(m.body.enabled_payments.join(","), "other_qris,gopay,shopeepay"); eq(m.body.item_details.length, 1);
-    eq(m.body.customer_details.email, "rizki@mail.test"); eq(m.body.callbacks.finish, "https://elcastment.vercel.app/konfirmasi?id=EL0024&bayar=selesai");
+    eq(m.body.customer_details.email, "rizki@mail.test"); eq(m.body.callbacks.finish, "https://www.elcastment.site/konfirmasi?id=EL0024&bayar=selesai");
     let o = E.sheet("bill", "Midtrans_Order").rows;
     eq(o[0][0], "Order ID"); eq(o[1].slice(2, 11).join("|"), "pelanggan|EL0024|Rizki Collega|3|135000|0|135000|qris|DIBUAT");
     r = await E.panggil("bayar", { body: { id: "EL0024", durasi: 3, metode: "qris" } });
@@ -922,7 +922,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     r = await E.panggil("konfirmasi", { query: { id: "EL018" } });
     eq(JSON.stringify(r.json.bayar), JSON.stringify({ midtrans: true, biayaVA: 5000, qrisManual: false }));
     const pg = (await E.panggil("admin")).json.pengaturan.midtrans;
-    eq(pg.siap, true); eq(pg.produksi, false); eq(pg.notifUrl, "https://elcastment.vercel.app/api/midtrans"); eq(pg.order.length, 3);
+    eq(pg.siap, true); eq(pg.produksi, false); eq(pg.notifUrl, "https://www.elcastment.site/api/midtrans"); eq(pg.order.length, 3);
     process.env.MIDTRANS_PRODUCTION = "true";
     await E.panggil("bayar", { body: { id: "EL018", durasi: 1, metode: "qris" } });
     eq(E.midtrans.slice(-1)[0].url, "https://app.midtrans.com/snap/v1/transactions", "production");
@@ -1018,7 +1018,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     await E.masuk("admin@elc.test");
     await E.panggil("admin", { body: { aksi: "pengingat_email", baris: 2, id: "EL0024" } });
     let html = E.email[E.email.length - 1].html;
-    ok(/BAYAR SEKARANG/.test(html) && html.indexOf('href="https://elcastment.vercel.app/konfirmasi?id=EL0024"') >= 0, "tombol bayar");
+    ok(/BAYAR SEKARANG/.test(html) && html.indexOf('href="https://www.elcastment.site/konfirmasi?id=EL0024"') >= 0, "tombol bayar");
     ok(/ATAU BAYAR MANUAL VIA QRIS/.test(html) && /api\/qris\?n=45024/.test(html) && /kode unik Rp24/.test(html), "QRIS manual tetap ada sebagai cadangan");
     await E.panggil("admin", { body: { aksi: "pengaturan", qrisManual: false } });
     eq((await E.panggil("paket", { query: { bayar: "1" } })).json.bayar.qrisManual, false);
@@ -1226,7 +1226,7 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     eq(r.statusCode, 200, r.body); eq(r.json.harga, 15000 + 52000);
     eq(JSON.stringify(r.json.rincian[0]), JSON.stringify({ paket: "Spotify", harga: 15000, normal: 25000, promo: true }));
     const regId = r.json.regId, k = r.json.kode;
-    eq(r.json.qris, "https://elcastment.vercel.app/api/qris?n=" + (67000 + k), "QR = harga promo + kode");
+    eq(r.json.qris, "https://www.elcastment.site/api/qris?n=" + (67000 + k), "QR = harga promo + kode");
     const om = E.sheet("onb", "Onboarding_Master").rows;
     eq(om.find((x) => x[0] === regId && x[4] === "Spotify")[10], 15000, "harga daftar dicatat"); eq(om.find((x) => x[0] === regId && x[4] === "Netflix")[10], 52000);
     eq((await E.panggil("konfirmasi", { query: { id: regId } })).json.harga, 67000);
@@ -1368,6 +1368,12 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     const C = require(ROOT + "/lib/config"), lama = process.env.SITE_URL;
     process.env.SITE_URL = " www.elcastment.site/ "; eq(C.siteUrl(), "https://www.elcastment.site");
     process.env.SITE_URL = '"https://Elcastment.site/daftar"'; eq(C.siteUrl(), "https://elcastment.site");
+    process.env.SITE_URL = "https://elcastment.vercel.app"; eq(C.siteUrl(), "https://www.elcastment.site", "alamat lama diganti domain utama");
+    process.env.SITE_URL = ""; eq(C.siteUrl(), "https://www.elcastment.site", "kosong = domain utama");
+    // vercel.json: alamat lama dialihkan ke domain baru, kecuali /api (webhook & GAS tetap jalan)
+    const vj = JSON.parse(require("fs").readFileSync(ROOT + "/vercel.json", "utf8"));
+    const rd = (vj.redirects || []).find((x) => (x.has || []).some((h) => h.value === "elcastment.vercel.app"));
+    ok(rd && rd.destination === "https://www.elcastment.site/$1" && /\(\?!api\//.test(rd.source), "redirect alamat lama");
     process.env.SITE_URL = lama;
   });
 
