@@ -29,9 +29,15 @@ Satu web di Vercel yang menggantikan halaman web app Google Apps Script (GAS) un
 | Lainnya → **Log Aktivitas** | 150 aksi admin terakhir (sheet `Web_Log`) |
 | Lainnya → **Pengaturan** | Mode suspend otomatis GAS (uji coba / aktif), link QRIS utama, daftar admin |
 
+## Revisi V3.2: Gambar email selalu tampil
+- Logo dan QRIS di email web **ditempel langsung di email** (lampiran inline `cid:`), tidak lagi diambil dari URL situs saat email dibuka. Gambar tetap tampil walau SITE_URL salah tulis, domain sedang pindah, atau aplikasi email memblokir gambar luar. QRIS bernominal dibuat di server (nominal + kode unik sama seperti sebelumnya).
+- `SITE_URL` dirapikan otomatis: tanpa tanda kutip/spasi, `https://` ditambahkan bila lupa, path di belakang dibuang.
+- GAS V3.4 (`code.gs`): semua email GAS lewat `kirimEmail_()`, yang mengunduh gambar (logo, QRIS) lalu menempelkannya inline (`inlineImages`). SiteURL di Settings juga dirapikan otomatis.
+
 ## Revisi V3.1: Rombak Beranda
 Urutan Beranda: Banner utama → kartu menu → **Gabung bersama Keluarga Elcastment** → **Yang kamu dapatkan** (5 manfaat, klik untuk ilustrasi & penjelasan) → **Cara berlangganan** (2 jalur: Slot tersedia / Slot penuh-PO) → Tentang Kami → Nilai Utama → **Karya lain dari Eltic** (Rinciarta) → **Layanan pembayaran** (GoPay Merchant, Midtrans) & **Keluarga besar Elmirats** (Eltic, Elcastment, Elgrava).
 - Data dinamis: daftar layanan di "Gabung" = layanan yang dibuka di Admin; contoh "Hemat biaya" = harga resmi ÷ kuota grup dari Admin (utama Netflix).
+- Section Eltic: blok "Layanan Elmirats Group" (aplikasi, website, desain grafis, percetakan digital: banner, stiker, seminar kit, gift kit, hampers) dengan tombol WhatsApp ke nomor Elmin.
 - Footer: "Headquarters" (Adrilianto Group, Aceh Singkil) dan "Jakarta".
 - Logo baru: `logo-eltic.webp`, `logo-elgrava.webp`, `logo-midtrans.webp`, `logo-gopay-merchant.webp`.
 - Desain & ilustrasi orisinal Elcastment (navy/oranye), bukan salinan situs lain.

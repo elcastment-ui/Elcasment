@@ -76,7 +76,17 @@ function dunia(opsi) {
   global.fetch = E.fetch;
   E.email = [];
   E.gagalEmail = false;
-  global.__ELC_MAILER = { sendMail: async (m) => { if (E.gagalEmail) throw new Error("SMTP simulasi gagal"); E.email.push(m); } };
+  // Gambar email kini ditempel inline (cid:). Untuk uji lama, "html" dipetakan balik ke URL asal dari nama lampiran;
+  // email yang benar-benar dikirim tersimpan di "htmlKirim".
+  global.__ELC_MAILER = { sendMail: async (m) => {
+    if (E.gagalEmail) throw new Error("SMTP simulasi gagal");
+    const situs = require(ROOT + "/lib/config").siteUrl() || "https://elcastment.vercel.app";
+    const asal = (a) => a.filename === "logo-elcastment.png" ? situs + "/assets/img/logo-elcastment.png"
+      : /^qris-(\d+)\.png$/.test(a.filename) ? situs + "/api/qris?n=" + /^qris-(\d+)/.exec(a.filename)[1] : situs + "/assets/img/qris.png";
+    let html = m.html || "";
+    (m.attachments || []).forEach((a) => { html = html.split("cid:" + a.cid).join(asal(a)); });
+    E.email.push(Object.assign({}, m, { html, htmlKirim: m.html }));
+  } };
   E.cookie = "";
   E.panggil = async (nama, opsi) => {
     opsi = opsi || {};
@@ -1334,6 +1344,31 @@ function parseMarkerV3(v) { const parts = String(v).trim().split("|").map((x) =>
     await E.panggil("admin");
     eq(E.sheet("onb", "Paket_Pricing").rows.filter((r) => /icloud/i.test(r[0])).length, 1);
     ok(/Sudah ada/.test(E.sheet("onb", "Settings").rows.find((r) => r[0] === "LayananICloud")[1]));
+  });
+
+  await test("59 Email: logo & QRIS bernominal ditempel inline (cid), tidak bergantung SITE_URL", async () => {
+    const E = dunia({ kodeUnik: "Ya", qrisDinamis: "Ya" });
+    E.sheet("bill", "Settings").rows.push(["QrisDinamis", "Ya"]);
+    const r = await E.panggil("daftar", { body: { nama: "Budi Santoso", email: "budi@mail.test", wa: "081234567890", paket: "Spotify" } });
+    eq(r.statusCode, 200, r.body);
+    const m = E.email.find((x) => x.to === "budi@mail.test");
+    ok(m, "email terkirim");
+    ok(!/src="https?:\/\/[^"]*\/assets\/img\/logo-elcastment/.test(m.htmlKirim), "logo tidak lagi dari URL");
+    ok(/src="cid:elc\d+@elcastment"/.test(m.htmlKirim), "memakai cid");
+    const lamp = m.attachments || [];
+    ok(lamp.some((a) => a.filename === "logo-elcastment.png" && a.content.length > 1000), "logo terlampir");
+    const q = lamp.find((a) => /^qris(-\d+)?\.png$/.test(a.filename));
+    ok(q && q.content.slice(1, 4).toString() === "PNG", "QRIS terlampir sebagai PNG");
+    lamp.forEach((a) => ok(m.htmlKirim.includes("cid:" + a.cid), "setiap lampiran dipakai di HTML"));
+    // tempelGambar langsung: nominal ikut nama file, URL asing dibiarkan
+    const M = require(ROOT + "/lib/mail");
+    const g = await M.tempelGambar('<img src="https://salah.contoh/api/qris?n=35085"><img src="https://lain.test/x.png">');
+    eq(g.lampiran.length, 1); eq(g.lampiran[0].filename, "qris-35085.png"); ok(/src="https:\/\/lain\.test\/x\.png"/.test(g.html));
+    // SITE_URL tanpa https / dengan garis miring dirapikan
+    const C = require(ROOT + "/lib/config"), lama = process.env.SITE_URL;
+    process.env.SITE_URL = " www.elcastment.site/ "; eq(C.siteUrl(), "https://www.elcastment.site");
+    process.env.SITE_URL = '"https://Elcastment.site/daftar"'; eq(C.siteUrl(), "https://elcastment.site");
+    process.env.SITE_URL = lama;
   });
 
   await test("26 Logout menghapus cookie", async () => {
