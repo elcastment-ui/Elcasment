@@ -37,12 +37,7 @@
       ],
       "destination": "https://www.elcastment.site/$1",
       "permanent": true
-    }
-  ]
-}
-
-{
-  "redirects": [
+    },
     {
       "source": "/:path*",
       "has": [
@@ -56,4 +51,3 @@
     }
   ]
 }
-
