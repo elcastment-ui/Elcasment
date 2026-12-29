@@ -40,3 +40,20 @@
     }
   ]
 }
+
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "login.elcastment.site"
+        }
+      ],
+      "destination": "https://elcastment.site/login",
+      "permanent": false
+    }
+  ]
+}
+
