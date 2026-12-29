@@ -46,7 +46,7 @@
           "value": "login.elcastment.site"
         }
       ],
-      "destination": "https://elcastment.site/login",
+      "destination": "https://elcastment.site/masuk",
       "permanent": false
     }
   ]
